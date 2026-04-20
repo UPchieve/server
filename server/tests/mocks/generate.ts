@@ -255,6 +255,7 @@ export function buildUserContactInfo(
     phone: getPhoneNumber(),
     phoneVerified: false,
     smsConsent: false,
+    verified: false,
     firstName: getFirstName(),
     roles: ['student'],
     roleContext: new RoleContext(['student'], 'student', 'student'),

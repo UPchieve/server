@@ -73,6 +73,7 @@ export type UserContactInfo = Pick<
   | 'phoneVerified'
   | 'smsConsent'
   | 'proxyEmail'
+  | 'verified'
 > & {
   approved?: boolean
   /** @deprecated */
@@ -87,7 +88,12 @@ export type UserContactInfo = Pick<
 
 export type UserForCreateSendGridContact = Omit<
   UserContactInfo,
-  'isAdmin' | 'deactivated' | 'roles' | 'roleContext' | 'referralCode'
+  | 'isAdmin'
+  | 'deactivated'
+  | 'roles'
+  | 'roleContext'
+  | 'referralCode'
+  | 'verified'
 > & {
   createdAt: Date
   lastName: string

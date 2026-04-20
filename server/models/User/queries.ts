@@ -186,6 +186,7 @@ export async function getUserById(
         'phoneVerified',
         'referralCode',
         'smsConsent',
+        'verified',
       ])
       ret.email = ret.email.toLowerCase()
       const roles = (ret.roles ?? []).filter((r) => !!r)

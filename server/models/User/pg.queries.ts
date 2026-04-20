@@ -306,6 +306,8 @@ export interface IGetUserByIdResult {
   smsConsent: boolean;
   /** not_pii: Unique URL-safe slug */
   studentPartnerOrg: string;
+  /** not_pii: Whether one of the user notification methods has been verified */
+  verified: boolean;
   /** not_pii: Unique URL-safe slug */
   volunteerPartnerOrg: string;
 }
@@ -316,7 +318,7 @@ export interface IGetUserByIdQuery {
   result: IGetUserByIdResult;
 }
 
-const getUserByIdIR: any = {"usedParamSet":{"id":true,"deactivated":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":918,"b":921}]},{"name":"deactivated","required":false,"transform":{"type":"scalar"},"locs":[{"a":932,"b":943},{"a":993,"b":1004}]}],"statement":"SELECT\n    users.id,\n    first_name,\n    email,\n    proxy_email,\n    ban_type,\n    volunteer_partner_orgs.key AS volunteer_partner_org,\n    student_partner_orgs.key AS student_partner_org,\n    users.last_activity_at,\n    deactivated,\n    volunteer_profiles.approved,\n    users.phone,\n    users.phone_verified,\n    users.sms_consent,\n    array_agg(user_roles.name) AS roles,\n    users.referral_code\nFROM\n    users\n    LEFT JOIN volunteer_profiles ON volunteer_profiles.user_id = users.id\n    LEFT JOIN volunteer_partner_orgs ON volunteer_partner_orgs.id = volunteer_profiles.volunteer_partner_org_id\n    LEFT JOIN student_profiles ON student_profiles.user_id = users.id\n    LEFT JOIN student_partner_orgs ON student_partner_orgs.id = student_profiles.student_partner_org_id\n    LEFT JOIN users_roles ON users_roles.user_id = users.id\n    LEFT JOIN user_roles ON user_roles.id = users_roles.role_id\nWHERE\n    users.id = :id!\n    AND (:deactivated::boolean IS NULL\n        OR users.deactivated = :deactivated::boolean)\n    AND users.deleted IS FALSE\nGROUP BY\n    users.id,\n    volunteer_profiles.user_id,\n    volunteer_partner_orgs.id,\n    student_partner_orgs.id\nLIMIT 1"};
+const getUserByIdIR: any = {"usedParamSet":{"id":true,"deactivated":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":938,"b":941}]},{"name":"deactivated","required":false,"transform":{"type":"scalar"},"locs":[{"a":952,"b":963},{"a":1013,"b":1024}]}],"statement":"SELECT\n    users.id,\n    first_name,\n    email,\n    proxy_email,\n    ban_type,\n    volunteer_partner_orgs.key AS volunteer_partner_org,\n    student_partner_orgs.key AS student_partner_org,\n    users.last_activity_at,\n    deactivated,\n    volunteer_profiles.approved,\n    users.phone,\n    users.phone_verified,\n    users.sms_consent,\n    users.verified,\n    array_agg(user_roles.name) AS roles,\n    users.referral_code\nFROM\n    users\n    LEFT JOIN volunteer_profiles ON volunteer_profiles.user_id = users.id\n    LEFT JOIN volunteer_partner_orgs ON volunteer_partner_orgs.id = volunteer_profiles.volunteer_partner_org_id\n    LEFT JOIN student_profiles ON student_profiles.user_id = users.id\n    LEFT JOIN student_partner_orgs ON student_partner_orgs.id = student_profiles.student_partner_org_id\n    LEFT JOIN users_roles ON users_roles.user_id = users.id\n    LEFT JOIN user_roles ON user_roles.id = users_roles.role_id\nWHERE\n    users.id = :id!\n    AND (:deactivated::boolean IS NULL\n        OR users.deactivated = :deactivated::boolean)\n    AND users.deleted IS FALSE\nGROUP BY\n    users.id,\n    volunteer_profiles.user_id,\n    volunteer_partner_orgs.id,\n    student_partner_orgs.id\nLIMIT 1"};
 
 /**
  * Query generated from SQL:
@@ -335,6 +337,7 @@ const getUserByIdIR: any = {"usedParamSet":{"id":true,"deactivated":true},"param
  *     users.phone,
  *     users.phone_verified,
  *     users.sms_consent,
+ *     users.verified,
  *     array_agg(user_roles.name) AS roles,
  *     users.referral_code
  * FROM

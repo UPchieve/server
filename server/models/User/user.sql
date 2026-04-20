@@ -81,6 +81,7 @@ SELECT
     users.phone,
     users.phone_verified,
     users.sms_consent,
+    users.verified,
     array_agg(user_roles.name) AS roles,
     users.referral_code
 FROM
