@@ -6611,7 +6611,8 @@ CREATE TABLE upchieve.session_meetings (
     session_id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    recording_id text
+    recording_id text,
+    replaces_id uuid
 );
 
 
@@ -6669,6 +6670,13 @@ COMMENT ON COLUMN upchieve.session_meetings.updated_at IS 'not_pii';
 --
 
 COMMENT ON COLUMN upchieve.session_meetings.recording_id IS 'not_pii: External identifier for the meeting recording';
+
+
+--
+-- Name: COLUMN session_meetings.replaces_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_meetings.replaces_id IS 'not_pii: Foreign key to upchieve.session_meetings; the meeting this one replaced after the provider ended it, null for the session''s first meeting';
 
 
 --
@@ -13301,11 +13309,11 @@ ALTER TABLE ONLY upchieve.session_meetings
 
 
 --
--- Name: session_meetings session_meetings_unique; Type: CONSTRAINT; Schema: upchieve; Owner: -
+-- Name: session_meetings session_meetings_replaces_id_unique; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
 ALTER TABLE ONLY upchieve.session_meetings
-    ADD CONSTRAINT session_meetings_unique UNIQUE (session_id, provider);
+    ADD CONSTRAINT session_meetings_replaces_id_unique UNIQUE (replaces_id);
 
 
 --
@@ -14449,6 +14457,13 @@ CREATE INDEX session_editor_activity_session_id_idx ON upchieve.session_editor_a
 --
 
 CREATE INDEX session_editor_activity_user_id_idx ON upchieve.session_editor_activity USING btree (user_id);
+
+
+--
+-- Name: session_meetings_first_meeting_unique; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE UNIQUE INDEX session_meetings_first_meeting_unique ON upchieve.session_meetings USING btree (session_id, provider) WHERE (replaces_id IS NULL);
 
 
 --
@@ -15623,6 +15638,14 @@ ALTER TABLE ONLY upchieve.session_last_seen
 
 ALTER TABLE ONLY upchieve.session_last_seen
     ADD CONSTRAINT session_last_seen_user_id_fkey FOREIGN KEY (user_id) REFERENCES upchieve.users(id);
+
+
+--
+-- Name: session_meetings session_meetings_replaces_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_meetings
+    ADD CONSTRAINT session_meetings_replaces_id_fkey FOREIGN KEY (replaces_id) REFERENCES upchieve.session_meetings(id);
 
 
 --
@@ -16829,4 +16852,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261106150000'),
     ('20261113202123'),
     ('20261113220026'),
+    ('20261123182252'),
     ('20261130152253');

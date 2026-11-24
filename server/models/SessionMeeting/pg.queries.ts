@@ -18,6 +18,8 @@ export interface IGetSessionMeetingBySessionIdResult {
   provider: string;
   /** not_pii: External identifier for the meeting recording */
   recordingId: string | null;
+  /** not_pii: Foreign key to upchieve.session_meetings; the meeting this one replaced after the provider ended it, null for the session's first meeting */
+  replacesId: string | null;
   /** not_pii: Foreign key to upchieve.sessions */
   sessionId: string;
   /** not_pii */
@@ -66,6 +68,8 @@ export interface IInsertSessionMeetingResult {
   provider: string;
   /** not_pii: External identifier for the meeting recording */
   recordingId: string | null;
+  /** not_pii: Foreign key to upchieve.session_meetings; the meeting this one replaced after the provider ended it, null for the session's first meeting */
+  replacesId: string | null;
   /** not_pii: Foreign key to upchieve.sessions */
   sessionId: string;
   /** not_pii */
@@ -110,6 +114,8 @@ export interface IAddRecordingIdToSessionMeetingResult {
   provider: string;
   /** not_pii: External identifier for the meeting recording */
   recordingId: string | null;
+  /** not_pii: Foreign key to upchieve.session_meetings; the meeting this one replaced after the provider ended it, null for the session's first meeting */
+  replacesId: string | null;
   /** not_pii: Foreign key to upchieve.sessions */
   sessionId: string;
   /** not_pii */
