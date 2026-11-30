@@ -162,6 +162,7 @@ function toSurveyQuestionDefinitionPublic(
     questionText: question.questionText,
     displayPriority: question.displayPriority,
     questionType: question.questionType,
+    display: question.display,
     responses: question.responses.map(toSurveyResponseDefinitionPublic),
     userResponse: question.userResponse
       ? toSurveyUserResponseDefinitionPublic(question.userResponse)

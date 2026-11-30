@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict QrZ4YNkavoPcYlDpof8iEpxAoeCfrnG0SobFcciiRBaKlFsJ2syX1ZglCGQXpSB
+\restrict kzSDsDqlPqxtAJqT8AHyxI6DNJgzUa7DUgLvcyBdSPgeB6drldgeIt3bb9C1DmP
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.18 (Ubuntu 15.18-1.pgdg22.04+1)
+-- Dumped by pg_dump version 15.17 (Debian 15.17-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -113,6 +113,8 @@ COPY public.seed_migrations (version) FROM stdin;
 20260904164311
 20260911120002
 20261007174005
+20261026020525
+20261026020526
 \.
 
 
@@ -120,5 +122,5 @@ COPY public.seed_migrations (version) FROM stdin;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict QrZ4YNkavoPcYlDpof8iEpxAoeCfrnG0SobFcciiRBaKlFsJ2syX1ZglCGQXpSB
+\unrestrict kzSDsDqlPqxtAJqT8AHyxI6DNJgzUa7DUgLvcyBdSPgeB6drldgeIt3bb9C1DmP
 

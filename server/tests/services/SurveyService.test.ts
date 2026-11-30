@@ -1,4 +1,5 @@
 import { mocked } from 'jest-mock'
+import { countBy } from 'lodash'
 import * as SurveyService from '../../services/SurveyService'
 import * as UserService from '../../services/UserService'
 import * as UserRolesService from '../../services/UserRolesService'
@@ -8,6 +9,7 @@ import * as SubjectsRepo from '../../models/Subjects/queries'
 import * as UserRepo from '../../models/User/queries'
 import * as SessionRepo from '../../models/Session/queries'
 import * as QueueService from '../../services/QueueService'
+import * as FeatureFlagService from '../../services/FeatureFlagService'
 import {
   buildPostsessionSurveyGoalResponse,
   buildSession,
@@ -38,6 +40,7 @@ const mockedSessionRepo = mocked(SessionRepo)
 const mockedSubjectsRepo = mocked(SubjectsRepo)
 const mockedUserService = mocked(UserService)
 const mockedUserRolesService = mocked(UserRolesService)
+const mockedFeatureFlagService = mocked(FeatureFlagService)
 
 const mockedSessionFlagsService = mocked(SessionFlagsService)
 const mockedQueueService = mocked(QueueService)
@@ -226,6 +229,10 @@ describe('saveUserSurvey', () => {
 })
 
 describe('getPostsessionSurveyDefinition', () => {
+  beforeEach(() => {
+    mockedSurveyRepo.getPresessionAnswerTags.mockResolvedValue([])
+  })
+
   test('returns the postsession survey definition', async () => {
     const subjectAndTopic = buildSubjectAndTopic()
     mockedSessionRepo.getSessionById.mockResolvedValue({
@@ -259,6 +266,8 @@ describe('getPostsessionSurveyDefinition', () => {
         questionType: 'multiple choice',
         firstReplacementColumn: 'student_name',
         secondReplacementColumn: undefined,
+        tags: [],
+        display: undefined,
         responses: [
           {
             responseId: 1,
@@ -280,6 +289,8 @@ describe('getPostsessionSurveyDefinition', () => {
         questionType: 'multiple choice',
         firstReplacementColumn: 'subject_name',
         secondReplacementColumn: 'student_goal',
+        tags: [],
+        display: undefined,
         responses: [],
       },
       {
@@ -292,6 +303,8 @@ describe('getPostsessionSurveyDefinition', () => {
         questionType: 'multiple choice',
         firstReplacementColumn: undefined,
         secondReplacementColumn: undefined,
+        tags: [],
+        display: undefined,
         responses: [
           {
             responseId: 1,
@@ -367,6 +380,8 @@ describe('getPostsessionSurveyDefinition', () => {
         questionType: 'multiple choice',
         firstReplacementColumn: 'student_goal',
         secondReplacementColumn: undefined,
+        tags: [],
+        display: undefined,
         responses: [],
       },
     ])
@@ -449,5 +464,119 @@ describe('getUserPostsessionGoalRatingsMetrics', () => {
         average: 5,
       },
     })
+  })
+})
+
+describe('questionsForConstruct', () => {
+  const question = (
+    questionId: number,
+    displayPriority: number,
+    tags: string[] = []
+  ) => ({ questionId, displayPriority, tags })
+  const goal = question(1, 10)
+  const understanding = question(2, 20)
+  const cares = question(3, 20, ['mattering'])
+  const belongs = question(4, 20, ['belonging'])
+  const alsoBelongs = question(5, 20, ['belonging'])
+  const feeling = question(6, 30)
+
+  const asked = (construct?: string) =>
+    SurveyService.questionsForConstruct(
+      [goal, understanding, cares, belongs, alsoBelongs, feeling],
+      construct
+    ).map((q) => q.questionId)
+
+  test("asks every question of the student's construct in place of the step's untagged one", () => {
+    expect(asked('belonging')).toEqual([1, 4, 5, 6])
+  })
+
+  test('asks a student without a construct only the untagged questions', () => {
+    expect(asked(undefined)).toEqual([1, 2, 6])
+  })
+
+  test("asks nothing at a step that only has other constructs' questions", () => {
+    expect(
+      SurveyService.questionsForConstruct(
+        [question(7, 40, ['confidence']), question(8, 50, ['mattering'])],
+        'mattering'
+      ).map((q) => q.questionId)
+    ).toEqual([8])
+  })
+})
+
+describe('constructForStudent', () => {
+  const survey = [
+    [],
+    ['mattering'],
+    ['belonging'],
+    ['belonging'],
+    ['confidence'],
+  ].map((tags) => ({ tags }))
+  const studentIds = Array.from({ length: 300 }, (_, i) => `student-${i}`)
+  const firstPicks = (questions = survey) =>
+    Promise.all(
+      studentIds.map((id) => SurveyService.constructForStudent(id, questions))
+    )
+
+  beforeEach(() => {
+    mockedFeatureFlagService.isImpactStudyPrePostEnabled.mockResolvedValue(true)
+    mockedSurveyRepo.getConstructsAsked.mockResolvedValue([])
+  })
+
+  test("spreads new students evenly over the survey's constructs", async () => {
+    const counts = countBy(await firstPicks())
+
+    expect(
+      Math.min(
+        ...['belonging', 'confidence', 'mattering'].map((c) => counts[c] ?? 0)
+      )
+    ).toBeGreaterThan(85)
+  })
+
+  test("picks the same construct whatever the order of the survey's questions", async () => {
+    expect(await firstPicks([...survey].reverse())).toEqual(await firstPicks())
+  })
+})
+
+describe('nextConstruct', () => {
+  const CONSTRUCTS = ['belonging', 'confidence', 'mattering']
+  const studentIds = Array.from({ length: 2000 }, (_, i) => `student-${i}`)
+  const sessions = (studentId: string, count: number) => {
+    const asked: string[] = []
+    for (let i = 0; i < count; i++) {
+      const construct = SurveyService.nextConstruct(asked, {
+        studentId,
+        constructs: CONSTRUCTS,
+      })
+      if (!construct) throw new Error(`Nothing to ask at session ${i + 1}`)
+      asked.push(construct)
+    }
+    return asked
+  }
+
+  test('asks every construct once in each round of three sessions', () => {
+    const uneven = studentIds.filter((id) => {
+      const asked = sessions(id, 6)
+      return [asked.slice(0, 3), asked.slice(3)].some(
+        (round) => [...round].sort().join() !== CONSTRUCTS.join()
+      )
+    })
+    expect(uneven).toEqual([])
+  })
+
+  test('never asks the same construct twice in a row', () => {
+    const repeated = studentIds.filter((id) =>
+      sessions(id, 7).some((construct, i, asked) => construct === asked[i - 1])
+    )
+    expect(repeated).toEqual([])
+  })
+
+  test('keeps asking the only construct a survey has', () => {
+    expect(
+      SurveyService.nextConstruct(['mattering'], {
+        studentId: 'student-a',
+        constructs: ['mattering'],
+      })
+    ).toBe('mattering')
   })
 })

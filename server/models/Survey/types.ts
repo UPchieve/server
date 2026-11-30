@@ -1,5 +1,7 @@
 import { Ulid } from '../pgUtils'
 
+export type SurveyQuestionDisplay = 'scale'
+
 const SURVEY_TYPES = <const>[
   'presession',
   'postsession',
@@ -76,6 +78,8 @@ export type SurveyQuestionDefinition = {
   questionText: string
   displayPriority: number
   questionType: string
+  display?: SurveyQuestionDisplay
+  tags: string[]
   responses: SurveyResponseDefinition[]
   // TODO: Refactor in favor of `SurveyResponseDefinition` after `SimpleSurveyResponse`
   // is refactored into `SurveyResponseDefinition` type

@@ -103,13 +103,22 @@ SELECT
     END AS question_text,
     ssq.display_priority,
     qt.name AS question_type,
+    sq.display,
     sub.response_id::int,
     sub.response_text,
     sub.response_display_priority,
     sub.response_display_image,
     most_recent_survey.id::int AS survey_id,
     most_recent_survey.survey_type_id,
-    most_recent_survey.reward_amount
+    most_recent_survey.reward_amount,
+    ARRAY (
+        SELECT
+            qtag.name
+        FROM
+            survey_questions_question_tags sqqt
+            JOIN question_tags qtag ON qtag.id = sqqt.question_tag_id
+        WHERE
+            sqqt.survey_question_id = sq.id) AS tags
 FROM
     most_recent_survey
     JOIN surveys_survey_questions ssq ON ssq.survey_id = most_recent_survey.id
@@ -139,9 +148,18 @@ SELECT
     sq.question_text,
     ssq.display_priority,
     qt.name AS question_type,
+    sq.display,
     sq.replacement_column_1 AS first_replacement_column,
     sq.replacement_column_2 AS second_replacement_column,
-    COALESCE(array_agg(json_build_object('responseId', src.id, 'responseText', src.choice_text, 'responseDisplayPriority', sqrc.display_priority, 'responseDisplayImage', src.display_image)) FILTER (WHERE src.id IS NOT NULL), ARRAY[]::json[]) AS responses
+    COALESCE(array_agg(json_build_object('responseId', src.id, 'responseText', src.choice_text, 'responseDisplayPriority', sqrc.display_priority, 'responseDisplayImage', src.display_image)) FILTER (WHERE src.id IS NOT NULL), ARRAY[]::json[]) AS responses,
+    ARRAY (
+        SELECT
+            qtag.name
+        FROM
+            survey_questions_question_tags sqqt
+            JOIN question_tags qtag ON qtag.id = sqqt.question_tag_id
+        WHERE
+            sqqt.survey_question_id = sq.id) AS tags
 FROM
     surveys_context sc
     JOIN surveys s ON s.id = sc.survey_id
@@ -170,6 +188,41 @@ ORDER BY
     ssq.display_priority ASC;
 
 
+/* @name getPresessionAnswerTags */
+SELECT
+    qt.name
+FROM
+    users_surveys us
+    JOIN sessions s ON s.id = us.session_id
+        AND s.student_id = us.user_id
+    JOIN survey_types st ON st.id = us.survey_type_id
+    JOIN users_surveys_submissions uss ON uss.user_survey_id = us.id
+    JOIN survey_questions_question_tags sqqt ON sqqt.survey_question_id = uss.survey_question_id
+    JOIN question_tags qt ON qt.id = sqqt.question_tag_id
+WHERE
+    us.session_id = :sessionId!
+    AND st.name = 'presession';
+
+
+/* @name getConstructsAsked */
+SELECT
+    qt.name AS construct
+FROM
+    sessions s
+    JOIN users_surveys us ON us.session_id = s.id
+        AND us.user_id = s.student_id
+    JOIN survey_types st ON st.id = us.survey_type_id
+    JOIN users_surveys_submissions uss ON uss.user_survey_id = us.id
+    JOIN survey_questions_question_tags sqqt ON sqqt.survey_question_id = uss.survey_question_id
+    JOIN question_tags qt ON qt.id = sqqt.question_tag_id
+WHERE
+    s.student_id = :userId!
+    AND s.time_tutored > :minSessionLength!::int
+    AND st.name = 'presession'
+ORDER BY
+    us.created_at;
+
+
 /* @name getPresessionSurveyResponse */
 SELECT
     FORMAT(sq.response_display_text, subjects.display_name) AS display_label,
@@ -184,7 +237,10 @@ SELECT
         END) AS response,
     COALESCE(src.score, 0) AS score,
     ssq.display_priority AS display_order,
-    src.display_image AS display_image,
+    (
+        CASE WHEN sq.display IS DISTINCT FROM 'scale' THEN
+            src.display_image
+        END) AS display_image,
     sq.id::int AS question_id,
     src.id AS response_id
 FROM
@@ -584,18 +640,18 @@ GROUP BY
     us.session_id;
 
 
-/* @name isSubjectSupportedBySurvey */
+/* @name getNewestPostsessionSurveyId */
 SELECT
-    EXISTS (
-        SELECT
-            1
-        FROM
-            surveys
-            JOIN surveys_context ON surveys_context.survey_id = surveys.id
-            JOIN sessions ON sessions.subject_id = surveys_context.subject_id
-            JOIN survey_types ON survey_types.id = surveys_context.survey_type_id
-        WHERE
-            sessions.id = :sessionId!
-            AND surveys.name = :surveyName!
-            AND survey_types.name = 'postsession') AS is_supported;
+    surveys.id
+FROM
+    surveys
+    JOIN surveys_context ON surveys_context.survey_id = surveys.id
+    JOIN survey_types ON survey_types.id = surveys_context.survey_type_id
+WHERE
+    surveys_context.subject_id = :subjectId!
+    AND regexp_replace(surveys.name, ' [0-9]+\.[0-9]+$', '') = :surveyName!
+    AND survey_types.name = 'postsession'
+ORDER BY
+    surveys.created_at DESC
+LIMIT 1;
 

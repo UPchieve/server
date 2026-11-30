@@ -114,6 +114,7 @@ export type SurveyQuestionDefinitionPublic = {
   questionText: string
   displayPriority: number
   questionType: string
+  display?: 'scale'
   responses: SurveyResponseDefinitionPublic[]
   userResponse?: SurveyUserResponseDefinitionPublic
 }

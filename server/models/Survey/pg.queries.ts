@@ -1,9 +1,13 @@
 /** Types generated for queries found in "server/models/Survey/surveys.sql" */
 import { PreparedQuery } from '@pgtyped/runtime';
 
+export type survey_question_display = 'scale';
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export type JsonArray = (Json)[];
+
+export type stringArray = (string)[];
 
 /** 'SaveUserSurvey' parameters type */
 export interface ISaveUserSurveyParams {
@@ -198,6 +202,8 @@ export interface IGetSimpleSurveyDefinitionParams {
 
 /** 'GetSimpleSurveyDefinition' return type */
 export interface IGetSimpleSurveyDefinitionResult {
+  /** not_pii: How a client draws the question when its question type isn't enough, like scale for 1 to 5 buttons */
+  display: survey_question_display | null;
   /** not_pii: Sort order for display in the UI */
   displayPriority: number;
   /** not_pii: Primary key */
@@ -219,6 +225,7 @@ export interface IGetSimpleSurveyDefinitionResult {
   surveyId: number;
   /** not_pii: Foreign key to upchieve.survey_types */
   surveyTypeId: number;
+  tags: stringArray | null;
 }
 
 /** 'GetSimpleSurveyDefinition' query type */
@@ -227,7 +234,7 @@ export interface IGetSimpleSurveyDefinitionQuery {
   result: IGetSimpleSurveyDefinitionResult;
 }
 
-const getSimpleSurveyDefinitionIR: any = {"usedParamSet":{"surveyId":true,"surveyType":true,"subjectName":true},"params":[{"name":"surveyId","required":false,"transform":{"type":"scalar"},"locs":[{"a":614,"b":622},{"a":661,"b":669}]},{"name":"surveyType","required":false,"transform":{"type":"scalar"},"locs":[{"a":686,"b":696},{"a":743,"b":753}]},{"name":"subjectName","required":false,"transform":{"type":"scalar"},"locs":[{"a":771,"b":782},{"a":825,"b":836}]}],"statement":"WITH most_recent_survey AS (\n    SELECT\n        surveys.id,\n        surveys_context.subject_id,\n        surveys_context.survey_type_id,\n        subjects.display_name AS subject_display_name,\n        topics.display_name AS topic_display_name,\n        surveys.reward_amount,\n        surveys.created_at\n    FROM\n        surveys\n        JOIN surveys_context ON surveys.id = surveys_context.survey_id\n        JOIN survey_types ON surveys_context.survey_type_id = survey_types.id\n        LEFT JOIN subjects ON surveys_context.subject_id = subjects.id\n        LEFT JOIN topics ON subjects.topic_id = topics.id\n    WHERE (:surveyId::int IS NULL\n        OR surveys.id = :surveyId::int)\n    AND (:surveyType::text IS NULL\n        OR survey_types.name = :surveyType::text)\n    AND (:subjectName::text IS NULL\n        OR subjects.name = :subjectName::text)\nORDER BY\n    surveys.created_at DESC\nLIMIT 1\n)\nSELECT\n    sq.id::int AS question_id,\n    CASE WHEN sq.replacement_column_1 = 'subject_name' THEN\n        FORMAT(sq.question_text, most_recent_survey.subject_display_name)\n    WHEN sq.replacement_column_1 = 'topic_name' THEN\n        FORMAT(sq.question_text, most_recent_survey.topic_display_name)\n    ELSE\n        sq.question_text\n    END AS question_text,\n    ssq.display_priority,\n    qt.name AS question_type,\n    sub.response_id::int,\n    sub.response_text,\n    sub.response_display_priority,\n    sub.response_display_image,\n    most_recent_survey.id::int AS survey_id,\n    most_recent_survey.survey_type_id,\n    most_recent_survey.reward_amount\nFROM\n    most_recent_survey\n    JOIN surveys_survey_questions ssq ON ssq.survey_id = most_recent_survey.id\n    JOIN survey_questions sq ON ssq.survey_question_id = sq.id\n    JOIN question_types qt ON qt.id = sq.question_type_id\n    LEFT JOIN LATERAL (\n        SELECT\n            id AS response_id,\n            choice_text AS response_text,\n            display_priority AS response_display_priority,\n            display_image AS response_display_image\n        FROM\n            survey_questions_response_choices sqrc\n            JOIN survey_response_choices src ON src.id = sqrc.response_choice_id\n        WHERE\n            sqrc.surveys_survey_question_id = ssq.id) sub ON TRUE\nORDER BY\n    ssq.display_priority ASC"};
+const getSimpleSurveyDefinitionIR: any = {"usedParamSet":{"surveyId":true,"surveyType":true,"subjectName":true},"params":[{"name":"surveyId","required":false,"transform":{"type":"scalar"},"locs":[{"a":614,"b":622},{"a":661,"b":669}]},{"name":"surveyType","required":false,"transform":{"type":"scalar"},"locs":[{"a":686,"b":696},{"a":743,"b":753}]},{"name":"subjectName","required":false,"transform":{"type":"scalar"},"locs":[{"a":771,"b":782},{"a":825,"b":836}]}],"statement":"WITH most_recent_survey AS (\n    SELECT\n        surveys.id,\n        surveys_context.subject_id,\n        surveys_context.survey_type_id,\n        subjects.display_name AS subject_display_name,\n        topics.display_name AS topic_display_name,\n        surveys.reward_amount,\n        surveys.created_at\n    FROM\n        surveys\n        JOIN surveys_context ON surveys.id = surveys_context.survey_id\n        JOIN survey_types ON surveys_context.survey_type_id = survey_types.id\n        LEFT JOIN subjects ON surveys_context.subject_id = subjects.id\n        LEFT JOIN topics ON subjects.topic_id = topics.id\n    WHERE (:surveyId::int IS NULL\n        OR surveys.id = :surveyId::int)\n    AND (:surveyType::text IS NULL\n        OR survey_types.name = :surveyType::text)\n    AND (:subjectName::text IS NULL\n        OR subjects.name = :subjectName::text)\nORDER BY\n    surveys.created_at DESC\nLIMIT 1\n)\nSELECT\n    sq.id::int AS question_id,\n    CASE WHEN sq.replacement_column_1 = 'subject_name' THEN\n        FORMAT(sq.question_text, most_recent_survey.subject_display_name)\n    WHEN sq.replacement_column_1 = 'topic_name' THEN\n        FORMAT(sq.question_text, most_recent_survey.topic_display_name)\n    ELSE\n        sq.question_text\n    END AS question_text,\n    ssq.display_priority,\n    qt.name AS question_type,\n    sq.display,\n    sub.response_id::int,\n    sub.response_text,\n    sub.response_display_priority,\n    sub.response_display_image,\n    most_recent_survey.id::int AS survey_id,\n    most_recent_survey.survey_type_id,\n    most_recent_survey.reward_amount,\n    ARRAY (\n        SELECT\n            qtag.name\n        FROM\n            survey_questions_question_tags sqqt\n            JOIN question_tags qtag ON qtag.id = sqqt.question_tag_id\n        WHERE\n            sqqt.survey_question_id = sq.id) AS tags\nFROM\n    most_recent_survey\n    JOIN surveys_survey_questions ssq ON ssq.survey_id = most_recent_survey.id\n    JOIN survey_questions sq ON ssq.survey_question_id = sq.id\n    JOIN question_types qt ON qt.id = sq.question_type_id\n    LEFT JOIN LATERAL (\n        SELECT\n            id AS response_id,\n            choice_text AS response_text,\n            display_priority AS response_display_priority,\n            display_image AS response_display_image\n        FROM\n            survey_questions_response_choices sqrc\n            JOIN survey_response_choices src ON src.id = sqrc.response_choice_id\n        WHERE\n            sqrc.surveys_survey_question_id = ssq.id) sub ON TRUE\nORDER BY\n    ssq.display_priority ASC"};
 
 /**
  * Query generated from SQL:
@@ -268,13 +275,22 @@ const getSimpleSurveyDefinitionIR: any = {"usedParamSet":{"surveyId":true,"surve
  *     END AS question_text,
  *     ssq.display_priority,
  *     qt.name AS question_type,
+ *     sq.display,
  *     sub.response_id::int,
  *     sub.response_text,
  *     sub.response_display_priority,
  *     sub.response_display_image,
  *     most_recent_survey.id::int AS survey_id,
  *     most_recent_survey.survey_type_id,
- *     most_recent_survey.reward_amount
+ *     most_recent_survey.reward_amount,
+ *     ARRAY (
+ *         SELECT
+ *             qtag.name
+ *         FROM
+ *             survey_questions_question_tags sqqt
+ *             JOIN question_tags qtag ON qtag.id = sqqt.question_tag_id
+ *         WHERE
+ *             sqqt.survey_question_id = sq.id) AS tags
  * FROM
  *     most_recent_survey
  *     JOIN surveys_survey_questions ssq ON ssq.survey_id = most_recent_survey.id
@@ -307,6 +323,8 @@ export interface IGetPostsessionSurveyDefinitionForSessionParams {
 
 /** 'GetPostsessionSurveyDefinitionForSession' return type */
 export interface IGetPostsessionSurveyDefinitionForSessionResult {
+  /** not_pii: How a client draws the question when its question type isn't enough, like scale for 1 to 5 buttons */
+  display: survey_question_display | null;
   /** not_pii: Sort order for display in the UI */
   displayPriority: number;
   /** not_pii: First dynamic replacement value for question text templating */
@@ -326,6 +344,7 @@ export interface IGetPostsessionSurveyDefinitionForSessionResult {
   surveyId: number;
   /** not_pii: Primary key */
   surveyTypeId: number;
+  tags: stringArray | null;
 }
 
 /** 'GetPostsessionSurveyDefinitionForSession' query type */
@@ -334,7 +353,7 @@ export interface IGetPostsessionSurveyDefinitionForSessionQuery {
   result: IGetPostsessionSurveyDefinitionForSessionResult;
 }
 
-const getPostsessionSurveyDefinitionForSessionIR: any = {"usedParamSet":{"sessionId":true,"userRole":true,"surveyId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":1196,"b":1206}]},{"name":"userRole","required":true,"transform":{"type":"scalar"},"locs":[{"a":1226,"b":1235}]},{"name":"surveyId","required":false,"transform":{"type":"scalar"},"locs":[{"a":1278,"b":1286},{"a":1319,"b":1327}]}],"statement":"SELECT\n    s.id AS survey_id,\n    st.id AS survey_type_id,\n    s.name,\n    sq.id AS question_id,\n    sq.question_text,\n    ssq.display_priority,\n    qt.name AS question_type,\n    sq.replacement_column_1 AS first_replacement_column,\n    sq.replacement_column_2 AS second_replacement_column,\n    COALESCE(array_agg(json_build_object('responseId', src.id, 'responseText', src.choice_text, 'responseDisplayPriority', sqrc.display_priority, 'responseDisplayImage', src.display_image)) FILTER (WHERE src.id IS NOT NULL), ARRAY[]::json[]) AS responses\nFROM\n    surveys_context sc\n    JOIN surveys s ON s.id = sc.survey_id\n    JOIN survey_types st ON st.id = sc.survey_type_id\n    JOIN surveys_survey_questions ssq ON ssq.survey_id = s.id\n    JOIN survey_questions sq ON sq.id = ssq.survey_question_id\n    JOIN question_types qt ON qt.id = sq.question_type_id\n    LEFT JOIN survey_questions_response_choices sqrc ON sqrc.surveys_survey_question_id = ssq.id\n    LEFT JOIN survey_response_choices src ON src.id = sqrc.response_choice_id\n    JOIN subjects ON sc.subject_id = subjects.id\n    JOIN sessions sess ON sess.subject_id = subjects.id\n    JOIN user_roles ur ON ur.id = s.role_id\nWHERE\n    sess.id = :sessionId!\n    AND ur.name = :userRole!\n    AND st.name = 'postsession'\n    AND (:surveyId::int IS NULL\n        OR s.id = :surveyId::int)\nGROUP BY\n    s.id,\n    st.id,\n    sq.id,\n    ssq.id,\n    qt.id\nORDER BY\n    ssq.display_priority ASC"};
+const getPostsessionSurveyDefinitionForSessionIR: any = {"usedParamSet":{"sessionId":true,"userRole":true,"surveyId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":1460,"b":1470}]},{"name":"userRole","required":true,"transform":{"type":"scalar"},"locs":[{"a":1490,"b":1499}]},{"name":"surveyId","required":false,"transform":{"type":"scalar"},"locs":[{"a":1542,"b":1550},{"a":1583,"b":1591}]}],"statement":"SELECT\n    s.id AS survey_id,\n    st.id AS survey_type_id,\n    s.name,\n    sq.id AS question_id,\n    sq.question_text,\n    ssq.display_priority,\n    qt.name AS question_type,\n    sq.display,\n    sq.replacement_column_1 AS first_replacement_column,\n    sq.replacement_column_2 AS second_replacement_column,\n    COALESCE(array_agg(json_build_object('responseId', src.id, 'responseText', src.choice_text, 'responseDisplayPriority', sqrc.display_priority, 'responseDisplayImage', src.display_image)) FILTER (WHERE src.id IS NOT NULL), ARRAY[]::json[]) AS responses,\n    ARRAY (\n        SELECT\n            qtag.name\n        FROM\n            survey_questions_question_tags sqqt\n            JOIN question_tags qtag ON qtag.id = sqqt.question_tag_id\n        WHERE\n            sqqt.survey_question_id = sq.id) AS tags\nFROM\n    surveys_context sc\n    JOIN surveys s ON s.id = sc.survey_id\n    JOIN survey_types st ON st.id = sc.survey_type_id\n    JOIN surveys_survey_questions ssq ON ssq.survey_id = s.id\n    JOIN survey_questions sq ON sq.id = ssq.survey_question_id\n    JOIN question_types qt ON qt.id = sq.question_type_id\n    LEFT JOIN survey_questions_response_choices sqrc ON sqrc.surveys_survey_question_id = ssq.id\n    LEFT JOIN survey_response_choices src ON src.id = sqrc.response_choice_id\n    JOIN subjects ON sc.subject_id = subjects.id\n    JOIN sessions sess ON sess.subject_id = subjects.id\n    JOIN user_roles ur ON ur.id = s.role_id\nWHERE\n    sess.id = :sessionId!\n    AND ur.name = :userRole!\n    AND st.name = 'postsession'\n    AND (:surveyId::int IS NULL\n        OR s.id = :surveyId::int)\nGROUP BY\n    s.id,\n    st.id,\n    sq.id,\n    ssq.id,\n    qt.id\nORDER BY\n    ssq.display_priority ASC"};
 
 /**
  * Query generated from SQL:
@@ -347,9 +366,18 @@ const getPostsessionSurveyDefinitionForSessionIR: any = {"usedParamSet":{"sessio
  *     sq.question_text,
  *     ssq.display_priority,
  *     qt.name AS question_type,
+ *     sq.display,
  *     sq.replacement_column_1 AS first_replacement_column,
  *     sq.replacement_column_2 AS second_replacement_column,
- *     COALESCE(array_agg(json_build_object('responseId', src.id, 'responseText', src.choice_text, 'responseDisplayPriority', sqrc.display_priority, 'responseDisplayImage', src.display_image)) FILTER (WHERE src.id IS NOT NULL), ARRAY[]::json[]) AS responses
+ *     COALESCE(array_agg(json_build_object('responseId', src.id, 'responseText', src.choice_text, 'responseDisplayPriority', sqrc.display_priority, 'responseDisplayImage', src.display_image)) FILTER (WHERE src.id IS NOT NULL), ARRAY[]::json[]) AS responses,
+ *     ARRAY (
+ *         SELECT
+ *             qtag.name
+ *         FROM
+ *             survey_questions_question_tags sqqt
+ *             JOIN question_tags qtag ON qtag.id = sqqt.question_tag_id
+ *         WHERE
+ *             sqqt.survey_question_id = sq.id) AS tags
  * FROM
  *     surveys_context sc
  *     JOIN surveys s ON s.id = sc.survey_id
@@ -381,6 +409,90 @@ const getPostsessionSurveyDefinitionForSessionIR: any = {"usedParamSet":{"sessio
 export const getPostsessionSurveyDefinitionForSession = new PreparedQuery<IGetPostsessionSurveyDefinitionForSessionParams,IGetPostsessionSurveyDefinitionForSessionResult>(getPostsessionSurveyDefinitionForSessionIR);
 
 
+/** 'GetPresessionAnswerTags' parameters type */
+export interface IGetPresessionAnswerTagsParams {
+  sessionId: string;
+}
+
+/** 'GetPresessionAnswerTags' return type */
+export interface IGetPresessionAnswerTagsResult {
+  /** not_pii: Human-readable name */
+  name: string;
+}
+
+/** 'GetPresessionAnswerTags' query type */
+export interface IGetPresessionAnswerTagsQuery {
+  params: IGetPresessionAnswerTagsParams;
+  result: IGetPresessionAnswerTagsResult;
+}
+
+const getPresessionAnswerTagsIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":431,"b":441}]}],"statement":"SELECT\n    qt.name\nFROM\n    users_surveys us\n    JOIN sessions s ON s.id = us.session_id\n        AND s.student_id = us.user_id\n    JOIN survey_types st ON st.id = us.survey_type_id\n    JOIN users_surveys_submissions uss ON uss.user_survey_id = us.id\n    JOIN survey_questions_question_tags sqqt ON sqqt.survey_question_id = uss.survey_question_id\n    JOIN question_tags qt ON qt.id = sqqt.question_tag_id\nWHERE\n    us.session_id = :sessionId!\n    AND st.name = 'presession'"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     qt.name
+ * FROM
+ *     users_surveys us
+ *     JOIN sessions s ON s.id = us.session_id
+ *         AND s.student_id = us.user_id
+ *     JOIN survey_types st ON st.id = us.survey_type_id
+ *     JOIN users_surveys_submissions uss ON uss.user_survey_id = us.id
+ *     JOIN survey_questions_question_tags sqqt ON sqqt.survey_question_id = uss.survey_question_id
+ *     JOIN question_tags qt ON qt.id = sqqt.question_tag_id
+ * WHERE
+ *     us.session_id = :sessionId!
+ *     AND st.name = 'presession'
+ * ```
+ */
+export const getPresessionAnswerTags = new PreparedQuery<IGetPresessionAnswerTagsParams,IGetPresessionAnswerTagsResult>(getPresessionAnswerTagsIR);
+
+
+/** 'GetConstructsAsked' parameters type */
+export interface IGetConstructsAskedParams {
+  minSessionLength: number;
+  userId: string;
+}
+
+/** 'GetConstructsAsked' return type */
+export interface IGetConstructsAskedResult {
+  /** not_pii: Human-readable name */
+  construct: string;
+}
+
+/** 'GetConstructsAsked' query type */
+export interface IGetConstructsAskedQuery {
+  params: IGetConstructsAskedParams;
+  result: IGetConstructsAskedResult;
+}
+
+const getConstructsAskedIR: any = {"usedParamSet":{"userId":true,"minSessionLength":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":443,"b":450}]},{"name":"minSessionLength","required":true,"transform":{"type":"scalar"},"locs":[{"a":477,"b":494}]}],"statement":"SELECT\n    qt.name AS construct\nFROM\n    sessions s\n    JOIN users_surveys us ON us.session_id = s.id\n        AND us.user_id = s.student_id\n    JOIN survey_types st ON st.id = us.survey_type_id\n    JOIN users_surveys_submissions uss ON uss.user_survey_id = us.id\n    JOIN survey_questions_question_tags sqqt ON sqqt.survey_question_id = uss.survey_question_id\n    JOIN question_tags qt ON qt.id = sqqt.question_tag_id\nWHERE\n    s.student_id = :userId!\n    AND s.time_tutored > :minSessionLength!::int\n    AND st.name = 'presession'\nORDER BY\n    us.created_at"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     qt.name AS construct
+ * FROM
+ *     sessions s
+ *     JOIN users_surveys us ON us.session_id = s.id
+ *         AND us.user_id = s.student_id
+ *     JOIN survey_types st ON st.id = us.survey_type_id
+ *     JOIN users_surveys_submissions uss ON uss.user_survey_id = us.id
+ *     JOIN survey_questions_question_tags sqqt ON sqqt.survey_question_id = uss.survey_question_id
+ *     JOIN question_tags qt ON qt.id = sqqt.question_tag_id
+ * WHERE
+ *     s.student_id = :userId!
+ *     AND s.time_tutored > :minSessionLength!::int
+ *     AND st.name = 'presession'
+ * ORDER BY
+ *     us.created_at
+ * ```
+ */
+export const getConstructsAsked = new PreparedQuery<IGetConstructsAskedParams,IGetConstructsAskedResult>(getConstructsAskedIR);
+
+
 /** 'GetPresessionSurveyResponse' parameters type */
 export interface IGetPresessionSurveyResponseParams {
   sessionId: string;
@@ -388,7 +500,6 @@ export interface IGetPresessionSurveyResponseParams {
 
 /** 'GetPresessionSurveyResponse' return type */
 export interface IGetPresessionSurveyResponseResult {
-  /** not_pii: URL or path to an image displayed alongside the choice */
   displayImage: string | null;
   displayLabel: string | null;
   /** not_pii: Sort order for display in the UI */
@@ -407,7 +518,7 @@ export interface IGetPresessionSurveyResponseQuery {
   result: IGetPresessionSurveyResponseResult;
 }
 
-const getPresessionSurveyResponseIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":1126,"b":1136},{"a":1153,"b":1163}]}],"statement":"SELECT\n    FORMAT(sq.response_display_text, subjects.display_name) AS display_label,\n    (\n        CASE WHEN src.choice_text = 'Other'\n            AND uss.open_response IS NULL THEN\n            'Other - ask them what their goal is!'\n        WHEN src.choice_text = 'Other' THEN\n            uss.open_response\n        ELSE\n            src.choice_text\n        END) AS response,\n    COALESCE(src.score, 0) AS score,\n    ssq.display_priority AS display_order,\n    src.display_image AS display_image,\n    sq.id::int AS question_id,\n    src.id AS response_id\nFROM\n    users_surveys AS us\n    JOIN sessions AS s ON s.student_id = us.user_id\n    JOIN subjects ON s.subject_id = subjects.id\n    JOIN survey_types AS st ON us.survey_type_id = st.id\n    JOIN users_surveys_submissions AS uss ON us.id = uss.user_survey_id\n    LEFT JOIN survey_response_choices AS src ON uss.survey_response_choice_id = src.id\n    JOIN survey_questions AS sq ON uss.survey_question_id = sq.id\n    LEFT JOIN surveys_survey_questions AS ssq ON us.survey_id = ssq.survey_id\n        AND uss.survey_question_id = ssq.survey_question_id\nWHERE\n    us.session_id = :sessionId!\n    AND s.id = :sessionId!\n    AND st.name = 'presession'\nORDER BY\n    ssq.display_priority ASC"};
+const getPresessionSurveyResponseIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":1212,"b":1222},{"a":1239,"b":1249}]}],"statement":"SELECT\n    FORMAT(sq.response_display_text, subjects.display_name) AS display_label,\n    (\n        CASE WHEN src.choice_text = 'Other'\n            AND uss.open_response IS NULL THEN\n            'Other - ask them what their goal is!'\n        WHEN src.choice_text = 'Other' THEN\n            uss.open_response\n        ELSE\n            src.choice_text\n        END) AS response,\n    COALESCE(src.score, 0) AS score,\n    ssq.display_priority AS display_order,\n    (\n        CASE WHEN sq.display IS DISTINCT FROM 'scale' THEN\n            src.display_image\n        END) AS display_image,\n    sq.id::int AS question_id,\n    src.id AS response_id\nFROM\n    users_surveys AS us\n    JOIN sessions AS s ON s.student_id = us.user_id\n    JOIN subjects ON s.subject_id = subjects.id\n    JOIN survey_types AS st ON us.survey_type_id = st.id\n    JOIN users_surveys_submissions AS uss ON us.id = uss.user_survey_id\n    LEFT JOIN survey_response_choices AS src ON uss.survey_response_choice_id = src.id\n    JOIN survey_questions AS sq ON uss.survey_question_id = sq.id\n    LEFT JOIN surveys_survey_questions AS ssq ON us.survey_id = ssq.survey_id\n        AND uss.survey_question_id = ssq.survey_question_id\nWHERE\n    us.session_id = :sessionId!\n    AND s.id = :sessionId!\n    AND st.name = 'presession'\nORDER BY\n    ssq.display_priority ASC"};
 
 /**
  * Query generated from SQL:
@@ -425,7 +536,10 @@ const getPresessionSurveyResponseIR: any = {"usedParamSet":{"sessionId":true},"p
  *         END) AS response,
  *     COALESCE(src.score, 0) AS score,
  *     ssq.display_priority AS display_order,
- *     src.display_image AS display_image,
+ *     (
+ *         CASE WHEN sq.display IS DISTINCT FROM 'scale' THEN
+ *             src.display_image
+ *         END) AS display_image,
  *     sq.id::int AS question_id,
  *     src.id AS response_id
  * FROM
@@ -1135,43 +1249,44 @@ const getStudentFeedbackForSessionIR: any = {"usedParamSet":{"sessionId":true},"
 export const getStudentFeedbackForSession = new PreparedQuery<IGetStudentFeedbackForSessionParams,IGetStudentFeedbackForSessionResult>(getStudentFeedbackForSessionIR);
 
 
-/** 'IsSubjectSupportedBySurvey' parameters type */
-export interface IIsSubjectSupportedBySurveyParams {
-  sessionId: string;
+/** 'GetNewestPostsessionSurveyId' parameters type */
+export interface IGetNewestPostsessionSurveyIdParams {
+  subjectId: number;
   surveyName: string;
 }
 
-/** 'IsSubjectSupportedBySurvey' return type */
-export interface IIsSubjectSupportedBySurveyResult {
-  isSupported: boolean | null;
+/** 'GetNewestPostsessionSurveyId' return type */
+export interface IGetNewestPostsessionSurveyIdResult {
+  /** not_pii: Primary key */
+  id: number;
 }
 
-/** 'IsSubjectSupportedBySurvey' query type */
-export interface IIsSubjectSupportedBySurveyQuery {
-  params: IIsSubjectSupportedBySurveyParams;
-  result: IIsSubjectSupportedBySurveyResult;
+/** 'GetNewestPostsessionSurveyId' query type */
+export interface IGetNewestPostsessionSurveyIdQuery {
+  params: IGetNewestPostsessionSurveyIdParams;
+  result: IGetNewestPostsessionSurveyIdResult;
 }
 
-const isSubjectSupportedBySurveyIR: any = {"usedParamSet":{"sessionId":true,"surveyName":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":357,"b":367}]},{"name":"surveyName","required":true,"transform":{"type":"scalar"},"locs":[{"a":400,"b":411}]}],"statement":"SELECT\n    EXISTS (\n        SELECT\n            1\n        FROM\n            surveys\n            JOIN surveys_context ON surveys_context.survey_id = surveys.id\n            JOIN sessions ON sessions.subject_id = surveys_context.subject_id\n            JOIN survey_types ON survey_types.id = surveys_context.survey_type_id\n        WHERE\n            sessions.id = :sessionId!\n            AND surveys.name = :surveyName!\n            AND survey_types.name = 'postsession') AS is_supported"};
+const getNewestPostsessionSurveyIdIR: any = {"usedParamSet":{"subjectId":true,"surveyName":true},"params":[{"name":"subjectId","required":true,"transform":{"type":"scalar"},"locs":[{"a":219,"b":229}]},{"name":"surveyName","required":true,"transform":{"type":"scalar"},"locs":[{"a":294,"b":305}]}],"statement":"SELECT\n    surveys.id\nFROM\n    surveys\n    JOIN surveys_context ON surveys_context.survey_id = surveys.id\n    JOIN survey_types ON survey_types.id = surveys_context.survey_type_id\nWHERE\n    surveys_context.subject_id = :subjectId!\n    AND regexp_replace(surveys.name, ' [0-9]+\\.[0-9]+$', '') = :surveyName!\n    AND survey_types.name = 'postsession'\nORDER BY\n    surveys.created_at DESC\nLIMIT 1"};
 
 /**
  * Query generated from SQL:
  * ```
  * SELECT
- *     EXISTS (
- *         SELECT
- *             1
- *         FROM
- *             surveys
- *             JOIN surveys_context ON surveys_context.survey_id = surveys.id
- *             JOIN sessions ON sessions.subject_id = surveys_context.subject_id
- *             JOIN survey_types ON survey_types.id = surveys_context.survey_type_id
- *         WHERE
- *             sessions.id = :sessionId!
- *             AND surveys.name = :surveyName!
- *             AND survey_types.name = 'postsession') AS is_supported
+ *     surveys.id
+ * FROM
+ *     surveys
+ *     JOIN surveys_context ON surveys_context.survey_id = surveys.id
+ *     JOIN survey_types ON survey_types.id = surveys_context.survey_type_id
+ * WHERE
+ *     surveys_context.subject_id = :subjectId!
+ *     AND regexp_replace(surveys.name, ' [0-9]+\.[0-9]+$', '') = :surveyName!
+ *     AND survey_types.name = 'postsession'
+ * ORDER BY
+ *     surveys.created_at DESC
+ * LIMIT 1
  * ```
  */
-export const isSubjectSupportedBySurvey = new PreparedQuery<IIsSubjectSupportedBySurveyParams,IIsSubjectSupportedBySurveyResult>(isSubjectSupportedBySurveyIR);
+export const getNewestPostsessionSurveyId = new PreparedQuery<IGetNewestPostsessionSurveyIdParams,IGetNewestPostsessionSurveyIdResult>(getNewestPostsessionSurveyIdIR);
 
 

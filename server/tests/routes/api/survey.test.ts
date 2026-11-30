@@ -91,16 +91,17 @@ describe('routeSurvey', () => {
     test('returns presession survey definition', async () => {
       const survey = buildSurveyQueryResponse()
       const subject = 'algebraOne'
-      mockedSurveyRepo.getSimpleSurveyDefinition.mockResolvedValueOnce(survey)
+      mockedSurveyService.getPresessionSurveyDefinition.mockResolvedValueOnce(
+        survey
+      )
 
       const response = await sendGet(
         `/api/survey/presession?subject=${subject}`
       )
       expect(response.status).toBe(200)
-      expect(mockedSurveyRepo.getSimpleSurveyDefinition).toHaveBeenCalledWith(
-        'presession',
-        subject
-      )
+      expect(
+        mockedSurveyService.getPresessionSurveyDefinition
+      ).toHaveBeenCalledWith(mockUser.id, subject)
       expect(response.body).toEqual({
         ...survey,
       })

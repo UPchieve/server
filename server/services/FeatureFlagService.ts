@@ -228,6 +228,10 @@ export async function isInSessionOffersTestGroup(
   )
 }
 
+export async function isImpactStudyPrePostEnabled(userId: Uuid) {
+  return isFeatureEnabled(FEATURE_FLAGS.IMPACT_STUDY_PRE_POST, userId)
+}
+
 export async function isDirectMessagesEnabled(userId: Uuid): Promise<boolean> {
   return (
     (await isFeatureEnabled(FEATURE_FLAGS.DIRECT_MESSAGES, userId)) ?? false

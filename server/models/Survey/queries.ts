@@ -8,9 +8,11 @@ import {
   SurveyQueryResponse,
   SurveyResponseDefinition,
   SurveyQuestionDefinition,
+  SurveyQuestionDisplay,
   SurveyType,
   PostsessionSurveyGoalResponse,
 } from './types'
+import config from '../../config'
 import { USER_ROLES, USER_ROLES_TYPE } from '../../constants'
 import _ from 'lodash'
 import { asNumber } from '../../utils/type-utils'
@@ -121,6 +123,7 @@ export async function getSimpleSurveyDefinition(
         'questionType',
         'surveyId',
         'surveyTypeId',
+        'tags',
       ])
     )
     return formatSurveyDefinition(resultArr)
@@ -146,6 +149,7 @@ export async function getSimpleSurveyDefinitionBySurveyId(
         'questionType',
         'surveyId',
         'surveyTypeId',
+        'tags',
       ])
     )
     return formatSurveyDefinition(resultArr)
@@ -178,6 +182,7 @@ export async function getPostsessionSurveyDefinition(
           'questionType',
           'surveyId',
           'surveyTypeId',
+          'tags',
         ])
       )
     }
@@ -194,11 +199,13 @@ export type SurveyDefinitionExceptReplacementColumns = {
   questionId: number
   questionText: string
   questionType: string
+  display?: SurveyQuestionDisplay
   responseId?: number
   responseText?: string
   responseDisplayImage?: string
   responseDisplayPriority?: number
   rewardAmount?: number
+  tags: string[]
 }
 
 export type SurveyReplacementColumn = {
@@ -222,6 +229,8 @@ export function formatSurveyDefinition(
       questionText: questionText,
       displayPriority: temp.displayPriority,
       questionType: temp.questionType,
+      display: temp.display,
+      tags: temp.tags,
     }
 
     const sortedRows = rows.sort(
@@ -252,6 +261,33 @@ export function formatSurveyDefinition(
     rewardAmount: resultArr[0].rewardAmount,
   }
 }
+
+export async function getPresessionAnswerTags(
+  sessionId: Uuid
+): Promise<string[]> {
+  try {
+    const result = await pgQueries.getPresessionAnswerTags.run(
+      { sessionId },
+      getClient()
+    )
+    return result.map((row) => row.name)
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
+export async function getConstructsAsked(userId: Uuid): Promise<string[]> {
+  try {
+    const result = await pgQueries.getConstructsAsked.run(
+      { userId, minSessionLength: config.minSessionLength },
+      getClient()
+    )
+    return result.map((row) => row.construct)
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
 export type SimpleSurveyResponse = {
   displayLabel: string
   response: string
@@ -536,19 +572,19 @@ export async function getStudentFeedbackForSession(
   }
 }
 
-export async function isSubjectSupportedBySurvey(
-  sessionId: Uuid,
+export async function getNewestPostsessionSurveyId(
+  subjectId: number,
   surveyName: string
-): Promise<boolean> {
+): Promise<number | undefined> {
   try {
-    const [row] = await pgQueries.isSubjectSupportedBySurvey.run(
+    const [row] = await pgQueries.getNewestPostsessionSurveyId.run(
       {
-        sessionId,
+        subjectId,
         surveyName,
       },
       getClient()
     )
-    return row ? makeSomeRequired(row, ['isSupported']).isSupported : false
+    return row?.id
   } catch (err) {
     throw new RepoReadError(err)
   }

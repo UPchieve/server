@@ -31,11 +31,13 @@ import {
   asString,
 } from '../utils/type-utils'
 import { USER_ROLES_TYPE, USER_ROLES } from '../constants'
+import { createHash } from 'crypto'
 import { partition } from 'lodash'
 import { processFeedbackMetrics } from './SessionFlagsService'
 import { TransactionClient } from '../db'
 import QueueService from './QueueService'
 import { POST_SESSION_SURVEYS } from '../constants/surveys'
+import { isImpactStudyPrePostEnabled } from './FeatureFlagService'
 import logger from '../logger'
 import { getSubjectAndTopic } from '../models/Subjects'
 
@@ -59,6 +61,64 @@ export const asSaveUserSurveyAndSubmissions =
     submissions: asArray(asSurveySubmissions),
     volunteerFeedbackForStudent: asOptional(asString),
   })
+
+/** At each step (display priority), ask the questions tagged with the construct, else the untagged ones. */
+export function questionsForConstruct<
+  Q extends Pick<SurveyQuestionDefinition, 'displayPriority' | 'tags'>,
+>(questions: Q[], construct?: string): Q[] {
+  const isForConstruct = (q: Q) => q.tags.some((tag) => tag === construct)
+  const stepsWithAConstructQuestion = new Set(
+    questions.filter(isForConstruct).map((q) => q.displayPriority)
+  )
+  return questions.filter((q) =>
+    q.tags.length
+      ? isForConstruct(q)
+      : !stepsWithAConstructQuestion.has(q.displayPriority)
+  )
+}
+
+/** The construct the student's next pre-session survey asks. */
+export async function constructForStudent(
+  studentId: Uuid,
+  questions: Pick<SurveyQuestionDefinition, 'tags'>[]
+): Promise<string | undefined> {
+  if (!(await isImpactStudyPrePostEnabled(studentId))) return undefined
+  return nextConstruct(await SurveyRepo.getConstructsAsked(studentId), {
+    studentId,
+    constructs: [...new Set(questions.flatMap((q) => q.tags))],
+  })
+}
+
+/**
+ * Each round of sessions asks every construct once, in an order shuffled per student, and a round never starts
+ * with the construct the last one ended on.
+ */
+export function nextConstruct(
+  asked: string[],
+  { studentId, constructs }: { studentId: Uuid; constructs: string[] }
+): string | undefined {
+  const askedThisRound = asked.slice(
+    asked.length - (asked.length % constructs.length)
+  )
+  const left = constructs.filter((c) => !askedThisRound.includes(c))
+  const options =
+    left.length > 1 ? left.filter((c) => c !== asked.at(-1)) : left
+  if (!options.length) return undefined
+  options.sort()
+  const hash = createHash('sha256')
+    .update(`${studentId}:${asked.length}:${options.join(',')}`)
+    .digest()
+  return options[hash.readUInt32BE(0) % options.length]
+}
+
+export async function getPresessionSurveyDefinition(
+  userId: Uuid,
+  subjectName: string
+): Promise<SurveyQueryResponse> {
+  const survey = await getSimpleSurveyDefinition('presession', subjectName)
+  const construct = await constructForStudent(userId, survey.survey)
+  return { ...survey, survey: questionsForConstruct(survey.survey, construct) }
+}
 
 export type VolunteerContextResponse = {
   totalStudentSessions: number
@@ -233,10 +293,13 @@ export async function getPostsessionSurveyDefinition(
     (await SurveyRepo.getStudentsPresessionGoal(sessionId)) ?? ''
 
   let surveyId: number | null = null
+  let constructAskedBefore: string | undefined
 
   if (userRole === 'student') {
-    const surveyName = await getStudentPostsessionSurveyName(sessionId)
-    surveyId = await SurveyRepo.getSurveyIdByName(surveyName)
+    surveyId = await getStudentPostsessionSurveyId(session.subjectId)
+    // Match this session's pre-session survey, so before and after answers compare.
+    const tags = await SurveyRepo.getPresessionAnswerTags(sessionId)
+    constructAskedBefore = tags[0]
   }
 
   const postsessionSurveyDefinitionRaw =
@@ -265,6 +328,8 @@ export async function getPostsessionSurveyDefinition(
       questionText: question.questionText,
       displayPriority: question.displayPriority,
       questionType: question.questionType,
+      display: question.display,
+      tags: question.tags,
       responses: (question.responses as SurveyResponseDefinition[]).sort(
         (a, b) =>
           (a.responseDisplayPriority ?? 0) - (b.responseDisplayPriority ?? 0)
@@ -276,7 +341,7 @@ export async function getPostsessionSurveyDefinition(
     return {
       surveyId: postsessionSurveyDefinition[0].surveyId,
       surveyTypeId: postsessionSurveyDefinition[0].surveyTypeId,
-      survey,
+      survey: questionsForConstruct(survey, constructAskedBefore),
     }
   } else {
     logger.warn('Post-session survey is empty. Returning undefined', {
@@ -414,24 +479,18 @@ export function classifyFeedback(
   return classifedFeedback
 }
 
-async function getStudentPostsessionSurveyName(
-  sessionId: Uuid
-): Promise<string> {
-  const supportsAcademics = await SurveyRepo.isSubjectSupportedBySurvey(
-    sessionId,
-    POST_SESSION_SURVEYS.STUDENT_ACADEMICS
-  )
-  if (supportsAcademics) {
-    return POST_SESSION_SURVEYS.STUDENT_ACADEMICS
+async function getStudentPostsessionSurveyId(
+  subjectId: number
+): Promise<number | null> {
+  for (const surveyName of [
+    POST_SESSION_SURVEYS.STUDENT_ACADEMICS,
+    POST_SESSION_SURVEYS.STUDENT_COLLEGE_COUNSELING,
+  ]) {
+    const surveyId = await SurveyRepo.getNewestPostsessionSurveyId(
+      subjectId,
+      surveyName
+    )
+    if (surveyId) return surveyId
   }
-
-  const supportsCollegeCounseling = await SurveyRepo.isSubjectSupportedBySurvey(
-    sessionId,
-    POST_SESSION_SURVEYS.STUDENT_COLLEGE_COUNSELING
-  )
-  if (supportsCollegeCounseling) {
-    return POST_SESSION_SURVEYS.STUDENT_COLLEGE_COUNSELING
-  }
-
-  return POST_SESSION_SURVEYS.STUDENT_DEFAULT
+  return SurveyRepo.getSurveyIdByName(POST_SESSION_SURVEYS.STUDENT_DEFAULT)
 }

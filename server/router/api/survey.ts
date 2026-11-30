@@ -61,10 +61,10 @@ export function routeSurvey(router: expressWs.Router): void {
     '/survey/presession',
     async (req, res: Response<SurveyQueryResponsePublic>) => {
       try {
-        const { subject } = req.query
-        const survey = await getSimpleSurveyDefinition(
-          'presession',
-          asString(subject)
+        const user = extractUser(req)
+        const survey = await SurveyService.getPresessionSurveyDefinition(
+          user.id,
+          asString(req.query.subject)
         )
         res.json(toSurveyQueryResponsePublic(survey))
       } catch (error) {
