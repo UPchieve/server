@@ -1537,6 +1537,7 @@ function toCurrentSessionUser(row: SessionUserRow): CurrentSessionUser {
     firstName: row.firstName,
     pastSessions: row.pastSessions ?? [], // deprecated in favor of the below property
     pastSessionsByRole: row.pastSessionsByRole,
+    gradeLevel: row.gradeLevel,
   }
 }
 

@@ -24,6 +24,7 @@ export type SessionUserInfoPublic = {
   firstname: string
   firstName: string
   publicProfileStats?: VolunteerPublicProfileStatsPublic
+  gradeLevel?: string
 }
 
 export type SessionMessagePublic = {

@@ -21,6 +21,7 @@ export type CurrentSessionUser = {
     asVolunteer: Uuid[]
   }
   publicProfileStats?: VolunteerPublicProfileInfoShared
+  gradeLevel?: string
 }
 
 // This type represents the user's in-progress tutoring session

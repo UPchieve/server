@@ -51,6 +51,7 @@ function toSessionUserInfoPublic(
     firstname: data.firstName,
     firstName: data.firstName,
     publicProfileStats: data.publicProfileStats,
+    gradeLevel: data.gradeLevel,
   }
 }
 
