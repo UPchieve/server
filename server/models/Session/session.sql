@@ -1466,5 +1466,6 @@ SELECT
 FROM
     sessions
 WHERE
-    extract(year FROM created_at) = :year!::int;
+    extract(year FROM created_at) = :year!::int
+    AND volunteer_id IS NOT NULL;
 

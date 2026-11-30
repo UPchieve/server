@@ -1807,7 +1807,7 @@ export async function countStudentsServed(year: number): Promise<number> {
       getRoClient()
     )
     const count = result[0].count
-    if (!count) {
+    if (count === null) {
       throw new Error('Students served count came back null')
     }
     return count

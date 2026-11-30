@@ -3455,7 +3455,7 @@ export interface ICountStudentsServedQuery {
   result: ICountStudentsServedResult;
 }
 
-const countStudentsServedIR: any = {"usedParamSet":{"year":true},"params":[{"name":"year","required":true,"transform":{"type":"scalar"},"locs":[{"a":103,"b":108}]}],"statement":"SELECT\n    COUNT(DISTINCT student_id)::int\nFROM\n    sessions\nWHERE\n    extract(year FROM created_at) = :year!::int"};
+const countStudentsServedIR: any = {"usedParamSet":{"year":true},"params":[{"name":"year","required":true,"transform":{"type":"scalar"},"locs":[{"a":103,"b":108}]}],"statement":"SELECT\n    COUNT(DISTINCT student_id)::int\nFROM\n    sessions\nWHERE\n    extract(year FROM created_at) = :year!::int\n    AND volunteer_id IS NOT NULL"};
 
 /**
  * Query generated from SQL:
@@ -3466,6 +3466,7 @@ const countStudentsServedIR: any = {"usedParamSet":{"year":true},"params":[{"nam
  *     sessions
  * WHERE
  *     extract(year FROM created_at) = :year!::int
+ *     AND volunteer_id IS NOT NULL
  * ```
  */
 export const countStudentsServed = new PreparedQuery<ICountStudentsServedParams,ICountStudentsServedResult>(countStudentsServedIR);
