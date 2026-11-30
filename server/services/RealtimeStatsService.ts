@@ -4,7 +4,7 @@ import * as Cache from '../cache'
 
 export type VolunteerStats = {
   ongoingSessions: number
-  studentsOnline: number
+  studentsServedThisYear: number
 }
 export async function getVolunteerFacingStats(): Promise<VolunteerStats> {
   const cached = await getCachedVolunteerStats()
@@ -31,12 +31,12 @@ async function saveToCache(stats: VolunteerStats) {
 }
 
 async function getVolunteerStatsFromDb(): Promise<VolunteerStats> {
-  const [studentsOnline, ongoingSessions] = await Promise.all([
-    PresenceService.countOnlineUsers('student'),
+  const [studentsServedThisYear, ongoingSessions] = await Promise.all([
+    SessionRepo.countStudentsServed(new Date().getUTCFullYear()),
     SessionRepo.countOngoingMatchedSessions(),
   ])
   return {
-    studentsOnline,
+    studentsServedThisYear,
     ongoingSessions,
   }
 }

@@ -6,5 +6,5 @@ export type WaitTimeHeatMapResponse = {
 
 export type VolunteerStatsResponse = {
   ongoingSessions: number
-  studentsOnline: number
+  studentsServedThisYear: number
 }

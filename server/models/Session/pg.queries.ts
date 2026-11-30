@@ -3439,3 +3439,35 @@ const getPendingReviewCountIR: any = {"usedParamSet":{},"params":[],"statement":
 export const getPendingReviewCount = new PreparedQuery<IGetPendingReviewCountParams,IGetPendingReviewCountResult>(getPendingReviewCountIR);
 
 
+/** 'CountStudentsServed' parameters type */
+export interface ICountStudentsServedParams {
+  year: number;
+}
+
+/** 'CountStudentsServed' return type */
+export interface ICountStudentsServedResult {
+  count: number | null;
+}
+
+/** 'CountStudentsServed' query type */
+export interface ICountStudentsServedQuery {
+  params: ICountStudentsServedParams;
+  result: ICountStudentsServedResult;
+}
+
+const countStudentsServedIR: any = {"usedParamSet":{"year":true},"params":[{"name":"year","required":true,"transform":{"type":"scalar"},"locs":[{"a":103,"b":108}]}],"statement":"SELECT\n    COUNT(DISTINCT student_id)::int\nFROM\n    sessions\nWHERE\n    extract(year FROM created_at) = :year!::int"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     COUNT(DISTINCT student_id)::int
+ * FROM
+ *     sessions
+ * WHERE
+ *     extract(year FROM created_at) = :year!::int
+ * ```
+ */
+export const countStudentsServed = new PreparedQuery<ICountStudentsServedParams,ICountStudentsServedResult>(countStudentsServedIR);
+
+

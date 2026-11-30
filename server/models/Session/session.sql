@@ -1459,3 +1459,12 @@ WHERE
     to_review IS TRUE
     AND reviewed IS FALSE;
 
+
+/* @name countStudentsServed */
+SELECT
+    COUNT(DISTINCT student_id)::int
+FROM
+    sessions
+WHERE
+    extract(year FROM created_at) = :year!::int;
+

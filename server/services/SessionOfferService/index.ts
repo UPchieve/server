@@ -248,7 +248,7 @@ async function onOfferExpired(
  *  - PresenceService's presence-key expiry listener. Every process hears every
  *    expiry, but only the one that wins the redlock acts on it, so a worker
  *    can be the one to mark a coach offline.
- *  - sweepOnline, through getOnlineUsers/countOnlineUsers in worker jobs.
+ *  - sweepOnline, through getOnlineUsers in worker jobs.
  *
  * Both remove the coach from the online set and run that process's offline
  * handlers. If the worker had no handlers registered, the grace period would

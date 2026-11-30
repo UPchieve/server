@@ -1799,3 +1799,19 @@ export async function getPendingReviewCount() {
     throw new RepoReadError(err)
   }
 }
+
+export async function countStudentsServed(year: number): Promise<number> {
+  try {
+    const result = await pgQueries.countStudentsServed.run(
+      { year },
+      getRoClient()
+    )
+    const count = result[0].count
+    if (!count) {
+      throw new Error('Students served count came back null')
+    }
+    return count
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
