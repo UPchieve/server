@@ -8,4 +8,5 @@ export type SessionMeeting = {
   createdAt: Date
   updatedAt: Date
   recordingId?: string
+  replacesId?: Uuid
 }

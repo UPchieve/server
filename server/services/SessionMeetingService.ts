@@ -1,4 +1,5 @@
 import * as SessionMeetingsRepo from '../models/SessionMeeting/queries'
+import * as SessionRepo from '../models/Session'
 import * as AwsChimeService from './AwsChimeService'
 import * as FeatureFlagService from './FeatureFlagService'
 import {
@@ -20,9 +21,14 @@ import {
   ListAttendeesCommandInput,
   ListAttendeesCommandOutput,
   Meeting,
+  NotFoundException,
 } from '@aws-sdk/client-chime-sdk-meetings'
 import { getClient, TransactionClient } from '../db'
-import { RepoCreateError, UnauthorizedFeature } from '../models/Errors'
+import {
+  NotAllowedError,
+  SessionMeetingExistsError,
+  UnauthorizedFeature,
+} from '../models/Errors'
 import logger from '../logger'
 import { SessionMeeting } from '../models/SessionMeeting'
 
@@ -60,9 +66,11 @@ async function handleExistingMeeting({
 async function handleNoExistingMeeting({
   sessionId,
   userId,
+  replacing,
 }: {
   sessionId: string
   userId: string
+  replacing?: SessionMeeting
 }): Promise<SessionMeetingWithAttendees> {
   const created = await createMeetingWithAttendee({ sessionId, userId })
   const meeting = created.meeting
@@ -72,42 +80,72 @@ async function handleNoExistingMeeting({
     await SessionMeetingsRepo.insertSessionMeeting(
       sessionId,
       meeting.MeetingId!,
-      'chime'
+      'chime',
+      replacing?.id
     )
-
-    return { meeting, attendee, partnerAttendee: null }
   } catch (err) {
-    if (err instanceof RepoCreateError) {
-      const sessionMeeting = await handleInsertSessionMeetingFailure({
-        sessionId,
-        externalMeetingId: meeting.ExternalMeetingId!,
-      })
+    await deleteChimeMeeting(meeting.MeetingId!)
+    if (!(err instanceof SessionMeetingExistsError)) throw err
 
-      return handleExistingMeeting({
-        existingMeeting: sessionMeeting,
-        sessionId,
-        userId,
-      })
-    } else {
-      throw err
-    }
+    const sessionMeeting = await handleInsertSessionMeetingFailure({
+      sessionId,
+      err,
+    })
+    return handleExistingMeeting({
+      existingMeeting: sessionMeeting,
+      sessionId,
+      userId,
+    })
+  }
+
+  if (await hasSessionEnded(sessionId)) {
+    await deleteChimeMeeting(meeting.MeetingId!)
+    throw sessionEndedError(sessionId)
+  }
+
+  if (replacing?.recordingId) await startCaptureOnReplacement(sessionId)
+
+  return { meeting, attendee, partnerAttendee: null }
+}
+
+async function startCaptureOnReplacement(sessionId: string) {
+  try {
+    await startTranscription(sessionId)
+    await startRecording(sessionId)
+  } catch (err) {
+    logger.error('Failed to start recording on replacement session meeting', {
+      err,
+      sessionId,
+    })
   }
 }
 
+async function hasSessionEnded(sessionId: string): Promise<boolean> {
+  const session = await SessionRepo.getSessionById(sessionId)
+  return Boolean(session.endedAt)
+}
+
+function sessionEndedError(sessionId: string) {
+  return new NotAllowedError(
+    `Cannot join a meeting for session ${sessionId} because it has ended`
+  )
+}
+
 async function handleInsertSessionMeetingFailure({
-  externalMeetingId,
   sessionId,
+  err,
 }: {
-  externalMeetingId: string
   sessionId: string
+  err: SessionMeetingExistsError
 }): Promise<SessionMeeting> {
   logger.warn(
-    `Failed to create session_meeting for session ${sessionId}. Now attempting to fetch it`
+    `Failed to create session_meeting for session ${sessionId}. Now attempting to fetch it`,
+    { err, sessionId }
   )
   // Sometimes the student and volunteer enter a race condition both trying to
   // create the meeting at the same time. If this happens, fetch the meeting again
-  await deleteChimeMeeting(externalMeetingId)
-  const mtg = await SessionMeetingsRepo.getSessionMeetingBySessionId(sessionId)
+  const mtg =
+    await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(sessionId)
   if (!mtg)
     throw new Error(
       `Failed to create or fetch session_meeting for session ${sessionId}`
@@ -135,14 +173,25 @@ export async function getOrCreateSessionMeeting(
       context: { userId, sessionId },
     })
   }
+  if (await hasSessionEnded(sessionId)) throw sessionEndedError(sessionId)
 
-  // Get existing meeting if it exists
   const existingMeeting =
-    await SessionMeetingsRepo.getSessionMeetingBySessionId(sessionId)
-  if (existingMeeting) {
+    await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(sessionId)
+  if (!existingMeeting) return handleNoExistingMeeting({ sessionId, userId })
+
+  try {
     return await handleExistingMeeting({ existingMeeting, userId, sessionId })
-  } else {
-    return await handleNoExistingMeeting({ sessionId, userId })
+  } catch (err) {
+    if (!(err instanceof NotFoundException)) throw err
+    logger.info('Replacing session meeting that Chime has ended', {
+      sessionId,
+      endedMeetingId: existingMeeting.externalId,
+    })
+    return handleNoExistingMeeting({
+      sessionId,
+      userId,
+      replacing: existingMeeting,
+    })
   }
 }
 async function getMeeting({
@@ -260,7 +309,7 @@ async function createMeetingWithAttendee({
 
 export async function startTranscription(sessionId: string) {
   const existingMeeting =
-    await SessionMeetingsRepo.getSessionMeetingBySessionId(sessionId)
+    await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(sessionId)
 
   if (!existingMeeting)
     throw new Error(`Meeting for session ${sessionId} not found`)
@@ -274,7 +323,10 @@ export async function startRecording(
 ) {
   const client = transactionClient ?? getClient()
   const existingMeeting =
-    await SessionMeetingsRepo.getSessionMeetingBySessionId(sessionId, client)
+    await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(
+      sessionId,
+      client
+    )
 
   if (!existingMeeting) {
     throw new Error(`Meeting for session ${sessionId} not found`)
@@ -297,7 +349,7 @@ export async function startRecording(
 
 export async function endMeeting(sessionId: string) {
   const existingMeeting =
-    await SessionMeetingsRepo.getSessionMeetingBySessionId(sessionId)
+    await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(sessionId)
 
   if (existingMeeting) {
     await AwsChimeService.stopTranscription(existingMeeting.externalId)

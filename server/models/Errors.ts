@@ -277,6 +277,8 @@ export class NotAHighSchoolerNTHSJoinError extends CaughtError {
   }
 }
 
+export class SessionMeetingExistsError extends CustomError {}
+
 export class UnsupportedFileTypeError extends CustomError {
   constructor(message: string) {
     super(message)

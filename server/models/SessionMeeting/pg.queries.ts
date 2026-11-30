@@ -1,13 +1,13 @@
 /** Types generated for queries found in "server/models/SessionMeeting/session-meetings.sql" */
 import { PreparedQuery } from '@pgtyped/runtime';
 
-/** 'GetSessionMeetingBySessionId' parameters type */
-export interface IGetSessionMeetingBySessionIdParams {
+/** 'GetActiveSessionMeetingBySessionId' parameters type */
+export interface IGetActiveSessionMeetingBySessionIdParams {
   sessionId: string;
 }
 
-/** 'GetSessionMeetingBySessionId' return type */
-export interface IGetSessionMeetingBySessionIdResult {
+/** 'GetActiveSessionMeetingBySessionId' return type */
+export interface IGetActiveSessionMeetingBySessionIdResult {
   /** not_pii */
   createdAt: Date;
   /** not_pii: External meeting provider identifier */
@@ -26,26 +26,33 @@ export interface IGetSessionMeetingBySessionIdResult {
   updatedAt: Date;
 }
 
-/** 'GetSessionMeetingBySessionId' query type */
-export interface IGetSessionMeetingBySessionIdQuery {
-  params: IGetSessionMeetingBySessionIdParams;
-  result: IGetSessionMeetingBySessionIdResult;
+/** 'GetActiveSessionMeetingBySessionId' query type */
+export interface IGetActiveSessionMeetingBySessionIdQuery {
+  params: IGetActiveSessionMeetingBySessionIdParams;
+  result: IGetActiveSessionMeetingBySessionIdResult;
 }
 
-const getSessionMeetingBySessionIdIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":62,"b":72}]}],"statement":"SELECT\n    *\nFROM\n    session_meetings\nWHERE\n    session_id = :sessionId!"};
+const getActiveSessionMeetingBySessionIdIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":96,"b":106}]}],"statement":"SELECT\n    session_meetings.*\nFROM\n    session_meetings\nWHERE\n    session_meetings.session_id = :sessionId!\n    AND NOT EXISTS (\n        SELECT\n            1\n        FROM\n            session_meetings AS replacement\n        WHERE\n            replacement.replaces_id = session_meetings.id)"};
 
 /**
  * Query generated from SQL:
  * ```
  * SELECT
- *     *
+ *     session_meetings.*
  * FROM
  *     session_meetings
  * WHERE
- *     session_id = :sessionId!
+ *     session_meetings.session_id = :sessionId!
+ *     AND NOT EXISTS (
+ *         SELECT
+ *             1
+ *         FROM
+ *             session_meetings AS replacement
+ *         WHERE
+ *             replacement.replaces_id = session_meetings.id)
  * ```
  */
-export const getSessionMeetingBySessionId = new PreparedQuery<IGetSessionMeetingBySessionIdParams,IGetSessionMeetingBySessionIdResult>(getSessionMeetingBySessionIdIR);
+export const getActiveSessionMeetingBySessionId = new PreparedQuery<IGetActiveSessionMeetingBySessionIdParams,IGetActiveSessionMeetingBySessionIdResult>(getActiveSessionMeetingBySessionIdIR);
 
 
 /** 'InsertSessionMeeting' parameters type */
@@ -53,6 +60,7 @@ export interface IInsertSessionMeetingParams {
   externalId: string;
   id: string;
   provider: string;
+  replacesId?: string | null | void;
   sessionId: string;
 }
 
@@ -82,13 +90,13 @@ export interface IInsertSessionMeetingQuery {
   result: IInsertSessionMeetingResult;
 }
 
-const insertSessionMeetingIR: any = {"usedParamSet":{"id":true,"externalId":true,"provider":true,"sessionId":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":105,"b":108}]},{"name":"externalId","required":true,"transform":{"type":"scalar"},"locs":[{"a":111,"b":122}]},{"name":"provider","required":true,"transform":{"type":"scalar"},"locs":[{"a":125,"b":134}]},{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":137,"b":147}]}],"statement":"INSERT INTO session_meetings (id, external_id, provider, session_id, created_at, updated_at)\n    VALUES (:id!, :externalId!, :provider!, :sessionId!, NOW(), NOW())\nRETURNING\n    *"};
+const insertSessionMeetingIR: any = {"usedParamSet":{"id":true,"externalId":true,"provider":true,"sessionId":true,"replacesId":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":118,"b":121}]},{"name":"externalId","required":true,"transform":{"type":"scalar"},"locs":[{"a":124,"b":135}]},{"name":"provider","required":true,"transform":{"type":"scalar"},"locs":[{"a":138,"b":147}]},{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":150,"b":160}]},{"name":"replacesId","required":false,"transform":{"type":"scalar"},"locs":[{"a":163,"b":173}]}],"statement":"INSERT INTO session_meetings (id, external_id, provider, session_id, replaces_id, created_at, updated_at)\n    VALUES (:id!, :externalId!, :provider!, :sessionId!, :replacesId, NOW(), NOW())\nRETURNING\n    *"};
 
 /**
  * Query generated from SQL:
  * ```
- * INSERT INTO session_meetings (id, external_id, provider, session_id, created_at, updated_at)
- *     VALUES (:id!, :externalId!, :provider!, :sessionId!, NOW(), NOW())
+ * INSERT INTO session_meetings (id, external_id, provider, session_id, replaces_id, created_at, updated_at)
+ *     VALUES (:id!, :externalId!, :provider!, :sessionId!, :replacesId, NOW(), NOW())
  * RETURNING
  *     *
  * ```
