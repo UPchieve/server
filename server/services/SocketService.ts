@@ -170,8 +170,6 @@ class SocketService {
   }
 
   emitJoinedQueue(userId: string, joinedAt: Date): void {
-    // @TODO: Remove me after high-line starts listening for queue:joined instead
-    this.io.to(userId).emit('queue:rejoinedAfterSession', { joinedAt })
     this.io.to(userId).emit('queue:joined', { joinedAt })
   }
 
