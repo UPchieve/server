@@ -560,6 +560,29 @@ export async function storeSessionPhotoKey(sessionId: Uuid) {
   return sessionPhotoKey
 }
 
+async function ensureSessionImageUploadAllowed(
+  userId: Uuid,
+  context: Record<string, unknown>
+) {
+  if (await FeatureFlagsService.blockSessionImageUpload(userId)) {
+    throw new UnauthorizedFeature({
+      message:
+        'User attempting to upload image while session image upload is blocked',
+      context: { userId, ...context },
+    })
+  }
+}
+
+export async function getImageAndUploadUrl(data: unknown, userId: Uuid) {
+  const sessionId = asString(data)
+  await ensureSessionImageUploadAllowed(userId, { sessionId })
+  const sessionPhotoKey = await storeSessionPhotoKey(sessionId)
+  const uploadUrl = await AwsService.getSessionPhotoUploadUrl(sessionPhotoKey)
+  const bucketName = config.awsS3.sessionPhotoBucket
+  const imageUrl = `https://${bucketName}.s3.amazonaws.com/${sessionPhotoKey}`
+  return { uploadUrl, imageUrl }
+}
+
 export async function adminFilteredSessions(data: unknown) {
   const {
     showBannedUsers,
@@ -1705,13 +1728,7 @@ export async function saveSessionImage({
 }): Promise<
   { isClean: true; imageUrl: string } | { isClean: false; failures: string[] }
 > {
-  if (await FeatureFlagsService.blockSessionImageUpload(userId)) {
-    throw new UnauthorizedFeature({
-      message:
-        'User attempting to upload image while session image upload is blocked',
-      context: { userId, sessionId, isVolunteer },
-    })
-  }
+  await ensureSessionImageUploadAllowed(userId, { sessionId, isVolunteer })
 
   const session = await SessionRepo.getSessionById(sessionId)
   await PhotoDnaService.checkAgainstPhotoDNA(image, userId, sessionId)

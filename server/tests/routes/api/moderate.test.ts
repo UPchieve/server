@@ -4,11 +4,15 @@ import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { buildVolunteer } from '../../mocks/generate'
 import { routeModeration } from '../../../router/api/moderate'
 import * as ModerationService from '../../../services/ModerationService'
+import * as PhotoDnaService from '../../../services/PhotoDnaService'
+import { PhotoDnaMatchError } from '../../../models/Errors'
 import { getUuid } from '../../../models/pgUtils'
 
 jest.mock('../../../services/ModerationService')
+jest.mock('../../../services/PhotoDnaService')
 
 const mockedModerationService = mocked(ModerationService)
+const mockedPhotoDnaService = mocked(PhotoDnaService)
 
 let mockUser = buildVolunteer()
 
@@ -130,6 +134,38 @@ describe('routeModeration', () => {
       expect(response.status).toBe(200)
       expect(response.body).toEqual(moderationResult)
       expect(mockedModerationService.moderateImage).toHaveBeenCalledTimes(1)
+    })
+
+    test('checks the image against PhotoDNA for the session', async () => {
+      mockedModerationService.moderateImage.mockResolvedValueOnce({
+        isClean: true,
+        failures: [],
+      })
+
+      await agent
+        .post('/api/moderate/image')
+        .field('sessionId', sessionId)
+        .attach('image', Buffer.from('image-bytes'), 'image.png')
+
+      expect(mockedPhotoDnaService.checkAgainstPhotoDNA).toHaveBeenCalledWith(
+        expect.objectContaining({ buffer: Buffer.from('image-bytes') }),
+        mockUser.id,
+        sessionId
+      )
+    })
+
+    test('returns an error without moderating when PhotoDNA finds a match', async () => {
+      mockedPhotoDnaService.checkAgainstPhotoDNA.mockRejectedValueOnce(
+        new PhotoDnaMatchError()
+      )
+
+      const response = await agent
+        .post('/api/moderate/image')
+        .field('sessionId', sessionId)
+        .attach('image', Buffer.from('image-bytes'), 'image.png')
+
+      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(mockedModerationService.moderateImage).not.toHaveBeenCalled()
     })
 
     test('should return an error response when moderateImage throws', async () => {

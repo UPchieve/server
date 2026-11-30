@@ -1,4 +1,5 @@
 import * as SessionService from '../../services/SessionService'
+import * as AwsService from '../../services/AwsService'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as AnalyticsService from '../../services/AnalyticsService'
 import * as SessionRepo from '../../models/Session/queries'
@@ -851,6 +852,51 @@ describe('SessionService', () => {
       ).toHaveBeenCalledWith(userId)
       expect(mockSessionRepo.getSessionById).not.toHaveBeenCalled()
       expect(mockSessionRepo.updateSessionPhotoKey).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('getImageAndUploadUrl', () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    test('rejects when the blockSessionImageUpload flag is enabled', async () => {
+      const sessionId = getDbUlid()
+      const userId = getDbUlid()
+      mockFeatureFlagService.blockSessionImageUpload.mockResolvedValue(true)
+
+      await expect(
+        SessionService.getImageAndUploadUrl(sessionId, userId)
+      ).rejects.toThrow(UnauthorizedFeature)
+
+      expect(
+        mockFeatureFlagService.blockSessionImageUpload
+      ).toHaveBeenCalledWith(userId)
+      expect(mockSessionRepo.updateSessionPhotoKey).not.toHaveBeenCalled()
+    })
+
+    test('signs an upload URL for the image URL it returns', async () => {
+      const sessionId = getDbUlid()
+      mockFeatureFlagService.blockSessionImageUpload.mockResolvedValue(false)
+      const getUploadUrl = jest
+        .spyOn(AwsService, 'getSessionPhotoUploadUrl')
+        .mockResolvedValue('https://example.com/upload')
+
+      const result = await SessionService.getImageAndUploadUrl(
+        sessionId,
+        getDbUlid()
+      )
+
+      const photoKey = mockSessionRepo.updateSessionPhotoKey.mock.calls[0][1]
+      expect(mockSessionRepo.updateSessionPhotoKey).toHaveBeenCalledWith(
+        sessionId,
+        photoKey
+      )
+      expect(getUploadUrl).toHaveBeenCalledWith(photoKey)
+      expect(result).toEqual({
+        uploadUrl: 'https://example.com/upload',
+        imageUrl: `https://session-photo-bucket.s3.amazonaws.com/${photoKey}`,
+      })
     })
   })
 

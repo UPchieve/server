@@ -1,4 +1,5 @@
 import * as ModerationService from '../../services/ModerationService'
+import * as PhotoDnaService from '../../services/PhotoDnaService'
 import { resError } from '../res-error'
 import { Response, Router } from 'express'
 import { asString } from '../../utils/type-utils'
@@ -57,6 +58,11 @@ export function routeModeration(router: Router): void {
         }
 
         try {
+          await PhotoDnaService.checkAgainstPhotoDNA(
+            imageToModerate,
+            user.id,
+            sessionId
+          )
           const moderationResult = await ModerationService.moderateImage(
             imageToModerate.buffer,
             {
