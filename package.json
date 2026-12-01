@@ -15,7 +15,7 @@
     "start:socket-servers-monitoring": "node build/socket-servers-monitoring",
     "build:database": "docker build -t subway-postgres .",
     "dev:backend": "FORCE_COLOR=1 op run --env-file=./.env.op -- doppler run -- ts-node-dev -P tsconfig.server.json --watch server --transpile-only server/main",
-    "dev:services": "op run --env-file=./.env.op -- doppler run -- docker compose --profile dev up -d --build",
+    "dev:services": "op run --env-file=./.env.op -- doppler run -- sh -c ': \"${WHITEBOARD_AUTH_TOKEN_PUBLIC:?Set WHITEBOARD_AUTH_TOKEN_PUBLIC before starting Graffiti}\" && docker compose --profile dev up -d --build'",
     "dev:worker": "FORCE_COLOR=1 op run --env-file=./.env.op -- doppler run -- ts-node-dev -P tsconfig.server.json --watch server --transpile-only server/worker",
     "e2e:backend": "DOTENV_CONFIG_PATH=.env.e2e ts-node-dev -r dotenv/config -P tsconfig.server.json --watch server --transpile-only server/main",
     "e2e:destroy": "docker compose --env-file .env.e2e --profile e2e down -v",
