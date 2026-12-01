@@ -31,8 +31,13 @@ export type OfferHistory = {
 
 export type OfferHistoryWithPending = OfferHistory & { pending: Offer }
 
+export type CheckInReason = 'missed offer'
+
+export type CheckIn = { reason: CheckInReason; expiresAt: Date }
+
 export type LeaveQueueReason =
   | 'manually exited queue'
   | 'inactive'
   | 'joined session'
   | 'switched role'
+  | 'missed check-in'

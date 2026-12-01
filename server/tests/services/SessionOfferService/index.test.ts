@@ -33,6 +33,7 @@ import { USER_BAN_TYPES } from '../../../constants/user'
 import { CurrentSession } from '../../../types/session'
 import { Ulid } from '../../../types/shared'
 import { daysInMs } from '../../../utils/time-utils'
+import { useFakeDate } from '../../fake-date'
 
 jest.mock('@sesamecare-oss/redlock', () =>
   jest.requireActual('../../mocks/redlock')
@@ -59,6 +60,8 @@ const mockedSocketService = {
   emitSessionChange: jest.fn(),
   emitLeftQueue: jest.fn(),
   emitJoinedQueue: jest.fn(),
+  emitCheckIn: jest.fn(),
+  emitCheckedIn: jest.fn(),
 }
 
 let coaches: VolunteerSessionHoldEligibilityData[]
@@ -227,21 +230,7 @@ describe('getInQueueSince', () => {
 
   // only Date is faked, so join times are exact
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: [
-        'hrtime',
-        'nextTick',
-        'performance',
-        'queueMicrotask',
-        'setImmediate',
-        'clearImmediate',
-        'setInterval',
-        'clearInterval',
-        'setTimeout',
-        'clearTimeout',
-      ],
-    })
-    jest.setSystemTime(JOINED_AT)
+    useFakeDate(JOINED_AT)
   })
 
   afterEach(() => {
@@ -647,20 +636,7 @@ describe('offering for up to OFFERING_PERIOD_MS', () => {
 
   // only Date is faked, so redis keys expire as the clock moves
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: [
-        'hrtime',
-        'nextTick',
-        'performance',
-        'queueMicrotask',
-        'setImmediate',
-        'clearImmediate',
-        'setInterval',
-        'clearInterval',
-        'setTimeout',
-        'clearTimeout',
-      ],
-    })
+    useFakeDate()
     offeringEndsAt = Date.now() + OFFERING_PERIOD_MS
   })
 
@@ -1169,29 +1145,35 @@ describe('when an offer timer expires', () => {
     expectSaved(session, coachId, 'expired')
   })
 
-  test('frees an active coach to be offered another session', async () => {
+  test('asks the coach to check in and holds them from other offers', async () => {
     const { session, coachId } = await offerSession()
-    await makeCoachActive(coachId)
     await expireOffer(session.id, coachId)
     const next = buildWaitingCurrentSession()
 
     await startAndOffer(next)
 
-    expect(mockedSocketService.emitSessionOffer).toHaveBeenLastCalledWith(
+    expect(mockedSocketService.emitCheckIn).toHaveBeenCalledWith(coachId, {
+      reason: 'missed offer',
+      expiresAt: expect.any(Date),
+    })
+    expect(AnalyticsService.captureEvent).toHaveBeenCalledWith(
       coachId,
-      expect.objectContaining({ sessionId: next.id })
+      EVENTS.QUEUE_CHECK_IN_REQUIRED,
+      { reason: 'missed offer' }
     )
+    expect(mockedSocketService.emitSessionOffer).toHaveBeenCalledTimes(1)
   })
 
-  test('takes a passive coach offline so they are not offered another session', async () => {
+  test('keeps the coach in the queue with the same wait time', async () => {
     const { session, coachId } = await offerSession()
+    const inQueueSince = await SessionOfferService.getInQueueSince(coachId)
+
     await expireOffer(session.id, coachId)
-    const next = buildWaitingCurrentSession()
 
-    await startAndOffer(next)
-
-    expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([])
-    expect(mockedSocketService.emitSessionOffer).toHaveBeenCalledTimes(1)
+    expect(await SessionOfferService.getInQueueSince(coachId)).toEqual(
+      inQueueSince
+    )
+    expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([coachId])
   })
 
   test('does nothing when the offer was already accepted', async () => {
@@ -1386,20 +1368,7 @@ describe('Inactivity/presence grace period before kicking the coach out of the q
 
   it('Restarts the grace period on each disconnect', async () => {
     // only Date is faked, so redis keys expire as the clock moves
-    jest.useFakeTimers({
-      doNotFake: [
-        'hrtime',
-        'nextTick',
-        'performance',
-        'queueMicrotask',
-        'setImmediate',
-        'clearImmediate',
-        'setInterval',
-        'clearInterval',
-        'setTimeout',
-        'clearTimeout',
-      ],
-    })
+    useFakeDate()
     try {
       const coachId = await bringCoachOnlineAndJoinQueue()
       await simulateDisconnect(coachId)
@@ -1445,5 +1414,83 @@ describe('Inactivity/presence grace period before kicking the coach out of the q
       'manually exited queue'
     )
     expect(await isInQueue(coachId)).toEqual(false)
+  })
+})
+
+describe('check-in hold', () => {
+  async function holdAfterMissedOffer(): Promise<Ulid> {
+    const { session, coachId } = await offerSession()
+    await expireOffer(session.id, coachId)
+    return coachId
+  }
+
+  async function expireHold(coachId: Ulid): Promise<void> {
+    const [key] = await redisClient.keys(`*hold*${coachId}`)
+    expect(key).toBeDefined()
+    await hearExpiredKey(key)
+  }
+
+  test('offers sessions to the coach again once they check in', async () => {
+    const coachId = await holdAfterMissedOffer()
+
+    await SessionOfferService.checkIn(coachId)
+    const next = buildWaitingCurrentSession()
+    await startAndOffer(next)
+
+    expect(mockedSocketService.emitCheckedIn).toHaveBeenCalledTimes(1)
+    expect(mockedSocketService.emitCheckedIn).toHaveBeenCalledWith(coachId)
+    expect(AnalyticsService.captureEvent).toHaveBeenCalledWith(
+      coachId,
+      EVENTS.QUEUE_CHECKED_IN
+    )
+    expect(mockedSocketService.emitSessionOffer).toHaveBeenLastCalledWith(
+      coachId,
+      expect.objectContaining({ sessionId: next.id })
+    )
+  })
+
+  test('does not check in a coach who is not on hold', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+
+    const checkedIn = await SessionOfferService.checkIn(coachId)
+
+    expect(checkedIn).toBe(false)
+    expect(mockedSocketService.emitCheckedIn).not.toHaveBeenCalled()
+  })
+
+  test('removes the coach from the queue when the hold expires', async () => {
+    const coachId = await holdAfterMissedOffer()
+
+    await expireHold(coachId)
+
+    expect(await SessionOfferService.isInQueue(coachId)).toBe(false)
+    expect(mockedSocketService.emitLeftQueue).toHaveBeenCalledWith(
+      coachId,
+      'missed check-in'
+    )
+  })
+
+  test('offers sessions to a coach who left while on hold and rejoined', async () => {
+    const coachId = await holdAfterMissedOffer()
+    await SessionOfferService.leaveQueue(coachId, 'manually exited queue')
+    await SessionOfferService.joinQueue(coachId)
+
+    const next = buildWaitingCurrentSession()
+    await startAndOffer(next)
+
+    expect(mockedSocketService.emitSessionOffer).toHaveBeenLastCalledWith(
+      coachId,
+      expect.objectContaining({ sessionId: next.id })
+    )
+  })
+
+  test('does not hold a coach who already left the queue', async () => {
+    const { session, coachId } = await offerSession()
+    await SessionOfferService.leaveQueue(coachId, 'manually exited queue')
+
+    await expireOffer(session.id, coachId)
+
+    expect(mockedSocketService.emitCheckIn).not.toHaveBeenCalled()
+    expect(await SessionOfferService.getCheckIn(coachId)).toBeNull()
   })
 })

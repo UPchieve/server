@@ -9,12 +9,14 @@ import type { Response, Router } from 'express'
 import { asNumber, asString } from '../../utils/type-utils'
 import { resError } from '../res-error'
 import {
+  toCheckInPublic,
   toJoinQueuePublic,
   toPastStudentPublic,
   toVolunteerToReviewPublic,
 } from '../../contracts/volunteers.mappers'
 import type {
   AggregateAvailabitiesResponse,
+  CheckInToQueueResponse,
   GetQueueStatusResponse,
   JoinQueueResultPublic,
   LastHoursUpdatedResponse,
@@ -159,15 +161,32 @@ export function routeVolunteers(router: Router): void {
     }
   })
 
+  router.post(
+    '/volunteers/queue/check-in',
+    async function (req, res: Response<CheckInToQueueResponse>) {
+      try {
+        const userId = extractUser(req).id
+        const checkedIn = await SessionOfferService.checkIn(userId)
+        res.json({ checkedIn })
+      } catch (err) {
+        resError(res, err)
+      }
+    }
+  )
+
   router.get(
     '/volunteers/queue',
     async function (req, res: Response<GetQueueStatusResponse>) {
       try {
         const userId = extractUser(req).id
-        const inQueueSince = await SessionOfferService.getInQueueSince(userId)
+        const [inQueueSince, checkIn] = await Promise.all([
+          SessionOfferService.getInQueueSince(userId),
+          SessionOfferService.getCheckIn(userId),
+        ])
         res.json({
           isInQueue: inQueueSince !== null,
           inQueueSince: inQueueSince?.toISOString() ?? null,
+          checkIn: toCheckInPublic(checkIn),
         })
       } catch (err) {
         resError(res, err)

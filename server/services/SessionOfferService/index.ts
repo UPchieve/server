@@ -10,6 +10,8 @@ import * as OfferStore from './offer-store'
 import { DEFAULT_SCORECARD } from '../MatchScoringService/scorecard'
 import { SUBJECTS } from '../../constants/subjects'
 import {
+  CheckIn,
+  CheckInReason,
   LeaveQueueReason,
   OfferHistoryWithPending,
   OfferSession,
@@ -219,11 +221,25 @@ export async function onOfferDeclined(
     await offerToNextCoach(sessionId)
 }
 
-async function markOfflineIfPassive(volunteerId: Ulid): Promise<void> {
+async function requireCheckIn(
+  coachId: Ulid,
+  reason: CheckInReason
+): Promise<void> {
+  const expiresAt = await Queue.holdForCheckIn(coachId, reason)
+  if (!expiresAt) return
+
+  SocketService.getInstance().emitCheckIn(coachId, { reason, expiresAt })
+  captureEvent(coachId, EVENTS.QUEUE_CHECK_IN_REQUIRED, { reason })
+}
+
+async function requireCheckInAfterMissedOffer(
+  volunteerId: Ulid
+): Promise<void> {
   try {
-    await PresenceService.markOfflineIfPassive(volunteerId)
+    if (!(await Queue.isUserInQueue(volunteerId))) return
+    await requireCheckIn(volunteerId, 'missed offer')
   } catch (err) {
-    logger.error('Failed to mark coach offline after their offer expired', {
+    logger.error('Failed to require check-in after an offer expired', {
       err,
       volunteerId,
     })
@@ -235,8 +251,19 @@ async function onOfferExpired(
   volunteerId: Ulid
 ): Promise<void> {
   if (!(await closeOffer(sessionId, volunteerId, 'expired'))) return
-  await markOfflineIfPassive(volunteerId)
+  await requireCheckInAfterMissedOffer(volunteerId)
   await offerToNextCoach(sessionId)
+}
+
+export async function checkIn(coachId: Ulid): Promise<boolean> {
+  if (!(await Queue.releaseCheckInHold(coachId))) return false
+  SocketService.getInstance().emitCheckedIn(coachId)
+  captureEvent(coachId, EVENTS.QUEUE_CHECKED_IN)
+  return true
+}
+
+export async function getCheckIn(coachId: Ulid): Promise<CheckIn | null> {
+  return Queue.getCheckInHold(coachId)
 }
 
 /**
@@ -299,6 +326,14 @@ export function listenForOfferExpiries() {
         err,
         coachId,
       })
+    }
+  })
+
+  Queue.onCheckInHoldExpired(async (coachId: Ulid) => {
+    try {
+      await leaveQueue(coachId, 'missed check-in')
+    } catch (err) {
+      logger.error('Failed to handle check-in hold expiry', { err, coachId })
     }
   })
 }

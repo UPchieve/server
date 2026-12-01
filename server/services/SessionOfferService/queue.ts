@@ -4,7 +4,8 @@ import {
   redisClient,
   redisSubClient,
 } from '../RedisService'
-import { hoursInSeconds } from '../../utils/time-utils'
+import { hoursInSeconds, secondsInMs } from '../../utils/time-utils'
+import type { CheckIn, CheckInReason } from './types'
 
 const QUEUE_KEY = 'volunteerPool'
 export type QueueUser = { userId: Ulid; inQueueSince: Date }
@@ -77,15 +78,72 @@ export async function startLeaveQueueGracePeriod(coachId: Ulid) {
 export function onLeaveQueueGracePeriodExpired(
   handler: (coachId: Ulid) => Promise<void>
 ) {
+  onExpiredKeyWithPrefix(INACTIVITY_GRACE_PERIOD_KEY_PREFIX, handler)
+}
+
+function onExpiredKeyWithPrefix(
+  prefix: string,
+  handler: (coachId: Ulid) => Promise<void>
+) {
   redisSubClient.on('message', async (channel: string, key: string) => {
-    if (
-      channel !== EXPIRED_KEY_CHANNEL ||
-      !key.startsWith(INACTIVITY_GRACE_PERIOD_KEY_PREFIX)
-    ) {
-      return
-    }
-    await handler(key.slice(INACTIVITY_GRACE_PERIOD_KEY_PREFIX.length))
+    if (channel !== EXPIRED_KEY_CHANNEL || !key.startsWith(prefix)) return
+    await handler(key.slice(prefix.length))
   })
+}
+
+const CHECK_IN_HOLD_KEY_PREFIX = `${QUEUE_KEY}:hold:`
+const CHECK_IN_WINDOW_SECONDS = 30
+function getCheckInHoldKey(coachId: Ulid): string {
+  return `${CHECK_IN_HOLD_KEY_PREFIX}${coachId}`
+}
+
+export async function holdForCheckIn(
+  coachId: Ulid,
+  reason: CheckInReason
+): Promise<Date | undefined> {
+  const expiresAt = new Date(Date.now() + secondsInMs(CHECK_IN_WINDOW_SECONDS))
+  const held = await redisClient.set(
+    getCheckInHoldKey(coachId),
+    reason,
+    'EX',
+    CHECK_IN_WINDOW_SECONDS,
+    'NX'
+  )
+  if (!held) return
+  return expiresAt
+}
+
+export async function releaseCheckInHold(coachId: Ulid): Promise<boolean> {
+  return (await redisClient.del(getCheckInHoldKey(coachId))) === 1
+}
+
+export async function getCheckInHold(coachId: Ulid): Promise<CheckIn | null> {
+  const key = getCheckInHoldKey(coachId)
+  const [reason, ttlMs] = await Promise.all([
+    redisClient.get(key),
+    redisClient.pttl(key),
+  ])
+  if (reason === null || ttlMs < 0) return null
+  return {
+    reason: reason as CheckInReason,
+    expiresAt: new Date(Date.now() + ttlMs),
+  }
+}
+
+export async function withoutCoachesOnCheckInHold(
+  users: QueueUser[]
+): Promise<QueueUser[]> {
+  if (!users.length) return users
+  const holds = await redisClient.mget(
+    users.map(({ userId }) => getCheckInHoldKey(userId))
+  )
+  return users.filter((_, i) => holds[i] === null)
+}
+
+export function onCheckInHoldExpired(
+  handler: (coachId: Ulid) => Promise<void>
+) {
+  onExpiredKeyWithPrefix(CHECK_IN_HOLD_KEY_PREFIX, handler)
 }
 
 /**
@@ -112,7 +170,7 @@ export async function addToQueue(coachId: Ulid): Promise<Date | undefined> {
  */
 export async function removeFromQueue(coachId: Ulid): Promise<boolean> {
   const removed = await redisClient.zrem(QUEUE_KEY, coachId)
-  await redisClient.del(getGracePeriodKey(coachId)) // delete grace period if it exists
+  await redisClient.del(getGracePeriodKey(coachId), getCheckInHoldKey(coachId))
   return removed === 1
 }
 

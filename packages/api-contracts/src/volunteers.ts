@@ -4,6 +4,8 @@ export type VolunteerSubjectPresenceMap = { [subjectName: string]: number }
 
 export type DirectMessageUnavailableReason = 'NOT_ENABLED' | 'UNAVAILABLE'
 
+export type CheckInReason = 'missed offer'
+
 export type AvailabilityAggregation = {
   daysOfWeek?: Day[]
   timesOfDay?: Hour[]
@@ -62,6 +64,16 @@ export type GetQueueStatusResponse = {
   isInQueue: boolean
   /** when the coach last joined the queue; null when they aren't in it */
   inQueueSince: ISODateString | null
+  checkIn: CheckInPublic | null
+}
+
+export type CheckInPublic = {
+  reason: CheckInReason
+  expiresAt: ISODateString
+}
+
+export type CheckInToQueueResponse = {
+  checkedIn: boolean
 }
 
 export type JoinQueueResultPublic = {

@@ -24,7 +24,7 @@ import {
   SessionOfferClosedEvent,
   SessionOfferEvent,
 } from '../types/socket-types'
-import { LeaveQueueReason } from './SessionOfferService/types'
+import { CheckIn, LeaveQueueReason } from './SessionOfferService/types'
 
 /**
  * This room receives broadcasts of unfulfilled sessions.
@@ -171,6 +171,14 @@ class SocketService {
 
   emitJoinedQueue(userId: string, joinedAt: Date): void {
     this.io.to(userId).emit('queue:joined', { joinedAt })
+  }
+
+  emitCheckIn(userId: string, checkIn: CheckIn): void {
+    this.io.to(userId).emit('queue:check-in', checkIn)
+  }
+
+  emitCheckedIn(userId: string): void {
+    this.io.to(userId).emit('queue:checked-in')
   }
 
   // Sends a volunteer's updated shared info to the student in their session

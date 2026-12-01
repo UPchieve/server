@@ -16,6 +16,10 @@ import {
 import { getUuid } from '../../../models/pgUtils'
 import { DAYS, HOURS } from '../../../constants'
 import moment from 'moment'
+import * as Queue from '../../../services/SessionOfferService/queue'
+import { redisClient } from '../../../services/RedisService'
+import SocketService from '../../../services/SocketService'
+import { useFakeDate } from '../../fake-date'
 
 function isAdmin(
   _req: ExpressRequest<string, unknown>,
@@ -29,6 +33,8 @@ jest.mock('../../../controllers/VolunteersCtrl')
 jest.mock('../../../services/VolunteerService')
 jest.mock('../../../cache')
 jest.mock('../../../logger')
+jest.mock('../../../services/AnalyticsService')
+jest.mock('../../../services/SocketService')
 jest.mock('../../../utils/auth-utils', () => ({
   authPassport: {
     isAdmin,
@@ -258,6 +264,62 @@ describe('routeVolunteers', () => {
       const response = await sendGet('/api/volunteers/past-students')
 
       expect(response.status).toBe(500)
+    })
+  })
+
+  describe('GET /api/volunteers/queue', () => {
+    beforeEach(async () => {
+      useFakeDate()
+      await redisClient.flushall()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    test('returns no check-in for a coach who is not on hold', async () => {
+      const joinedAt = await Queue.addToQueue(mockUser.id)
+
+      const response = await sendGet('/api/volunteers/queue')
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({
+        isInQueue: true,
+        inQueueSince: joinedAt!.toISOString(),
+        checkIn: null,
+      })
+    })
+
+    test('returns the check-in for a coach on hold', async () => {
+      await Queue.addToQueue(mockUser.id)
+      const expiresAt = await Queue.holdForCheckIn(mockUser.id, 'missed offer')
+
+      const response = await sendGet('/api/volunteers/queue')
+
+      expect(response.status).toBe(200)
+      expect(response.body.checkIn).toEqual({
+        reason: 'missed offer',
+        expiresAt: expiresAt!.toISOString(),
+      })
+    })
+  })
+
+  describe('POST /api/volunteers/queue/check-in', () => {
+    beforeEach(async () => {
+      await redisClient.flushall()
+      mocked(SocketService.getInstance).mockReturnValue({
+        emitCheckedIn: jest.fn(),
+      } as unknown as SocketService)
+    })
+
+    test('checks in a coach who is on hold', async () => {
+      await Queue.addToQueue(mockUser.id)
+      await Queue.holdForCheckIn(mockUser.id, 'missed offer')
+
+      const response = await sendPost('/api/volunteers/queue/check-in')
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({ checkedIn: true })
     })
   })
 })

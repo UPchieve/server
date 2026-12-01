@@ -1,10 +1,12 @@
 import type {
+  CheckInPublic,
   PastStudentPublic,
   VolunteerToReviewPublic,
   JoinQueueResultPublic,
 } from '@upchieve/api-contracts/volunteers'
 import type { VolunteerToReview } from '../models/Volunteer'
 import type { VolunteerPastStudentWithDmStatus } from '../services/VolunteerService'
+import type { CheckIn } from '../services/SessionOfferService/types'
 
 export function toVolunteerToReviewPublic(
   volunteer: VolunteerToReview
@@ -43,5 +45,13 @@ export function toJoinQueuePublic(data: {
 }): JoinQueueResultPublic {
   return {
     joinedAt: data.joinedAt?.toISOString() ?? null,
+  }
+}
+
+export function toCheckInPublic(checkIn: CheckIn | null): CheckInPublic | null {
+  if (!checkIn) return null
+  return {
+    reason: checkIn.reason,
+    expiresAt: checkIn.expiresAt.toISOString(),
   }
 }

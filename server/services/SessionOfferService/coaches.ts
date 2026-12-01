@@ -14,8 +14,8 @@ export async function eligibleCoaches(subject: SUBJECTS): Promise<QueueUser[]> {
   // But if we're going to select the top coach to make an offer to, we should ensure that they are
   // connected/present right *now* (i.e. don't send out offers while they are maybe momentarily disconnected
   const onlineIds = new Set(await PresenceService.getOnlineUsers('volunteer'))
-  const queuedOnlineCoaches = (await Queue.getQueueUsers()).filter(
-    ({ userId }) => onlineIds.has(userId)
+  const queuedOnlineCoaches = await Queue.withoutCoachesOnCheckInHold(
+    (await Queue.getQueueUsers()).filter(({ userId }) => onlineIds.has(userId))
   )
   if (!queuedOnlineCoaches.length) return []
 
