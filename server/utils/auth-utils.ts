@@ -278,8 +278,19 @@ export const asResetConfirmData = asFactory<ResetConfirmData>({
   token: asString,
 })
 
-// Validation functions
+const MAX_PASSWORD_LENGTH_IN_BYTES = 72
+function checkPasswordLength(password: string): void {
+  if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_LENGTH_IN_BYTES) {
+    throw new InputError(
+      `Password must be at most ${MAX_PASSWORD_LENGTH_IN_BYTES} bytes long`,
+      `Whoops! That password is too long. Please use at most ${MAX_PASSWORD_LENGTH_IN_BYTES} letters, numbers, or symbols.`
+    )
+  }
+}
+
 export function checkPassword(password: string): boolean {
+  checkPasswordLength(password)
+
   if (password.length < 8) {
     throw new RegistrationError('Password must be 8 characters or longer')
   }
@@ -365,7 +376,8 @@ export async function checkValidPartnerEmailAddress(
   }
 }
 
-export const hashPassword = async function (password: string): Promise<string> {
+export async function hashPassword(password: string): Promise<string> {
+  checkPasswordLength(password)
   const salt = await bcrypt.genSalt(config.saltRounds)
   const hash = await bcrypt.hash(password, salt)
   return hash
@@ -375,20 +387,7 @@ export function verifyPassword(
   candidatePassword: string,
   userPassword: string
 ): Promise<boolean> {
-  // TODO: is there an async bcrypt compare?
-  return new Promise((resolve, reject) => {
-    bcrypt.compare(
-      candidatePassword,
-      userPassword,
-      (error: Error | undefined, isMatch: boolean): any => {
-        if (error) {
-          return reject(error)
-        }
-
-        return resolve(isMatch)
-      }
-    )
-  })
+  return bcrypt.compare(candidatePassword, userPassword)
 }
 
 export function getApiKeyFromHeader(req: Request) {

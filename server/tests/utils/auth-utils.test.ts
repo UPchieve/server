@@ -1,8 +1,11 @@
 import { mocked } from 'jest-mock'
+import bcrypt from 'bcrypt'
 import {
   checkNames,
   checkEmail,
   checkPassword,
+  hashPassword,
+  verifyPassword,
   RegistrationError,
   authPassport,
 } from '../../utils/auth-utils'
@@ -68,6 +71,26 @@ describe('email validator', () => {
 })
 
 describe('password validator', () => {
+  test.each([
+    ['ASCII characters', 'Ab1' + 'x'.repeat(69)], // 3+69 = 72
+    ['accented characters', 'Ab11' + 'é'.repeat(34)], // 4+(2*34) = 72
+    ['emoji characters', 'Ab11' + '😀'.repeat(17)], // 4+(4*17) = 72
+  ])('accepts a 72-byte password containing %s', (_label, password) => {
+    expect(checkPassword(password)).toBe(true)
+  })
+
+  test.each([
+    ['73 ASCII characters', 'Ab1' + 'x'.repeat(70)], // 3+70 = 73
+    ['73 bytes with accented characters', 'Ab1' + 'é'.repeat(35)], // 3+(2*35) = 73
+    ['75 bytes with emoji characters', 'Ab1' + '😀'.repeat(18)], // 3+(4*18) = 75
+    ['a large request', 'Ab1' + 'x'.repeat(100_000)],
+  ])('rejects a password containing %s', (_label, password) => {
+    expect(() => checkPassword(password)).toThrow(InputError)
+    expect(() => checkPassword(password)).toThrow(
+      new InputError('Password must be at most 72 bytes long')
+    )
+  })
+
   test('password must be at least 8 characters long', async () => {
     expect(() => {
       checkPassword('abcDE67')
@@ -104,6 +127,43 @@ describe('password validator', () => {
 
   test('valid password', async () => {
     expect(checkPassword('abcdABCD1234!@#$')).toBe(true)
+  })
+})
+
+describe('password hashing', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test.each([
+    'Ab1' + 'x'.repeat(70), // 3+70 = 73
+    'Ab1' + 'é'.repeat(35), // 3+(35*2) = 73
+    'Ab111' + '😀'.repeat(17), // 5+(17*4) = 73
+    'Ab1' + 'x'.repeat(100_000),
+  ])('rejects too-long input before invoking bcrypt (%#)', async (password) => {
+    const genSalt = jest.spyOn(bcrypt, 'genSalt')
+    const hash = jest.spyOn(bcrypt, 'hash')
+
+    await expect(hashPassword(password)).rejects.toThrow(
+      new InputError('Password must be at most 72 bytes long')
+    )
+    expect(genSalt).not.toHaveBeenCalled()
+    expect(hash).not.toHaveBeenCalled()
+  })
+
+  test('hashes and verifies a password that is 72-bytes', async () => {
+    const password = 'x'.repeat(72)
+    const hash = await hashPassword(password)
+
+    await expect(verifyPassword(password, hash)).resolves.toBe(true)
+    await expect(verifyPassword('WrongPassword', hash)).resolves.toBe(false)
+  })
+
+  test('still verifies existing passwords longer than the new limit', async () => {
+    const password = 'x'.repeat(100)
+    const existingHash = await bcrypt.hash(password, 4)
+
+    await expect(verifyPassword(password, existingHash)).resolves.toBe(true)
   })
 })
 

@@ -128,8 +128,8 @@ export class InputError extends CaughtError {
   readonly httpStatus = 422
   readonly defaultClientMessage = "Something in that request isn't right."
 
-  constructor(message: string) {
-    super({ message, clientMessage: message })
+  constructor(message: string, clientMessage: string = message) {
+    super({ message, clientMessage })
   }
 }
 export class LookupError extends CaughtError {

@@ -137,6 +137,15 @@ describe('Registration tests', () => {
     )
   })
 
+  test('rejects registration credentials with a too-long password', async () => {
+    await expect(
+      AuthService.checkCredential({
+        email: plainUser.email,
+        password: 'Ab1' + 'x'.repeat(70), // 3+70=73
+      })
+    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
+  })
+
   test('Check invalid credentials via no password', async () => {
     const payload = {
       email: plainUser.email,
@@ -352,6 +361,21 @@ describe('Password reset tests', () => {
     await expect(
       verifyPassword(newPassword, computedHash)
     ).resolves.toBeTruthy()
+  })
+
+  test('rejects a too-long reset password without updating the stored hash', async () => {
+    mockedUserRepo.getUserByResetToken.mockResolvedValue(userContactInfo)
+    const password = 'Ab1' + 'x'.repeat(70) // 3+70 = 73
+
+    await expect(
+      AuthService.confirmReset({
+        email: userContactInfo.email,
+        password,
+        newpassword: password,
+        token: '0123456789abcdef0123456789abcdef',
+      })
+    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
+    expect(mockedUserRepo.updateUserPasswordById).not.toHaveBeenCalled()
   })
 
   test('Initiate invalid reset via bad email', async () => {
