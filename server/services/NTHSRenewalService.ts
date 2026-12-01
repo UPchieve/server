@@ -7,6 +7,7 @@ import { CaughtError } from '../models/Errors'
 import * as NTHSGroupsRepo from '../models/NTHSGroups'
 import type {
   NTHSActiveGroupMember,
+  NTHSGroupAction,
   NTHSGroupWithMemberInfo,
 } from '../models/NTHSGroups'
 import * as NTHSRenewalRepo from '../models/NTHSRenewal'
@@ -473,6 +474,11 @@ async function writeAcceptance(
     )
   }
   if (member.roleName === 'admin' && member.title === PRESIDENT) return []
+  await NTHSGroupsRepo.deleteNthsGroupAction(
+    nthsGroupId,
+    'ATTENDED ORIENTATION',
+    tc
+  )
   await NTHSGroupsRepo.upsertNthsGroupMemberRole(
     { userId, nthsGroupId, roleName: 'admin' },
     tc
@@ -515,7 +521,11 @@ export async function acceptPresidency(
     commitments?: RenewalCommitments
   },
   now: Date
-): Promise<{ renewal: NTHSRenewalPublic; outcome: NTHSAcceptanceOutcome }> {
+): Promise<{
+  renewal: NTHSRenewalPublic
+  outcome: NTHSAcceptanceOutcome
+  groupActions: NTHSGroupAction[]
+}> {
   if (acceptance.reason === 'step-up') {
     return await stepUp(userId, groupId, acceptance.commitments, now)
   }
@@ -556,6 +566,10 @@ export async function acceptPresidency(
   return {
     renewal: await renewalAfterWrite(userId, groupId, dates, true, now),
     outcome,
+    groupActions: await NTHSGroupsRepo.getNthsGroupActionsByGroupId(
+      groupId,
+      getClient()
+    ),
   }
 }
 
@@ -564,7 +578,11 @@ async function stepUp(
   groupId: Ulid,
   commitments: RenewalCommitments | undefined,
   now: Date
-): Promise<{ renewal: NTHSRenewalPublic; outcome: NTHSAcceptanceOutcome }> {
+): Promise<{
+  renewal: NTHSRenewalPublic
+  outcome: NTHSAcceptanceOutcome
+  groupActions: NTHSGroupAction[]
+}> {
   const dates = await getNthsChapterRenewalDates()
   if (!dates) {
     throw new NTHSRenewalNotOpenError({
@@ -609,6 +627,10 @@ async function stepUp(
   return {
     renewal: await renewalAfterWrite(userId, groupId, dates, renewalOn, now),
     outcome,
+    groupActions: await NTHSGroupsRepo.getNthsGroupActionsByGroupId(
+      groupId,
+      getClient()
+    ),
   }
 }
 

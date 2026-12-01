@@ -1237,8 +1237,9 @@ describe('routeNTHSGroups', () => {
           mockedNTHSRenewalService.acceptPresidency.mockResolvedValueOnce({
             renewal,
             outcome: 'accepted',
+            groupActions: [],
           }),
-        { renewal, outcome: 'accepted' },
+        { renewal, outcome: 'accepted', groupActions: [] },
       ],
     ] as const)(
       '%s needs an active %s and responds under named keys',
@@ -1265,6 +1266,7 @@ describe('routeNTHSGroups', () => {
       mockedNTHSRenewalService.acceptPresidency.mockResolvedValueOnce({
         renewal,
         outcome: 'accepted',
+        groupActions: [],
       })
 
       const response = await sendPost(
@@ -1290,6 +1292,7 @@ describe('routeNTHSGroups', () => {
       mockedNTHSRenewalService.acceptPresidency.mockResolvedValueOnce({
         renewal,
         outcome: 'accepted',
+        groupActions: [],
       })
 
       const response = await sendPost(

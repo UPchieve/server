@@ -10,7 +10,10 @@ import { COMMITMENTS } from '../../services/NTHSApplicationService'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as NTHSRenewalDatesService from '../../services/NTHSRenewalDatesService'
 import { getGroups } from '../../services/NTHSGroupsService'
-import { getGroupMembers } from '../../models/NTHSGroups/queries'
+import {
+  getGroupMembers,
+  insertNthsGroupAction,
+} from '../../models/NTHSGroups/queries'
 import { getNthsRenewalState } from '../../models/NTHSRenewal'
 import { insertVolunteerOccupations } from '../../models/Volunteer/queries'
 import {
@@ -227,6 +230,8 @@ describe('acceptPresidency to step up', () => {
     await addMember(groupId, { ...PRESIDENT, highSchool: false })
     await addMember(groupId)
     const stepper = await addMember(groupId)
+    await insertNthsGroupAction(groupId, 'ATTENDED ORIENTATION', client)
+    await insertNthsGroupAction(groupId, 'NAMED YOUR TEAM', client)
     const others = async () =>
       (await snapshot(groupId)).members.filter((m) => m.user_id !== stepper)
     const before = await others()
@@ -234,6 +239,12 @@ describe('acceptPresidency to step up', () => {
     const result = await acceptPresidency(stepper, groupId, STEP_UP, MAY)
 
     expect(result.outcome).toBe('accepted')
+    expect(result.groupActions.map((action) => action.actionName)).toEqual(
+      expect.arrayContaining(['NAMED YOUR TEAM'])
+    )
+    expect(
+      result.groupActions.map((action) => action.actionName)
+    ).not.toContain('ATTENDED ORIENTATION')
     expect(await memberState(groupId, stepper)).toEqual({
       title: 'President',
       role: 'admin',

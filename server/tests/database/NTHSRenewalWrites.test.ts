@@ -9,6 +9,7 @@ import type { NTHSTitle } from '../../constants/nths-titles'
 import { COMMITMENTS } from '../../services/NTHSApplicationService'
 import { getNthsRenewalState } from '../../models/NTHSRenewal'
 import { leaveGroup } from '../../services/NTHSGroupsService'
+import { insertNthsGroupAction } from '../../models/NTHSGroups/queries'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as NTHSRenewalDatesService from '../../services/NTHSRenewalDatesService'
 import {
@@ -298,9 +299,20 @@ describe('acceptPresidency', () => {
         await addMember(groupId, admin)
       }
       const caller = await addMember(groupId, callerOptions)
+      await insertNthsGroupAction(groupId, 'ATTENDED ORIENTATION', client)
+      await insertNthsGroupAction(groupId, 'NAMED YOUR TEAM', client)
+      let result: Awaited<ReturnType<typeof acceptPresidency>> | undefined
 
-      await othersUnchanged(groupId, caller, () =>
-        acceptPresidency(caller, groupId, ACCEPT, now)
+      await othersUnchanged(groupId, caller, async () => {
+        result = await acceptPresidency(caller, groupId, ACCEPT, now)
+      })
+
+      const actionNames = result!.groupActions.map(
+        (action) => action.actionName
+      )
+      expect(actionNames).toContain('NAMED YOUR TEAM')
+      expect(actionNames.includes('ATTENDED ORIENTATION')).toBe(
+        callerOptions.admin === true && callerOptions.title === 'President'
       )
 
       expect(await candidate(groupId, caller)).toMatchObject({

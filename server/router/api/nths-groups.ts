@@ -246,7 +246,7 @@ export function routeNTHSGroups(router: Router): void {
       isActiveGroupMember,
       async (req: Request, res: Response<NTHSRenewalAcceptResponse>) => {
         try {
-          const { renewal, outcome } =
+          const { renewal, outcome, groupActions } =
             await NTHSRenewalService.acceptPresidency(
               extractUser(req).id,
               req.params.groupId,
@@ -256,7 +256,11 @@ export function routeNTHSGroups(router: Router): void {
               },
               new Date()
             )
-          res.json({ renewal, outcome })
+          res.json({
+            renewal,
+            outcome,
+            groupActions: groupActions.map(toNTHSGroupActionPublic),
+          })
         } catch (err) {
           resError(res, err)
         }

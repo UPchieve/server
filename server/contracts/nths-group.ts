@@ -61,6 +61,7 @@ export type NTHSRenewalResponse = {
 
 export type NTHSRenewalAcceptResponse = NTHSRenewalResponse & {
   outcome: NTHSAcceptanceOutcome
+  groupActions: NTHSGroupActionPublic[]
 }
 
 export type NTHSGroupMemberPublic = {
