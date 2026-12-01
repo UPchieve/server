@@ -46,13 +46,14 @@ This repository is the backend API server and queue worker only. To work on the 
 
 ### Local Dependencies
 
-The recommended tool for runtime version management is [`nvm`][nvm]. To use `nvm` on Windows, first install the appropriate Linux shell distribution using [`WSL`][wsl] (Windows Subsystem for Linux). We currently run on Node v24.22.3, you can switch to this using
+The recommended tool for runtime version management is [`nvm`][nvm]. To use `nvm` on Windows, first install the appropriate Linux shell distribution using [`WSL`][wsl] (Windows Subsystem for Linux). We currently run on Node v26.13.1, you can switch to this using
 
 ```shell
-$ nvm install v24.22.3 && nvm use v24.22.3
+$ nvm install v26.13.1 && nvm use v26.13.1
+$ npm install -g corepack@0.36.0 && corepack enable pnpm
 ```
 
-After switching Node versions using nvm, you will need to run `$ pnpm install`. Next install [`Docker`][Docker] and start according to their instructions for your operating system.
+Node 26 ships without corepack, so the second line installs it and sets up pnpm. After switching Node versions using nvm, you will need to run `$ pnpm install`. Next install [`Docker`][Docker] and start according to their instructions for your operating system.
 
 [nvm]: https://github.com/nvm-sh/nvm
 [wsl]: https://docs.microsoft.com/en-us/windows/wsl/install-win10

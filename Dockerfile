@@ -1,7 +1,7 @@
-FROM node:24.22.3-trixie-slim AS base
+FROM node:26.13.1-trixie-slim AS base
 
 # Enable pnpm.
-RUN corepack enable pnpm
+RUN npm install -g corepack@0.36.0 && corepack enable pnpm
 
 WORKDIR /app
 
