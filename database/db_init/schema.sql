@@ -1,7 +1,7 @@
-\restrict oWuD8HnzgdLuKiw2ewmfKizlvEi4livY93YqUgIxEIkKrex4ePLBxlYLEdFcgab
+\restrict NTS8I4Zpcjf5A19FKmaKtaGKdqgHpc5MkGjZWayIHWWmFL62luMk4QNr6bkMJ92
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.18 (Ubuntu 15.18-1.pgdg22.04+1)
+-- Dumped by pg_dump version 15.17 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -14523,6 +14523,13 @@ CREATE INDEX sessions_active_volunteer_idx ON upchieve.sessions USING btree (vol
 
 
 --
+-- Name: sessions_created_year_student_id_idx; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX sessions_created_year_student_id_idx ON upchieve.sessions USING btree (EXTRACT(year FROM (created_at AT TIME ZONE 'UTC'::text)), student_id) WHERE (volunteer_id IS NOT NULL);
+
+
+--
 -- Name: sessions_idx_volunteer_ended_at_created_at; Type: INDEX; Schema: upchieve; Owner: -
 --
 
@@ -16524,7 +16531,7 @@ ALTER TABLE ONLY upchieve.volunteer_references
 -- PostgreSQL database dump complete
 --
 
-\unrestrict oWuD8HnzgdLuKiw2ewmfKizlvEi4livY93YqUgIxEIkKrex4ePLBxlYLEdFcgab
+\unrestrict NTS8I4Zpcjf5A19FKmaKtaGKdqgHpc5MkGjZWayIHWWmFL62luMk4QNr6bkMJ92
 
 
 --
@@ -16853,4 +16860,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261113202123'),
     ('20261113220026'),
     ('20261123182252'),
-    ('20261130152253');
+    ('20261130152253'),
+    ('20261130212257');

@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict LOvVLvQpv7kSsFO3wl2UIAqW9mA5xkbCqlRmtc1EWh8Elvcvv3Ku2SuuG1NHYXH
+\restrict ry2ByUjUcClnguwPgIUrHDGQjHCwZmHspVZTQj8z58e3qfzNG2iDMjoepkingtd
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.17 (Debian 15.17-1.pgdg13+1)
+-- Dumped by pg_dump version 15.17 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -7809,7 +7809,7 @@ COPY upchieve.session_last_seen (session_id, user_id, last_seen_at) FROM stdin;
 -- Data for Name: session_meetings; Type: TABLE DATA; Schema: upchieve; Owner: admin
 --
 
-COPY upchieve.session_meetings (id, external_id, provider, session_id, created_at, updated_at, recording_id) FROM stdin;
+COPY upchieve.session_meetings (id, external_id, provider, session_id, created_at, updated_at, recording_id, replaces_id) FROM stdin;
 \.
 
 
@@ -10434,5 +10434,5 @@ SELECT pg_catalog.setval('upchieve.weekdays_id_seq', 1, false);
 -- PostgreSQL database dump complete
 --
 
-\unrestrict LOvVLvQpv7kSsFO3wl2UIAqW9mA5xkbCqlRmtc1EWh8Elvcvv3Ku2SuuG1NHYXH
+\unrestrict ry2ByUjUcClnguwPgIUrHDGQjHCwZmHspVZTQj8z58e3qfzNG2iDMjoepkingtd
 
