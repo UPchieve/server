@@ -16,7 +16,7 @@ import type {
   NTHSInviteCodeResponse,
   NTHSJoinGroupResponse,
   StudentClassResponse,
-} from '../../contracts/api-public'
+} from '@upchieve/api-contracts/api-public'
 
 export function routes(app: Express) {
   const router: Router = express.Router()

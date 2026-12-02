@@ -1,14 +1,14 @@
-import type { Uuid } from '../types/shared'
+import type { Uuid } from './shared.js'
 import type {
   SponsorOrgPublic,
   StudentPartnerOrgPublic,
   VolunteerPartnerOrgPublic,
-} from '@upchieve/api-contracts/partner-orgs'
+} from './partner-orgs.js'
 import type {
   LegacyUserPublic,
   NewUserPublic,
   NewVolunteerPublic,
-} from './users'
+} from './users.js'
 
 export type AuthStatusResponse = {
   authenticated: boolean
@@ -42,10 +42,6 @@ export type NewVolunteerResponse = {
 
 export type VolunteerPartnerOrgResponse = {
   volunteerPartner: VolunteerPartnerOrgPublic
-}
-
-export type StudentPartnerOrgResponse = {
-  studentPartner: StudentPartnerOrgPublic
 }
 
 export type StudentPartnerOrgManuallyApprovedResponse = {

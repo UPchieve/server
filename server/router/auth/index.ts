@@ -48,7 +48,7 @@ import type {
   StudentPartnerOrgsResponse,
   VolunteerPartnerOrgResponse,
   VolunteerPartnerOrgsResponse,
-} from '../../contracts/auth'
+} from '@upchieve/api-contracts/auth'
 import {
   toNewUserPublic,
   toNewVolunteerPublic,

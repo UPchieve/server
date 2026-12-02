@@ -29,18 +29,16 @@ import multer from 'multer'
 import logger from '../../logger'
 import type {
   LegacyUserResponse,
+  ReferredFriendsTotalResponse,
   SwitchActiveRoleResponse,
-} from '../../contracts/users'
-import { toLegacyUserPublic } from '../../contracts/users.mappers'
-import type {
-  UsersForAdminResponse,
   UserForAdminDetailWithRoleContextPublic,
+  UserIdByEmailResponse,
+  UsersForAdminResponse,
   VolunteerApprovalResponse,
   VolunteerPhotoUploadResponse,
-  ReferredFriendsTotalResponse,
-  UserIdByEmailResponse,
-} from '../../contracts/users'
+} from '@upchieve/api-contracts/users'
 import {
+  toLegacyUserPublic,
   toUserForAdminDetailWithRoleContextPublic,
   toUserForAdminPublic,
 } from '../../contracts/users.mappers'

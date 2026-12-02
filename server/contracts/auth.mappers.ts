@@ -2,7 +2,7 @@ import type {
   NewUserPublic,
   NewVolunteerPublic,
   VolunteerContactInfoPublic,
-} from '../contracts/users'
+} from '@upchieve/api-contracts/users'
 import type {
   CreatedVolunteer,
   VolunteerContactInfo,

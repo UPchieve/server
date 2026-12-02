@@ -3,7 +3,7 @@ import { asString } from '../../utils/type-utils'
 import { resError } from '../res-error'
 import * as NTHSGroupsService from '../../services/NTHSGroupsService'
 import { toNTHSGroupJoinPublic } from '../../contracts/nths.mappers'
-import type { NTHSInviteCodeInvitationResponse } from '../../contracts/api-public'
+import type { NTHSInviteCodeInvitationResponse } from '@upchieve/api-contracts/api-public'
 
 export function routes(app: express.Express): void {
   const router = express.Router()

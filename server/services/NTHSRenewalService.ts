@@ -1,4 +1,4 @@
-import type { NTHSRenewalPublic } from '../contracts/nths-group'
+import type { NTHSRenewalPublic } from '@upchieve/api-contracts/nths-groups'
 import { schoolYearFor } from '../utils/school-year'
 import type { NTHSTitle } from '../constants/nths-titles'
 import type { Ulid } from '../models/pgUtils'

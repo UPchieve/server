@@ -239,7 +239,7 @@ export function formatSurveyDefinition(
     )
 
     for (const row of sortedRows) {
-      if (row.responseId) {
+      if (row.responseId && row.responseText != null) {
         const responseItem: SurveyResponseDefinition = {
           responseId: row.responseId,
           responseText: row.responseText,

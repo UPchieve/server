@@ -3,7 +3,7 @@ import nr from 'newrelic'
 import { saveContactFormSubmission } from '../../services/ContactFormService'
 import { RepoCreateError } from '../../models/Errors'
 import logger from '../../logger'
-import type { ContactSubmissionResponse } from '../../contracts/api-public'
+import type { ContactSubmissionResponse } from '@upchieve/api-contracts/api-public'
 
 async function submissionHandler(
   req: Request,

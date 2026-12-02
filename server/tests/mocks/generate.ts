@@ -156,7 +156,7 @@ import type {
 import type {
   NTHSGroupMemberWithRolePublic,
   NTHSGroupJoinPublic,
-} from '../../contracts/nths-group'
+} from '@upchieve/api-contracts/nths-groups'
 import type { UserProductFlagsPublic } from '@upchieve/api-contracts/product-flags'
 import type {
   SessionReportPublic,
@@ -176,7 +176,7 @@ import type {
   LegacyUserPublic,
   UserForAdminDetailPublic,
   UserForAdminDetailWithRoleContextPublic,
-} from '../../contracts/users'
+} from '@upchieve/api-contracts/users'
 import type {
   NewUser,
   UserByReferralCode,

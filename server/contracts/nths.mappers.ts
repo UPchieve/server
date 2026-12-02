@@ -9,8 +9,6 @@ import type {
   NTHSGroupWithRenewalPublic,
   NTHSRenewalPublic,
   NTHSUserInfoPublic,
-} from '../contracts/nths-group'
-import type {
   NTHSChapterImpactPublic,
   NTHSChapterRosterMemberPublic,
   NTHSChapterRosterPublic,

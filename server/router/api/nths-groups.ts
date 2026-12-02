@@ -9,6 +9,14 @@ import type {
   NTHSChapterRosterResponse,
   NTHSHomeContent,
   NTHSResources,
+  NTHSActionsAndGroupActionsResponse,
+  NTHSCreateActionResponse,
+  NTHSGroupMembersResponse,
+  NTHSGroupPublicResponse,
+  NTHSGroupsResponse,
+  NTHSNewGroupResponse,
+  NTHSSchoolAffiliationResponse,
+  NTHSRenewalAcceptResponse,
 } from '@upchieve/api-contracts/nths-groups'
 import {
   getNthsHomeContent,
@@ -47,16 +55,6 @@ import type {
   UpdateNTHSChecklistItemProgressRequest,
   UpdateNTHSChecklistItemProgressResponse,
 } from '@upchieve/api-contracts/nths-checklist'
-import type {
-  NTHSActionsAndGroupActionsResponse,
-  NTHSCreateActionResponse,
-  NTHSGroupMembersResponse,
-  NTHSGroupPublicResponse,
-  NTHSGroupsResponse,
-  NTHSNewGroupResponse,
-  NTHSSchoolAffiliationResponse,
-  NTHSRenewalAcceptResponse,
-} from '../../contracts/nths-group'
 import type {
   NTHSAcceptanceReason,
   RenewalCommitments,

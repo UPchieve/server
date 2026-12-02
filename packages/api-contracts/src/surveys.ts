@@ -98,8 +98,8 @@ export type PostsessionSurveyResponsePublic = {
 }
 
 export type SurveyResponseDefinitionPublic = {
-  responseId?: number
-  responseText?: string
+  responseId: number
+  responseText: string
   responseDisplayPriority?: number
   responseDisplayImage?: string
 }

@@ -18,7 +18,7 @@ import { getAllFlagsForId } from '../services/FeatureFlagService'
 import { extractUserIfExists } from './extract-user'
 import { getPersonPropertiesForAnalytics } from '../services/AnalyticsService'
 import { toAnalyticPersonPropertiesPublic } from '../contracts/analytics.mappers'
-import type { FeatureFlagResponse } from '../contracts/api-public'
+import type { FeatureFlagResponse } from '@upchieve/api-contracts/api-public'
 
 export default function (app: Express, io: Server) {
   logger.info('initializing server routing')

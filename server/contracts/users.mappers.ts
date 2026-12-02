@@ -1,13 +1,4 @@
 import type {
-  ReferenceContactInfoPublic,
-  UserAdminBackgroundPublic,
-  UserByReferralCodePublic,
-  PastSessionForAdminPublic,
-  UserForAdminDetailPublic,
-  UserForAdminDetailWithRoleContextPublic,
-  UserForAdminPublic,
-} from './users'
-import type {
   UserAdminBackground,
   UserByReferralCode,
   UserForAdminDetail,
@@ -18,13 +9,20 @@ import type { ReferenceContactInfo } from '../models/Volunteer'
 import type {
   CertificationsPublic,
   LegacyUserPublic,
+  PastSessionForAdminPublic,
   PostsessionSurveyRatingsMetricPublic,
   QuizInfoPublic,
+  ReferenceContactInfoPublic,
   ReferencePublic,
   RoleContextPublic,
   SponsorshipPublic,
+  UserAdminBackgroundPublic,
+  UserByReferralCodePublic,
+  UserForAdminDetailPublic,
+  UserForAdminDetailWithRoleContextPublic,
+  UserForAdminPublic,
   UserSessionStatsPublic,
-} from '../contracts/users'
+} from '@upchieve/api-contracts/users'
 import type { UserSessionStats } from '../models/Session'
 import type { LegacyUserModel } from '../models/User/legacy-user'
 import { QuizInfo, Certifications, Sponsorship } from '../models/Volunteer'

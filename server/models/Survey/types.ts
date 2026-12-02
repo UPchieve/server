@@ -62,8 +62,8 @@ export type SaveUserSurveySubmission = Pick<
 // TODO: Refactor the `SimpleSurveyResponse` type into this type to consolidate
 // the retrieval of both possible responses and user responses for a survey question
 export type SurveyResponseDefinition = {
-  responseId?: number
-  responseText?: string
+  responseId: number
+  responseText: string
   responseDisplayPriority?: number
   responseDisplayImage?: string
 }

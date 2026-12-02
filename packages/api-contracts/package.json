@@ -1,6 +1,6 @@
 {
   "name": "@upchieve/api-contracts",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Portable HTTP API contracts shared by UPchieve applications.",
   "type": "module",
@@ -12,9 +12,17 @@
       "types": "./dist/analytics.d.ts",
       "default": "./dist/analytics.js"
     },
+    "./api-public": {
+      "types": "./dist/api-public.d.ts",
+      "default": "./dist/api-public.js"
+    },
     "./assignments": {
       "types": "./dist/assignments.d.ts",
       "default": "./dist/assignments.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "default": "./dist/auth.js"
     },
     "./calendar": {
       "types": "./dist/calendar.d.ts",
@@ -111,6 +119,10 @@
     "./user-agent": {
       "types": "./dist/user-agent.d.ts",
       "default": "./dist/user-agent.js"
+    },
+    "./users": {
+      "types": "./dist/users.d.ts",
+      "default": "./dist/users.js"
     },
     "./verify": {
       "types": "./dist/verify.d.ts",

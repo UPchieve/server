@@ -3,7 +3,7 @@ import { asString } from '../../utils/type-utils'
 import { resError } from '../res-error'
 import * as UserService from '../../services/UserService'
 import { toUserByReferralCodePublic } from '../../contracts/users.mappers'
-import type { UserByReferralCodeResponse } from '../../contracts/users'
+import type { UserByReferralCodeResponse } from '@upchieve/api-contracts/users'
 
 export function routes(app: express.Express): void {
   const router = express.Router()
