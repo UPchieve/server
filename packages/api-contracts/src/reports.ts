@@ -46,3 +46,7 @@ export type SessionReportResponse = {
 export type UsageReportResponse = {
   students: UsageReportPublic[]
 }
+
+export type TelecomReportResponse = {
+  data: TelecomReportPublic[]
+}

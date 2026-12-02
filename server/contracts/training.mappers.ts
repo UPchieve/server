@@ -3,18 +3,16 @@ import type {
   TrainingCourseProgressData,
 } from '../types/training'
 import type {
+  QuestionPublic,
   TrainingCoursesPublic,
   TrainingCourseProgressDataPublic,
-} from './training'
-import type {
-  QuestionPublic,
   ReviewMaterialPublic,
   TrainingCourseMaterialPublic,
   TrainingCourseModulePublic,
   TrainingCourseWithUserProgressPublic,
   TrainingMaterialLinkPublic,
   UserTrainingCourseProgressUpdatePublic,
-} from './training'
+} from '@upchieve/api-contracts/training'
 import type { Question, ReviewMaterial } from '../models/Question'
 import type {
   TrainingCourseMaterial,

@@ -4,7 +4,7 @@ import type {
   TutorBotGeneratedMessagePublic,
   TutorBotAddMessageResponsePublic,
   TutorBotNewConversationPublic,
-} from '../contracts/tutor-bot'
+} from '@upchieve/api-contracts/tutor-bot'
 import type {
   TutorBotMessage,
   TutorBotTranscript,

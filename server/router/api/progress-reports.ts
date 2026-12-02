@@ -12,12 +12,12 @@ import { resError } from '../res-error'
 import type { Response, Router } from 'express'
 import { asArray, asNumber, asString, asUlid } from '../../utils/type-utils'
 import { ProgressReportNotFoundError } from '../../services/Errors'
-import {
+import type {
   ProgressReportOverviewSubjectStatPublic,
   ProgressReportPublic,
   ProgressReportSessionPaginateResponse,
   ProgressReportSummaryPublic,
-} from '../../contracts/progress-reports'
+} from '@upchieve/api-contracts/progress-reports'
 import {
   toProgressReportOverviewSubjectStatPublic,
   toProgressReportPublic,

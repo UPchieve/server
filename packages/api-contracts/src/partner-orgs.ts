@@ -1,10 +1,10 @@
-import type { Uuid } from '../types/shared'
+import type { Uuid } from './shared.js'
 
 export type VolunteerPartnerOrgPublic = {
   key: string
   name: string
   receiveWeeklyHourSummaryEmail: boolean
-  domains?: string[]
+  domains?: (string | null)[]
   deactivated?: boolean
 }
 

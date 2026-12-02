@@ -3,7 +3,7 @@ import type {
   TeacherClassPublic,
   TeacherClassWithStudentsPublic,
   TeacherAssignmentPublic,
-} from './teachers'
+} from '@upchieve/api-contracts/teachers'
 import type { TeacherClass, TeacherClassWithStudents } from '../types/teachers'
 import { toStudentProfilePublic } from './students.mappers'
 import type { Assignment } from '../models/Assignments'

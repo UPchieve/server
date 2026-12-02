@@ -7,11 +7,11 @@ import {
 } from '../../contracts/assignments.mappers'
 import { resError } from '../res-error'
 import { asString } from '../../utils/type-utils'
-import {
+import type {
   AssignmentDocumentsResponse,
   AssignmentResponse,
   StudentAssignmentCompletionResponse,
-} from '../../contracts/assignments'
+} from '@upchieve/api-contracts/assignments'
 
 export function routeAssignments(router: Router): void {
   router.get(

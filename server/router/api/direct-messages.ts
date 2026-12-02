@@ -12,7 +12,7 @@ import type {
   GetOrCreateConversationResponse,
   UnreadDirectMessagesResponse,
   ReportDirectMessageResponse,
-} from '../../contracts/direct-messages'
+} from '@upchieve/api-contracts/direct-messages'
 
 function handleError(res: Response, error: unknown) {
   if (error instanceof ConversationNotFoundError) return res.sendStatus(404)

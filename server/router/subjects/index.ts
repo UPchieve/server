@@ -1,7 +1,7 @@
 import { resError } from '../res-error'
 import express, { Express, Router, Response } from 'express'
 import { getSubjectsWithTopic } from '../../models/Subjects'
-import type { SubjectsResponse } from '../../contracts/subjects'
+import type { SubjectsResponse } from '@upchieve/api-contracts/subjects'
 
 export function routes(app: Express): void {
   const router: Router = express.Router()

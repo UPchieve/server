@@ -1,9 +1,9 @@
-import type { AnalyticPersonPropertiesPublic } from './analytics'
+import type { AnalyticPersonPropertiesPublic } from '@upchieve/api-contracts/analytics'
 import type {
   NTHSGroupJoinPublic,
   NTHSGroupWithMemberInfoPublic,
 } from './nths-group'
-import type { TeacherClassPublic } from './teachers'
+import type { TeacherClassPublic } from '@upchieve/api-contracts/teachers'
 
 export type StudentClassResponse =
   | { teacherClass: TeacherClassPublic }

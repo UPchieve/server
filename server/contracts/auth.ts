@@ -3,7 +3,7 @@ import type {
   SponsorOrgPublic,
   StudentPartnerOrgPublic,
   VolunteerPartnerOrgPublic,
-} from './partner-orgs'
+} from '@upchieve/api-contracts/partner-orgs'
 import type {
   LegacyUserPublic,
   NewUserPublic,

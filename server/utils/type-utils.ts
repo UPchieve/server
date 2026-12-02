@@ -200,3 +200,14 @@ export function isPgId(id: string): boolean {
 
 export type ExtractValues<T extends { readonly [k: string]: string }> =
   T[keyof T]
+
+export type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false
+
+export type Assert<T extends true> = T
+
+export type OptionalKeys<T> = {
+  [K in keyof T]-?: {} extends Pick<T, K> ? K : never
+}[keyof T]

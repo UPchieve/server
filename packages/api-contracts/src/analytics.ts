@@ -1,13 +1,11 @@
-import { GRADES } from '../constants'
-import type { ISODateString } from '../types/dates'
-import type { Uuid } from '../types/shared'
-import type { UserRole } from '../types/users'
+import type { GradeLevel, ISODateString, UserRole, Uuid } from './shared.js'
 
 type AnalyticPersonPropertiesFields = {
   ucId: Uuid
   userType: UserRole
   createdAt: ISODateString
   totalSessions: number
+  sessionsAsTutor?: number
   banType?: string
   isTestUser: boolean
   hasStudentRole: boolean
@@ -22,7 +20,7 @@ type AnalyticPersonPropertiesFields = {
   schoolPartner?: string | null
   partnerSchoolId?: Uuid | null
   partnerSchoolName?: string | null
-  gradeLevel?: GRADES | null
+  gradeLevel?: GradeLevel | null
   fallIncentiveEnrollmentAt?: ISODateString | null
   usesClever?: boolean
   usesGoogle?: boolean

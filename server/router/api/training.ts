@@ -19,7 +19,7 @@ import type {
   ReviewMaterialPublic,
   TrainingCourseResponse,
   UserTrainingCourseProgressUpdatePublic,
-} from '../../contracts/training'
+} from '@upchieve/api-contracts/training'
 import {
   toQuestionPublic,
   toReviewMaterialPublic,

@@ -1,7 +1,7 @@
 import type {
   ModerationResultPublic,
   ModerateImageResultPublic,
-} from '../contracts/moderate'
+} from '@upchieve/api-contracts/moderate'
 import { oldClientModerationResult } from '../services/ModerationService'
 import {
   ModerationCategory,

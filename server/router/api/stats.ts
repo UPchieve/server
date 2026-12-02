@@ -2,10 +2,10 @@ import { Router, Response } from 'express'
 import * as SessionService from '../../services/SessionService'
 import { resError } from '../res-error'
 import { extractUser } from '../extract-user'
-import {
+import type {
   VolunteerStatsResponse,
   WaitTimeHeatMapResponse,
-} from '../../contracts/stats'
+} from '@upchieve/api-contracts/stats'
 import * as RealtimeStatsService from '../../services/RealtimeStatsService'
 
 export function routes(router: Router) {

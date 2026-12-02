@@ -2,7 +2,7 @@ import type {
   SponsorOrgPublic,
   StudentPartnerOrgPublic,
   VolunteerPartnerOrgPublic,
-} from '../contracts/partner-orgs'
+} from '@upchieve/api-contracts/partner-orgs'
 import type { SponsorOrg } from '../models/SponsorOrg'
 import type { StudentPartnerOrg } from '../models/StudentPartnerOrg'
 import type { VolunteerPartnerOrg } from '../models/VolunteerPartnerOrg'

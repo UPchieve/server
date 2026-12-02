@@ -50,7 +50,7 @@ import type {
   DirectMessageErrorEvent,
   NewDirectMessageEvent,
   SendDirectMessagePayload,
-} from '../../contracts/direct-messages'
+} from '@upchieve/api-contracts/direct-messages'
 import { asString, isUuid } from '../../utils/type-utils'
 import * as SessionOfferService from '../../services/SessionOfferService'
 

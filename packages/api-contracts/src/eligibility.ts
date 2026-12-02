@@ -1,6 +1,13 @@
-import type { ISODateString } from '../types/dates'
-import type { SchoolPublic } from '../types/schools'
-import type { Uuid } from '../types/shared'
+import type { ISODateString, Uuid } from './shared.js'
+
+export type SchoolPublic = {
+  id: Uuid
+  upchieveId: Uuid
+  name: string
+  districtName: string | undefined
+  city: string | undefined
+  state: string
+}
 
 export type CheckEligibilityPublic = {
   message?: string

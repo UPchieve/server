@@ -6,11 +6,11 @@ import { asString } from '../../utils/type-utils'
 import { extractUser } from '../extract-user'
 import multer from 'multer'
 import logger from '../../logger'
-import {
+import type {
   ModerateImageResultResponse,
   ModerateMessageResponse,
-} from '../../contracts/moderate'
-import type { ErrorResponse } from '../../contracts/shared'
+} from '@upchieve/api-contracts/moderate'
+import type { ErrorResponse } from '@upchieve/api-contracts/shared'
 import * as mappers from '../../contracts/moderate.mappers'
 
 export function routeModeration(router: Router): void {

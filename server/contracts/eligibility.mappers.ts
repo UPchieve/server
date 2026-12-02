@@ -3,7 +3,7 @@ import type {
   IneligibleStudentsWithSchoolInfoPublic,
   StudentSignupSourcesPublic,
   ZipCodePublic,
-} from './eligibility'
+} from '@upchieve/api-contracts/eligibility'
 import type { IneligibleStudentsWithSchoolInfo } from '../models/IneligibleStudent'
 import { StudentSignupSources } from '../models/Student'
 import type { ZipCode } from '../models/ZipCode'

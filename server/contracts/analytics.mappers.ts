@@ -1,4 +1,4 @@
-import type { AnalyticPersonPropertiesPublic } from './analytics'
+import type { AnalyticPersonPropertiesPublic } from '@upchieve/api-contracts/analytics'
 import type { AnalyticPersonProperties } from '../services/AnalyticsService'
 
 export function toAnalyticPersonPropertiesPublic(

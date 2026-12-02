@@ -1,6 +1,15 @@
-import { MaterialType, TRAINING, TRAINING_QUIZZES } from '../constants'
-import type { AnswerMap } from '../types/training'
-import type { ISODateString } from '../types/dates'
+import type { ISODateString } from './shared.js'
+
+export type MaterialType = 'video' | 'document' | 'link' | 'resources' | 'other'
+
+export type TrainingQuiz =
+  | 'upchieve101'
+  | 'coachingStrategies'
+  | 'academicIntegrity'
+  | 'dei'
+  | 'communitySafety'
+
+export type AnswerMap = Record<string, string>
 
 export type QuestionPublic = {
   _id?: number // legacy ID for frontend
@@ -64,7 +73,7 @@ export interface TrainingCoursePublic {
   courseKey: string
   description: string
   modules: TrainingCourseModulePublic[]
-  requiredCertifications: TRAINING_QUIZZES[]
+  requiredCertifications: TrainingQuiz[]
   // TODO After deprecating the legacy training course (upchieve101), remove these props
   quizKey?: string
   quizName?: string
@@ -106,6 +115,6 @@ export type TrainingCourseProgressDataPublic = {
   completedMaterials: string[]
 }
 export type TrainingCoursesPublic = {
-  [TRAINING.UPCHIEVE_101]: TrainingCourseProgressDataPublic
-  [TRAINING.UPCHIEVE_TRAINING]?: TrainingCourseProgressDataPublic
+  upchieve101: TrainingCourseProgressDataPublic
+  upchieveTraining?: TrainingCourseProgressDataPublic
 }

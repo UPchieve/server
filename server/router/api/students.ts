@@ -15,14 +15,14 @@ import type {
   IsFavoriteVolunteerResponse,
   PastVolunteersResponse,
   RemainingFavoriteAmountResponse,
-} from '../../contracts/students'
+} from '@upchieve/api-contracts/students'
 import {
   toPastVolunteerPublic,
   toStudentPartnerOrgInstancePublic,
 } from '../../contracts/students.mappers'
 import { toTeacherClassForStudentPublic } from '../../contracts/teachers.mappers'
 import { toStudentAssignmentPublic } from '../../contracts/assignments.mappers'
-import type { StudentAssignmentsResponse } from '../../contracts/assignments'
+import type { StudentAssignmentsResponse } from '@upchieve/api-contracts/assignments'
 
 export function routeStudents(router: Router): void {
   router.get(

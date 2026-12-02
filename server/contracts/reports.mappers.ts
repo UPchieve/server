@@ -1,9 +1,9 @@
 import moment from 'moment-timezone'
-import {
+import type {
   SessionReportPublic,
   TelecomReportPublic,
   UsageReportPublic,
-} from '../contracts/reports'
+} from '@upchieve/api-contracts/reports'
 import type {
   SessionReportRow,
   UsageReportRow,

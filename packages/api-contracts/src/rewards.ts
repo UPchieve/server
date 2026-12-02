@@ -1,4 +1,4 @@
-import type { ISODateString } from '../types/dates'
+import type { ISODateString } from './shared.js'
 
 export type UserRewardPublic = {
   id: string

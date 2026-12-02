@@ -8,6 +8,34 @@
     "dist"
   ],
   "exports": {
+    "./analytics": {
+      "types": "./dist/analytics.d.ts",
+      "default": "./dist/analytics.js"
+    },
+    "./assignments": {
+      "types": "./dist/assignments.d.ts",
+      "default": "./dist/assignments.js"
+    },
+    "./calendar": {
+      "types": "./dist/calendar.d.ts",
+      "default": "./dist/calendar.js"
+    },
+    "./direct-messages": {
+      "types": "./dist/direct-messages.d.ts",
+      "default": "./dist/direct-messages.js"
+    },
+    "./eligibility": {
+      "types": "./dist/eligibility.d.ts",
+      "default": "./dist/eligibility.js"
+    },
+    "./moderate": {
+      "types": "./dist/moderate.d.ts",
+      "default": "./dist/moderate.js"
+    },
+    "./nths-application": {
+      "types": "./dist/nths-application.d.ts",
+      "default": "./dist/nths-application.js"
+    },
     "./nths-checklist": {
       "types": "./dist/nths-checklist.d.ts",
       "default": "./dist/nths-checklist.js"
@@ -20,6 +48,30 @@
       "types": "./dist/notifications.d.ts",
       "default": "./dist/notifications.js"
     },
+    "./partner-orgs": {
+      "types": "./dist/partner-orgs.d.ts",
+      "default": "./dist/partner-orgs.js"
+    },
+    "./product-flags": {
+      "types": "./dist/product-flags.d.ts",
+      "default": "./dist/product-flags.js"
+    },
+    "./progress-reports": {
+      "types": "./dist/progress-reports.d.ts",
+      "default": "./dist/progress-reports.js"
+    },
+    "./referral": {
+      "types": "./dist/referral.d.ts",
+      "default": "./dist/referral.js"
+    },
+    "./reports": {
+      "types": "./dist/reports.d.ts",
+      "default": "./dist/reports.js"
+    },
+    "./rewards": {
+      "types": "./dist/rewards.d.ts",
+      "default": "./dist/rewards.js"
+    },
     "./sessions": {
       "types": "./dist/sessions.d.ts",
       "default": "./dist/sessions.js"
@@ -28,13 +80,45 @@
       "types": "./dist/shared.d.ts",
       "default": "./dist/shared.js"
     },
+    "./stats": {
+      "types": "./dist/stats.d.ts",
+      "default": "./dist/stats.js"
+    },
+    "./students": {
+      "types": "./dist/students.d.ts",
+      "default": "./dist/students.js"
+    },
+    "./subjects": {
+      "types": "./dist/subjects.d.ts",
+      "default": "./dist/subjects.js"
+    },
     "./surveys": {
       "types": "./dist/surveys.d.ts",
       "default": "./dist/surveys.js"
     },
+    "./teachers": {
+      "types": "./dist/teachers.d.ts",
+      "default": "./dist/teachers.js"
+    },
+    "./training": {
+      "types": "./dist/training.d.ts",
+      "default": "./dist/training.js"
+    },
+    "./tutor-bot": {
+      "types": "./dist/tutor-bot.d.ts",
+      "default": "./dist/tutor-bot.js"
+    },
     "./user-agent": {
       "types": "./dist/user-agent.d.ts",
       "default": "./dist/user-agent.js"
+    },
+    "./verify": {
+      "types": "./dist/verify.d.ts",
+      "default": "./dist/verify.js"
+    },
+    "./volunteers": {
+      "types": "./dist/volunteers.d.ts",
+      "default": "./dist/volunteers.js"
     }
   },
   "scripts": {

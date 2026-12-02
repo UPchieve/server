@@ -36,7 +36,7 @@ import { routeNTHSGroups } from './nths-groups'
 import { routeNTHSApplication } from './nths-application'
 import { routeTotp } from './totp'
 import { routeEssayReviews } from './essay-reviews'
-import type { SendReferralLinkResponse } from '../../contracts/referral'
+import type { SendReferralLinkResponse } from '@upchieve/api-contracts/referral'
 
 export function routes(app: Express, io: Server): void {
   const router: expressWs.Router = Router()

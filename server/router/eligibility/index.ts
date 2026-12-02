@@ -23,7 +23,7 @@ import type {
   SchoolSearchResponse,
   StudentSignupSourceResponse,
   ZipCodeResponse,
-} from '../../contracts/eligibility'
+} from '@upchieve/api-contracts/eligibility'
 import {
   toCheckEligibilityPublic,
   toIneligibleStudentsWithSchoolInfoPublic,

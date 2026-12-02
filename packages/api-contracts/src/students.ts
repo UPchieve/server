@@ -1,7 +1,5 @@
-import type { ISODateString } from '../types/dates'
-import type { Uuid } from '../types/shared'
-import type { TeacherClassForStudentPublic } from './teachers'
-import type { VolunteerStatus } from '../types/users'
+import type { ISODateString, Uuid, VolunteerStatus } from './shared.js'
+import type { TeacherClassForStudentPublic } from './teachers.js'
 
 export type PastVolunteerSessionPublic = {
   sessionId: Uuid

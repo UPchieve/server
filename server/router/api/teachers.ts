@@ -16,7 +16,7 @@ import type {
   TeacherUpsertAssignmentResponse,
   TeacherCreateAssignmentsResponse,
   TeacherAssignmentsResponse,
-} from '../../contracts/teachers'
+} from '@upchieve/api-contracts/teachers'
 import {
   toTeacherAssignmentPublic,
   toTeacherClassPublic,

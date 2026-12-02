@@ -1,5 +1,4 @@
-import type { ISODateString } from '../types/dates'
-import type { Uuid } from '../types/shared'
+import type { ISODateString, Uuid } from './shared.js'
 
 export type AssignmentPublic = {
   id: Uuid
@@ -17,9 +16,6 @@ export type AssignmentPublic = {
   subjectName?: string
 }
 
-// TODO: There's a mismatch between the data and the PgTyped type since the
-// query returns the columns/properties in underscores and not camelCased.
-// We'll need to refactor the frontend first to use the camelCased properties
 export type StudentAssignmentSubmissionPublic = {
   firstName: string
   lastName: string
@@ -69,11 +65,6 @@ export type StudentAssignmentCompletionResponse = {
 export type AssignmentDocumentsResponse = {
   assignmentDocuments: AssignmentDocumentPublic[]
 }
-
-export type AssignmentUploadResponse = {
-  // TODO: move to a shared types with other moderation types?
-  moderationFailures: Record<string, string[]>
-} | void
 
 export type StudentAssignmentResponse = {
   assignment?: StudentAssignmentPublic

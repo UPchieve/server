@@ -2,7 +2,7 @@ import type {
   ImpactStudyCampaignPublic,
   ImpactStudyCampaignsMapPublic,
   UserProductFlagsPublic,
-} from './product-flags'
+} from '@upchieve/api-contracts/product-flags'
 import type {
   ImpactStudyCampaign,
   ImpactStudyCampaignsMap,

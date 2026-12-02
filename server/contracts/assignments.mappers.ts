@@ -1,14 +1,15 @@
-import {
+import type {
   AssignmentDocumentPublic,
   AssignmentPublic,
   StudentAssignmentPublic,
   StudentAssignmentSessionPublic,
   StudentAssignmentSubmissionPublic,
-} from './assignments'
+} from '@upchieve/api-contracts/assignments'
 import {
   Assignment,
   StudentAssignment,
   StudentAssignmentCompletionRow,
+  StudentAssignmentSession,
 } from '../models/Assignments'
 import { BlobDocument } from '../services/AzureService'
 
@@ -72,7 +73,18 @@ export function toStudentAssignmentPublic(
     subjectId: assignment.subjectId,
     subjectName: assignment.subjectName,
     submittedAt: assignment.submittedAt?.toISOString(),
-    completedSessions:
-      assignment.completedSessions as StudentAssignmentSessionPublic[],
+    completedSessions: assignment.completedSessions?.map(
+      toStudentAssignmentSessionPublic
+    ),
+  }
+}
+
+function toStudentAssignmentSessionPublic(
+  session: StudentAssignmentSession
+): StudentAssignmentSessionPublic {
+  return {
+    volunteerJoinedAt: session.volunteerJoinedAt?.toISOString(),
+    endedAt: session.endedAt?.toISOString(),
+    timeTutored: session.timeTutored,
   }
 }

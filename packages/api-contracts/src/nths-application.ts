@@ -1,7 +1,11 @@
-import { NTHSApplicationIneligibilityReason } from '../models/NTHSApplication/types'
-import { NTHSCandidateApplicationStatus } from '../models/NTHSGroups/types'
-import { ISODateString } from '../types/dates'
-import { Uuid } from '../types/shared'
+import type { NTHSCandidateApplicationStatus } from './nths-groups.js'
+import type { ISODateString, Uuid } from './shared.js'
+
+export type NTHSApplicationIneligibilityReason =
+  | 'notAVolunteer'
+  | 'banned'
+  | 'alreadyInChapter'
+  | 'alreadyApplied'
 
 export type NTHSUnlistedSchoolPublic = {
   name: string
@@ -25,10 +29,6 @@ export type NTHSCandidateApplicationPublic = {
 
 export type NTHSCandidateApplicationResponse = {
   application: NTHSCandidateApplicationPublic
-}
-
-export type NTHSLatestCandidateApplicationResponse = {
-  application?: NTHSCandidateApplicationPublic
 }
 
 export type NTHSApplicationEligibilityResponse = {

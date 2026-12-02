@@ -21,8 +21,8 @@ import type {
   PastStudentsResponse,
   VolunteerPresenceResponse,
   VolunteersToReviewResponse,
-} from '../../contracts/volunteers'
-import type { ErrorResponse } from '../../contracts/shared'
+} from '@upchieve/api-contracts/volunteers'
+import type { ErrorResponse } from '@upchieve/api-contracts/shared'
 import { extractUser } from '../extract-user'
 
 export function routeVolunteers(router: Router): void {

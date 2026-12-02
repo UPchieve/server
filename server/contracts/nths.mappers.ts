@@ -16,7 +16,7 @@ import type {
   NTHSChapterRosterPublic,
   NTHSSchoolYearPublic,
 } from '@upchieve/api-contracts/nths-groups'
-import { NTHSCandidateApplicationPublic } from '../contracts/nths-application'
+import type { NTHSCandidateApplicationPublic } from '@upchieve/api-contracts/nths-application'
 import {
   Advisor,
   NTHSAction,

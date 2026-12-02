@@ -7,12 +7,12 @@ import { SessionMessageType } from '../router/api/sockets'
 import type { CurrentSessionPublic } from '@upchieve/api-contracts/sessions'
 import { VolunteerPublicProfileInfoShared } from '../models/Volunteer/types'
 import type { LeaveQueueReason } from '../services/SessionOfferService/types'
-import type { VolunteerStatusesResponse } from '../contracts/students'
+import type { VolunteerStatusesResponse } from '@upchieve/api-contracts/students'
 import type {
   DirectMessageErrorEvent,
   NewDirectMessageEvent,
   SendDirectMessagePayload,
-} from '../contracts/direct-messages'
+} from '@upchieve/api-contracts/direct-messages'
 import type { SessionOfferOutcome } from '../models/SessionOffer'
 
 export type SocketDelta = Delta & {

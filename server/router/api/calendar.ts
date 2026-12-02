@@ -3,7 +3,7 @@ import { resError } from '../res-error'
 import { InputError } from '../../models/Errors'
 import type { Router, Response } from 'express'
 import { extractUser } from '../extract-user'
-import { SaveCalendarResponse } from '../../contracts/calendar'
+import type { SaveCalendarResponse } from '@upchieve/api-contracts/calendar'
 
 export function routeCalendar(router: Router): void {
   router.post(

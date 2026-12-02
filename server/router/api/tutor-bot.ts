@@ -15,7 +15,7 @@ import type {
   TutorBotAddMessageResponsePublic,
   TutorBotNewConversationPublic,
   TutorBotTranscriptPublic,
-} from '../../contracts/tutor-bot'
+} from '@upchieve/api-contracts/tutor-bot'
 import type { TutorBotHumanSenderType } from '../../types/tutor-bot'
 import {
   toTutorBotTranscriptPublic,

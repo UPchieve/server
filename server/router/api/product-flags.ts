@@ -6,12 +6,12 @@ import * as UserProductFlagsService from '../../services/UserProductFlagsService
 import * as IncentiveProgramService from '../../services/IncentiveProgramService'
 import { asOptional, asString } from '../../utils/type-utils'
 import { toUserProductFlagsPublic } from '../../contracts/product-flags.mappers'
-import {
+import type {
   FallIncentiveEnrollmentResponse,
   ImpactStudyEnrollmentResponse,
   ShareInfoModalDismissedResponse,
   UserProductFlagsResponse,
-} from '../../contracts/product-flags'
+} from '@upchieve/api-contracts/product-flags'
 
 export interface TwilioError extends Error {
   message: string

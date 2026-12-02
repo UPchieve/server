@@ -3,7 +3,7 @@ import type {
   PastVolunteerSessionPublic,
   StudentPartnerOrgInstancePublic,
   StudentUserProfilePublic,
-} from './students'
+} from '@upchieve/api-contracts/students'
 import type {
   PastVolunteerSession,
   StudentPartnerOrgInstance,

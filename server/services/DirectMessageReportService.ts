@@ -15,7 +15,7 @@ import {
 } from '../constants'
 import type { Uuid } from '../types/shared'
 import type { UserContactInfo } from '../models/User'
-import type { ReportDirectMessagePayload } from '../contracts/direct-messages'
+import type { ReportDirectMessagePayload } from '@upchieve/api-contracts/direct-messages'
 
 const studentReportReasons = [
   SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_CONNECT_OFFLINE,

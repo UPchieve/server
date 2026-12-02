@@ -1,7 +1,7 @@
 import { FEATURE_FLAGS } from '../constants'
 import { client as productClient } from '../clients/product-client'
 import { timeLimit } from '../utils/time-limit'
-import type { AnalyticPersonPropertiesPublic } from '../contracts/analytics'
+import type { AnalyticPersonPropertiesPublic } from '@upchieve/api-contracts/analytics'
 import type { Uuid } from '../types/shared'
 
 async function isFeatureEnabled(

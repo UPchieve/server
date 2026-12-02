@@ -7,7 +7,7 @@ import { extractUser } from '../extract-user'
 import { AlreadyInUseError, TwilioError } from '../../models/Errors'
 import { authPassport } from '../../utils/auth-utils'
 import type { Request, Response } from 'express'
-import type { ConfirmVerificationResponse } from '../../contracts/verify'
+import type { ConfirmVerificationResponse } from '@upchieve/api-contracts/verify'
 
 const sendVerificationCommon = async (
   req: Request,

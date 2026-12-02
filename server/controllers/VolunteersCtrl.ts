@@ -8,7 +8,7 @@ import {
 export type AvailabilityAggregation = {
   daysOfWeek?: DAYS[]
   timesOfDay?: HOURS[]
-  table: any[][]
+  table: number[][]
   min?: number
   max?: number
 }

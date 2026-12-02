@@ -1,4 +1,4 @@
-import type { UserRewardPublic } from '../contracts/rewards'
+import type { UserRewardPublic } from '@upchieve/api-contracts/rewards'
 import type { UserReward } from '../services/RewardsService'
 
 export function toUserRewardPublic(reward: UserReward): UserRewardPublic {

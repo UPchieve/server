@@ -1,9 +1,7 @@
-import type { ISODateString } from '../types/dates'
-import type { Uuid } from '../types/shared'
-import type {
-  TutorBotHumanSenderType,
-  TutorBotSenderType,
-} from '../types/tutor-bot'
+import type { ISODateString, Uuid } from './shared.js'
+
+export type TutorBotSenderType = 'student' | 'volunteer' | 'bot'
+export type TutorBotHumanSenderType = Exclude<TutorBotSenderType, 'bot'>
 
 export type MessagePayload = {
   userId: string

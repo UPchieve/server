@@ -10,7 +10,7 @@ import type {
   ProgressReportPublic,
   ProgressReportSessionPublic,
   ProgressReportSummaryPublic,
-} from './progress-reports'
+} from '@upchieve/api-contracts/progress-reports'
 import {
   ProgressReport,
   ProgressReportConcept,

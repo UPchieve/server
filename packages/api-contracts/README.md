@@ -19,6 +19,9 @@ Update its file under `src/`.
 
 3. Import it with `@upchieve/api-contracts/<name>`. If a Subway model has a
    different shape, convert it with a mapper under `server/contracts/`.
+4. If the contract restates a Subway enum as a string union, add an
+   `Assert<Equal<...>>` check to the matching `server/contracts/<name>.compat.ts`
+   so Subway's build fails when the two drift.
 
 ## Local development
 

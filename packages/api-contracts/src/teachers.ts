@@ -1,7 +1,6 @@
-import type { ISODateString } from '../types/dates'
-import type { Uuid } from '../types/shared'
-import type { AssignmentPublic } from './assignments'
-import type { StudentUserProfilePublic } from './students'
+import type { ISODateString, Uuid } from './shared.js'
+import type { AssignmentPublic } from './assignments.js'
+import type { StudentUserProfilePublic } from './students.js'
 
 export type TeacherClassForStudentPublic = {
   id: Uuid

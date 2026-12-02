@@ -1,5 +1,5 @@
 import type { School } from '../models/School'
-import type { SchoolPublic } from '../types/schools'
+import type { SchoolPublic } from '@upchieve/api-contracts/eligibility'
 
 export function toSchoolPublic(school: School): SchoolPublic {
   return {

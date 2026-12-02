@@ -1,10 +1,14 @@
-import type { Uuid } from '../types/shared'
-import type { ISODateString } from '../types/dates'
-import type {
-  ProgressReportFocusAreas,
-  ProgressReportInfoTypes,
-  ProgressReportStatuses,
-} from '../models/ProgressReports'
+import type { ISODateString, Uuid } from './shared.js'
+
+export type ProgressReportStatuses =
+  | 'pending'
+  | 'processing'
+  | 'error'
+  | 'complete'
+
+export type ProgressReportFocusAreas = 'strength' | 'practiceArea'
+
+export type ProgressReportInfoTypes = 'recommendation' | 'reason'
 
 export type ProgressReportDetailPublic = {
   id: Uuid

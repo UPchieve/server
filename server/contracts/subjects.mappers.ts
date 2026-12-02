@@ -7,7 +7,7 @@ import type {
   TrainingPerTopicPublic,
   TrainingRowPublic,
   TrainingViewPublic,
-} from '../contracts/subjects'
+} from '@upchieve/api-contracts/subjects'
 import type {
   AllSubjectsWithTopics,
   GetTopicsResult,

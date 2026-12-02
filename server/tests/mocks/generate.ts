@@ -146,30 +146,32 @@ import type {
   TutorBotMessagePublic,
   TutorBotTranscriptPublic,
   TutorBotNewConversationPublic,
-} from '../../contracts/tutor-bot'
+} from '@upchieve/api-contracts/tutor-bot'
 import { IneligibleStudentsWithSchoolInfo } from '../../models/IneligibleStudent/queries'
 import { ZipCode } from '../../models/ZipCode/types'
-import type { AssignmentPublic } from '../../contracts/assignments'
-import type { StudentAssignmentSubmissionPublic } from '../../contracts/assignments'
+import type {
+  AssignmentPublic,
+  StudentAssignmentSubmissionPublic,
+} from '@upchieve/api-contracts/assignments'
 import type {
   NTHSGroupMemberWithRolePublic,
   NTHSGroupJoinPublic,
 } from '../../contracts/nths-group'
-import type { UserProductFlagsPublic } from '../../contracts/product-flags'
+import type { UserProductFlagsPublic } from '@upchieve/api-contracts/product-flags'
 import type {
   SessionReportPublic,
   UsageReportPublic,
-} from '../../contracts/reports'
+} from '@upchieve/api-contracts/reports'
 import type { SessionNotificationPublic } from '@upchieve/api-contracts/notifications'
 import type {
   PostsessionSurveyResponsePublic,
   SimpleSurveyResponsePublic,
 } from '@upchieve/api-contracts/surveys'
-import type { StudentUserProfilePublic } from '../../contracts/students'
+import type { StudentUserProfilePublic } from '@upchieve/api-contracts/students'
 import type {
   TeacherClassPublic,
   TeacherClassForStudentPublic,
-} from '../../contracts/teachers'
+} from '@upchieve/api-contracts/teachers'
 import type {
   LegacyUserPublic,
   UserForAdminDetailPublic,
@@ -182,9 +184,9 @@ import type {
   UserForAdminDetail,
   UserForAdminDetailWithRoleContext,
 } from '../../types/users'
-import type { VolunteerToReviewPublic } from '../../contracts/volunteers'
+import type { VolunteerToReviewPublic } from '@upchieve/api-contracts/volunteers'
 import type { School } from '../../models/School'
-import type { SchoolPublic } from '../../types/schools'
+import type { SchoolPublic } from '@upchieve/api-contracts/eligibility'
 import type {
   DirectMessage,
   DirectMessageConversation,

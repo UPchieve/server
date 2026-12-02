@@ -2,7 +2,7 @@ import type {
   PastStudentPublic,
   VolunteerToReviewPublic,
   JoinQueueResultPublic,
-} from '../contracts/volunteers'
+} from '@upchieve/api-contracts/volunteers'
 import type { VolunteerToReview } from '../models/Volunteer'
 import type { VolunteerPastStudentWithDmStatus } from '../services/VolunteerService'
 
@@ -42,6 +42,6 @@ export function toJoinQueuePublic(data: {
   joinedAt: Date | undefined
 }): JoinQueueResultPublic {
   return {
-    joinedAt: data.joinedAt ?? null,
+    joinedAt: data.joinedAt?.toISOString() ?? null,
   }
 }

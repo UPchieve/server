@@ -1,5 +1,4 @@
-import { ISODateString } from '../types/dates'
-import { Uuid } from '../types/shared'
+import type { ISODateString, Uuid } from './shared.js'
 
 export type ImpactStudyCampaignPublic = {
   id: string

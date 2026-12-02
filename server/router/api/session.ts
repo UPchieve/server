@@ -38,8 +38,8 @@ import {
 import { toTutorBotTranscriptPublic } from '../../contracts/tutor-bot.mappers'
 import { toSessionNotificationPublic } from '../../contracts/notifications.mappers'
 import { toStudentAssignmentPublic } from '../../contracts/assignments.mappers'
-import type { TutorBotTranscriptPublic } from '../../contracts/tutor-bot'
-import type { StudentAssignmentResponse } from '../../contracts/assignments'
+import type { TutorBotTranscriptPublic } from '@upchieve/api-contracts/tutor-bot'
+import type { StudentAssignmentResponse } from '@upchieve/api-contracts/assignments'
 import type {
   AdminSessionViewResponse,
   CheckSessionResponse,

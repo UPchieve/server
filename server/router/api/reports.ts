@@ -6,8 +6,9 @@ import * as ReportService from '../../services/ReportService'
 import type { Response } from 'express'
 import type {
   SessionReportResponse,
+  TelecomReportResponse,
   UsageReportResponse,
-} from '../../contracts/reports'
+} from '@upchieve/api-contracts/reports'
 import {
   toSessionReportPublic,
   toTelecomReport,
@@ -45,7 +46,7 @@ export function routeReports(router: expressWs.Router): void {
   router.get(
     '/reports/volunteer-telecom-report',
     authPassport.isAdmin,
-    async function (req, res) {
+    async function (req, res: Response<TelecomReportResponse>) {
       try {
         const data = await ReportService.getTelecomReport(req.query as unknown)
         res.json({ data: data.map(toTelecomReport) })

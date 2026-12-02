@@ -1,10 +1,16 @@
-import type { ISODateString } from '../types/dates'
-import type { Uuid } from '../types/shared'
-import type { AvailabilityAggregation } from '../controllers/VolunteersCtrl'
-import type {
-  DirectMessageUnavailableReason,
-  VolunteerSubjectPresenceMap,
-} from '../services/VolunteerService'
+import type { Day, Hour, ISODateString, Uuid } from './shared.js'
+
+export type VolunteerSubjectPresenceMap = { [subjectName: string]: number }
+
+export type DirectMessageUnavailableReason = 'NOT_ENABLED' | 'UNAVAILABLE'
+
+export type AvailabilityAggregation = {
+  daysOfWeek?: Day[]
+  timesOfDay?: Hour[]
+  table: number[][]
+  min?: number
+  max?: number
+}
 
 export type VolunteerToReviewPublic = {
   id: Uuid
@@ -59,5 +65,5 @@ export type GetQueueStatusResponse = {
 }
 
 export type JoinQueueResultPublic = {
-  joinedAt: Date | null
+  joinedAt: ISODateString | null
 }

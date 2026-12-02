@@ -1,4 +1,4 @@
-import type { DirectMessagePublic } from './direct-messages'
+import type { DirectMessagePublic } from '@upchieve/api-contracts/direct-messages'
 import type { DirectMessage } from '../types/direct-messages'
 
 export function toDirectMessagePublic(

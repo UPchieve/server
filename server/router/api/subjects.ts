@@ -18,7 +18,7 @@ import type {
   SubjectsResponse,
   TopicsResponse,
   TrainingResponse,
-} from '../../contracts/subjects'
+} from '@upchieve/api-contracts/subjects'
 
 export function routeSubjects(router: Router): void {
   router.get(

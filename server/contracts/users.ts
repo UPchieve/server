@@ -8,9 +8,9 @@ import type { Availability } from '../models/Availability'
 import type { VolunteerPublicInfo } from '../models/Volunteer'
 import type { ISODateString } from '../types/dates'
 import type { Json, Uuid } from '../types/shared'
-import type { TrainingCoursesPublic } from '../contracts/training'
+import type { TrainingCoursesPublic } from '@upchieve/api-contracts/training'
 import type { PrimaryUserRole, UserRole } from '../types/users'
-import type { StudentAssignmentPublic } from './assignments'
+import type { StudentAssignmentPublic } from '@upchieve/api-contracts/assignments'
 
 export type RoleContextPublic = {
   activeRole: PrimaryUserRole

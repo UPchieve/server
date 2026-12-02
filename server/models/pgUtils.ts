@@ -4,6 +4,7 @@ import { v4 as UUID } from 'uuid'
 import { CustomError } from 'ts-custom-error'
 import base64url from 'base64url'
 import type { Uuid, Ulid } from '../types/shared'
+import type { Equal } from '../utils/type-utils'
 
 // re-export to avoid breaking existing imports
 // TODO: Move imports of `Uuid` from this file to `server/types/shared`
@@ -34,12 +35,8 @@ function camelCaseKeys(obj: any): any {
   return temp
 }
 
-export type Equals<X, Y> =
-  (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2
-    ? true
-    : false
 type Filter<KeyType, ExcludeType> =
-  Equals<KeyType, ExcludeType> extends true
+  Equal<KeyType, ExcludeType> extends true
     ? never
     : KeyType extends ExcludeType
       ? never

@@ -6,7 +6,7 @@ import { toNTHSCandidateApplicationPublic } from '../../contracts/nths.mappers'
 import type {
   NTHSApplicationEligibilityResponse,
   NTHSCandidateApplicationResponse,
-} from '../../contracts/nths-application'
+} from '@upchieve/api-contracts/nths-application'
 import {
   asEnum,
   asFactory,

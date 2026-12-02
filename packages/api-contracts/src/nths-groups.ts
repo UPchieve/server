@@ -97,3 +97,5 @@ export type NTHSChapterRosterPublic = {
 export type NTHSChapterRosterResponse = {
   roster: NTHSChapterRosterPublic
 }
+
+export type NTHSCandidateApplicationStatus = 'applied' | 'approved' | 'denied'
