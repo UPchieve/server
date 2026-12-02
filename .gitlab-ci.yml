@@ -12,14 +12,17 @@ include:
     ref: main
     file: .gitlab/ci/e2e.yml
 
+# Jobs only read this cache; high_line_e2e_test writes it on main because its store also holds high-line's packages.
 cache:
   key:
     files:
       - pnpm-lock.yaml
   paths:
     - .pnpm-store
+  policy: $PNPM_CACHE_POLICY
 
 variables:
+  PNPM_CACHE_POLICY: pull
   AUTO_DEVOPS_BUILD_IMAGE_CNB_ENABLED: 'true'
   AUTO_DEVOPS_BUILD_IMAGE_CNB_BUILDER: 'heroku/buildpacks:20'
   NEW_RELIC_ENABLED: 'false'
@@ -213,6 +216,8 @@ new_relic_deploy_tracker:
 
 .node_setup:
   image: node:26.13.1-trixie
+  # None of these jobs use the build stage's output.
+  needs: []
   before_script:
     - npm install -g corepack@0.36.0
     - corepack enable pnpm
@@ -348,6 +353,11 @@ lint:
   rules:
     - if: '$TEST_DISABLED'
       when: never
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - pnpm-lock.yaml
+      variables:
+        PNPM_CACHE_POLICY: pull-push
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event' # MR is created or updated.
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH # Committed to main.
 

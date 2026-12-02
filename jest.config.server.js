@@ -28,4 +28,6 @@ module.exports = {
     ],
   },
   runner: 'groups',
+  // Workers keep memory from earlier test files; on Node 26 that reaches ~3 GB per worker.
+  workerIdleMemoryLimit: '1GB',
 }
