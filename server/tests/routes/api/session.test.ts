@@ -1039,13 +1039,13 @@ describe('routeSession', () => {
   describe('PUT /api/sessions/:sessionId/meeting', () => {
     test('ends a session meeting', async () => {
       const sessionId = getUuid()
-      mockedSessionMeetingService.endMeeting.mockResolvedValueOnce()
+      mockedSessionMeetingService.endMeetingAsParticipant.mockResolvedValueOnce()
 
       const response = await sendPut(`/api/sessions/${sessionId}/meeting`)
       expect(response.status).toBe(204)
-      expect(mockedSessionMeetingService.endMeeting).toHaveBeenCalledWith(
-        sessionId
-      )
+      expect(
+        mockedSessionMeetingService.endMeetingAsParticipant
+      ).toHaveBeenCalledWith(sessionId, mockUser.id)
     })
   })
 
@@ -1060,7 +1060,7 @@ describe('routeSession', () => {
       expect(response.status).toBe(200)
       expect(
         mockedSessionMeetingService.startTranscription
-      ).toHaveBeenCalledWith(sessionId)
+      ).toHaveBeenCalledWith(sessionId, mockUser.id)
       expect(response.body).toEqual({ transcriptionStarted: true })
     })
   })
@@ -1078,7 +1078,8 @@ describe('routeSession', () => {
       )
       expect(response.status).toBe(200)
       expect(mockedSessionMeetingService.startRecording).toHaveBeenCalledWith(
-        sessionId
+        sessionId,
+        mockUser.id
       )
       expect(response.body).toEqual({ recordingId })
     })

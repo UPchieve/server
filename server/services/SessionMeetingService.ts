@@ -31,6 +31,7 @@ import {
 } from '../models/Errors'
 import logger from '../logger'
 import { SessionMeeting } from '../models/SessionMeeting'
+import { isSessionParticipant } from '../utils/session-utils'
 
 export type SessionMeetingWithAttendees = {
   meeting: Meeting
@@ -103,21 +104,31 @@ async function handleNoExistingMeeting({
     throw sessionEndedError(sessionId)
   }
 
-  if (replacing?.recordingId) await startCaptureOnReplacement(sessionId)
+  if (replacing?.recordingId) await startCaptureOnReplacement(sessionId, userId)
 
   return { meeting, attendee, partnerAttendee: null }
 }
 
-async function startCaptureOnReplacement(sessionId: string) {
+async function startCaptureOnReplacement(sessionId: string, userId: string) {
   try {
-    await startTranscription(sessionId)
-    await startRecording(sessionId)
+    await startTranscription(sessionId, userId)
+    await startRecording(sessionId, userId)
   } catch (err) {
     logger.error('Failed to start recording on replacement session meeting', {
       err,
       sessionId,
     })
   }
+}
+
+async function ensureIsSessionParticipant(sessionId: string, userId: string) {
+  const session = await SessionRepo.getSessionById(sessionId)
+  if (!isSessionParticipant(session.studentId, session.volunteerId, userId))
+    throw new NotAllowedError(
+      'Only session participants can access the session meeting',
+      { sessionId, userId }
+    )
+  return session
 }
 
 async function hasSessionEnded(sessionId: string): Promise<boolean> {
@@ -173,7 +184,8 @@ export async function getOrCreateSessionMeeting(
       context: { userId, sessionId },
     })
   }
-  if (await hasSessionEnded(sessionId)) throw sessionEndedError(sessionId)
+  const session = await ensureIsSessionParticipant(sessionId, userId)
+  if (session.endedAt) throw sessionEndedError(sessionId)
 
   const existingMeeting =
     await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(sessionId)
@@ -307,7 +319,8 @@ async function createMeetingWithAttendee({
   }
 }
 
-export async function startTranscription(sessionId: string) {
+export async function startTranscription(sessionId: string, userId: string) {
+  await ensureIsSessionParticipant(sessionId, userId)
   const existingMeeting =
     await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(sessionId)
 
@@ -319,8 +332,10 @@ export async function startTranscription(sessionId: string) {
 
 export async function startRecording(
   sessionId: string,
+  userId: string,
   transactionClient?: TransactionClient
 ) {
+  await ensureIsSessionParticipant(sessionId, userId)
   const client = transactionClient ?? getClient()
   const existingMeeting =
     await SessionMeetingsRepo.getActiveSessionMeetingBySessionId(
@@ -345,6 +360,14 @@ export async function startRecording(
     client
   )
   return recordingId
+}
+
+export async function endMeetingAsParticipant(
+  sessionId: string,
+  userId: string
+) {
+  await ensureIsSessionParticipant(sessionId, userId)
+  await endMeeting(sessionId)
 }
 
 export async function endMeeting(sessionId: string) {

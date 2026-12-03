@@ -92,8 +92,13 @@ function buildSessionMeetingRow(
   }
 }
 
-function sessionRow(endedAt?: Date) {
-  return { endedAt } as Awaited<ReturnType<typeof SessionRepo.getSessionById>>
+type SessionRow = Awaited<ReturnType<typeof SessionRepo.getSessionById>>
+
+function sessionRow(
+  participants: { studentId: string; volunteerId?: string },
+  endedAt?: Date
+) {
+  return { ...participants, endedAt } as SessionRow
 }
 
 describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
@@ -101,6 +106,7 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
   const sessionId = getDbUlid()
   const userId = getDbUlid()
   const partnerId = getDbUlid()
+  const participants = { studentId: userId, volunteerId: partnerId }
 
   function activeMeetingIsWhateverWasInsertedLast() {
     mockedRepo.insertSessionMeeting.mockImplementation(
@@ -123,7 +129,7 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
     mockedAwsChimeService.getClient.mockReturnValue({
       send: chime.send,
     } as unknown as ReturnType<typeof AwsChimeService.getClient>)
-    mockedSessionRepo.getSessionById.mockResolvedValue(sessionRow())
+    mockedSessionRepo.getSessionById.mockResolvedValue(sessionRow(participants))
   })
 
   test('returns the session meeting while Chime still has it', async () => {
@@ -279,7 +285,9 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
   })
 
   test('refuses to create or join a meeting after the session has ended', async () => {
-    mockedSessionRepo.getSessionById.mockResolvedValue(sessionRow(new Date()))
+    mockedSessionRepo.getSessionById.mockResolvedValue(
+      sessionRow(participants, new Date())
+    )
     mockedRepo.getActiveSessionMeetingBySessionId.mockResolvedValue(
       buildSessionMeetingRow({ sessionId })
     )
@@ -293,8 +301,8 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
 
   test('deletes a replacement it created if the session ended meanwhile', async () => {
     mockedSessionRepo.getSessionById
-      .mockResolvedValueOnce(sessionRow())
-      .mockResolvedValue(sessionRow(new Date()))
+      .mockResolvedValueOnce(sessionRow(participants))
+      .mockResolvedValue(sessionRow(participants, new Date()))
     const endedRow = buildSessionMeetingRow({ sessionId })
     mockedRepo.getActiveSessionMeetingBySessionId.mockResolvedValue(endedRow)
     activeMeetingIsWhateverWasInsertedLast()
@@ -303,5 +311,63 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
       SessionMeetingService.getOrCreateSessionMeeting(sessionId, userId)
     ).rejects.toBeInstanceOf(NotAllowedError)
     expect(chime.meetings.size).toBe(0)
+  })
+})
+
+describe('SessionMeetingService participant check', () => {
+  let chime: ReturnType<typeof fakeChime>
+  let row: SessionMeeting
+  const sessionId = getDbUlid()
+  const studentId = getDbUlid()
+  const volunteerId = getDbUlid()
+
+  beforeEach(() => {
+    jest.resetAllMocks()
+    chime = fakeChime()
+    mockedAwsChimeService.getClient.mockReturnValue({
+      send: chime.send,
+    } as unknown as ReturnType<typeof AwsChimeService.getClient>)
+    mockedSessionRepo.getSessionById.mockResolvedValue(
+      sessionRow({ studentId, volunteerId })
+    )
+    row = buildSessionMeetingRow({ sessionId })
+    chime.meetings.set(row.externalId, [])
+    mockedRepo.getActiveSessionMeetingBySessionId.mockResolvedValue(row)
+  })
+
+  test.each<[string, (userId: string) => Promise<unknown>]>([
+    [
+      'join the meeting',
+      (userId) =>
+        SessionMeetingService.getOrCreateSessionMeeting(sessionId, userId),
+    ],
+    [
+      'start transcription',
+      (userId) => SessionMeetingService.startTranscription(sessionId, userId),
+    ],
+    [
+      'start recording',
+      (userId) => SessionMeetingService.startRecording(sessionId, userId),
+    ],
+    [
+      'end the meeting',
+      (userId) =>
+        SessionMeetingService.endMeetingAsParticipant(sessionId, userId),
+    ],
+  ])('refuses to let a user who is not in the session %s', async (_, act) => {
+    await expect(act(getDbUlid())).rejects.toBeInstanceOf(NotAllowedError)
+    expect(chime.send).not.toHaveBeenCalled()
+    expect(mockedAwsChimeService.startTranscription).not.toHaveBeenCalled()
+    expect(mockedAwsChimeService.startRecording).not.toHaveBeenCalled()
+    expect(mockedAwsChimeService.stopTranscription).not.toHaveBeenCalled()
+  })
+
+  test('lets a session participant end the meeting', async () => {
+    await SessionMeetingService.endMeetingAsParticipant(sessionId, volunteerId)
+
+    expect(mockedAwsChimeService.stopTranscription).toHaveBeenCalledWith(
+      row.externalId
+    )
+    expect(chime.meetings.has(row.externalId)).toBe(false)
   })
 })

@@ -661,7 +661,8 @@ export function routeSession(router: Router) {
   router.put('/sessions/:sessionId/meeting', async function (req, res) {
     try {
       const sessionId = req.params.sessionId
-      await SessionMeetingService.endMeeting(sessionId)
+      const userId = extractUser(req).id
+      await SessionMeetingService.endMeetingAsParticipant(sessionId, userId)
       return res.sendStatus(204)
     } catch (err) {
       resError(res, err)
@@ -673,8 +674,9 @@ export function routeSession(router: Router) {
     async function (req, res: Response<StartTranscriptionResponse>) {
       try {
         const sessionId = req.params.sessionId
+        const userId = extractUser(req).id
         const transcriptionStarted =
-          await SessionMeetingService.startTranscription(sessionId)
+          await SessionMeetingService.startTranscription(sessionId, userId)
         return res.json({ transcriptionStarted })
       } catch (err) {
         resError(res, err)
@@ -687,8 +689,11 @@ export function routeSession(router: Router) {
     async function (req, res: Response<StartRecordingResponse>) {
       try {
         const sessionId = req.params.sessionId
-        const recordingId =
-          await SessionMeetingService.startRecording(sessionId)
+        const userId = extractUser(req).id
+        const recordingId = await SessionMeetingService.startRecording(
+          sessionId,
+          userId
+        )
         return res.json({ recordingId })
       } catch (err) {
         resError(res, err)
