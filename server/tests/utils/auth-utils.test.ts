@@ -91,10 +91,17 @@ describe('password validator', () => {
     )
   })
 
-  test('password must be at least 8 characters long', async () => {
-    expect(() => {
-      checkPassword('abcDE67')
-    }).toThrow(new RegistrationError('Password must be 8 characters or longer'))
+  test.each(['', '7', 'abcDE67', 'é'.repeat(7)])(
+    'rejects a password shorter than 8 characters (%#)',
+    (password) => {
+      expect(() => checkPassword(password)).toThrow(
+        new InputError('Password must be min 8 characters long')
+      )
+    }
+  )
+
+  test('accepts a password that is exactly 8 characters long', () => {
+    expect(checkPassword('abcDE678')).toBe(true)
   })
 
   test('password must contain a number', async () => {
@@ -135,6 +142,23 @@ describe('password hashing', () => {
     jest.restoreAllMocks()
   })
 
+  test.each(['', '7', 'abcDE67', 'é'.repeat(7)])(
+    'rejects short password before invoking bcrypt (%#)',
+    async (password) => {
+      const genSalt = jest.spyOn(bcrypt, 'genSalt')
+      const hash = jest.spyOn(bcrypt, 'hash')
+
+      await expect(hashPassword(password)).rejects.toBeInstanceOf(InputError)
+      await expect(hashPassword(password)).rejects.toMatchObject({
+        message: 'Password must be min 8 characters long',
+        clientMessage:
+          'Whoops! That password is too short. Please use at minimum 8 letters, numbers, or symbols.',
+      })
+      expect(genSalt).not.toHaveBeenCalled()
+      expect(hash).not.toHaveBeenCalled()
+    }
+  )
+
   test.each([
     'Ab1' + 'x'.repeat(70), // 3+70 = 73
     'Ab1' + 'é'.repeat(35), // 3+(35*2) = 73
@@ -158,6 +182,15 @@ describe('password hashing', () => {
     await expect(verifyPassword(password, hash)).resolves.toBe(true)
     await expect(verifyPassword('WrongPassword', hash)).resolves.toBe(false)
   })
+
+  test.each(['00000001', 'é'.repeat(8)])(
+    'hashes and verifies an 8-character password (%#)',
+    async (password) => {
+      const hash = await hashPassword(password)
+
+      await expect(verifyPassword(password, hash)).resolves.toBe(true)
+    }
+  )
 
   test('still verifies existing passwords longer than the new limit', async () => {
     const password = 'x'.repeat(100)

@@ -62,7 +62,7 @@ describe('Utils tests', () => {
       return checkPassword('Pass123')
     }
     expect(password).toThrow(
-      new RegistrationError('Password must be 8 characters or longer')
+      new InputError('Password must be min 8 characters long')
     )
   })
 

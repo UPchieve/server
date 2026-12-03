@@ -278,8 +278,15 @@ export const asResetConfirmData = asFactory<ResetConfirmData>({
   token: asString,
 })
 
+const MIN_PASSWORD_LENGTH = 8
 const MAX_PASSWORD_LENGTH_IN_BYTES = 72
 function checkPasswordLength(password: string): void {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new InputError(
+      `Password must be min ${MIN_PASSWORD_LENGTH} characters long`,
+      `Whoops! That password is too short. Please use at minimum ${MIN_PASSWORD_LENGTH} letters, numbers, or symbols.`
+    )
+  }
   if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_LENGTH_IN_BYTES) {
     throw new InputError(
       `Password must be at most ${MAX_PASSWORD_LENGTH_IN_BYTES} bytes long`,
@@ -290,10 +297,6 @@ function checkPasswordLength(password: string): void {
 
 export function checkPassword(password: string): boolean {
   checkPasswordLength(password)
-
-  if (password.length < 8) {
-    throw new RegistrationError('Password must be 8 characters or longer')
-  }
 
   const numberRegex = /[0-9]/
   if (!password.match(numberRegex))
