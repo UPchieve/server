@@ -103,6 +103,43 @@ describe('routeNTHSGroups', () => {
     )
   })
 
+  describe('POST /nths-groups/invite/student', () => {
+    test('converts the authenticated student using the invite code and secondary email', async () => {
+      const group = buildNTHSGroupWithMemberInfo()
+      mockedNTHSGroupsService.joinStudentByInvite.mockResolvedValueOnce([group])
+      const response = await sendPost('/api/nths-groups/invite/student', {
+        inviteCode: ' abc123 ',
+        secondaryEmail: 'personal@example.com',
+      })
+      expect(response.status).toBe(200)
+      expect(mockedNTHSGroupsService.joinStudentByInvite).toHaveBeenCalledWith(
+        mockUser.id,
+        'ABC123',
+        'personal@example.com'
+      )
+      expect(response.body.groups).toHaveLength(1)
+    })
+
+    test('rejects a missing invite code before conversion', async () => {
+      const response = await sendPost('/api/nths-groups/invite/student', {})
+      expect(response.status).toBe(422)
+      expect(mockedNTHSGroupsService.joinStudentByInvite).not.toHaveBeenCalled()
+    })
+
+    test('does not expose unexpected error details', async () => {
+      mockedNTHSGroupsService.joinStudentByInvite.mockRejectedValueOnce(
+        new Error('database constraint secret')
+      )
+      const response = await sendPost('/api/nths-groups/invite/student', {
+        inviteCode: 'ABC123',
+      })
+      expect(response.status).toBe(500)
+      expect(response.body).toEqual({
+        err: 'Something went wrong. Please try again.',
+      })
+    })
+  })
+
   describe('GET /api/nths-groups', () => {
     test('returns groups and candidateApplicationStatus when user has no groups', async () => {
       mockedNTHSGroupsService.getGroups.mockResolvedValueOnce([])

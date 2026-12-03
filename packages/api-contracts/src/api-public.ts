@@ -18,6 +18,7 @@ export type NTHSJoinGroupResponse =
     }
   | {
       isExistingVolunteer: boolean | null
+      isExistingStudent?: boolean
     }
 
 export type NTHSInviteCodeResponse = {

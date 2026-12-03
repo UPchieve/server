@@ -19,6 +19,14 @@ import * as VolunteerRepo from '../../models/Volunteer'
 import * as UserRepo from '../../models/User'
 import * as NTHSGroupsRepo from '../../models/NTHSGroups'
 import * as NTHSGroupsService from '../../services/NTHSGroupsService'
+import * as UserRolesService from '../../services/UserRolesService'
+import QueueService from '../../services/QueueService'
+import { upsertUserGradeLevel } from '../../models/UsersGradeLevels'
+import {
+  NthsStudentMissingGradeError,
+  NthsStudentMissingSecondaryEmailError,
+  NthsHighSchoolEligibilityError,
+} from '../../services/NTHSEligibilityService'
 import {
   NTHSChapterClosedError,
   NTHSFormerMemberJoinError,
@@ -30,6 +38,268 @@ const client = getClient()
 // Anywhere inside the 2026-27 school year, starting 2026-07-01.
 const NOW = new Date('2026-11-15T00:00:00.000Z')
 const YEAR_STARTS_AT = '2026-07-01T00:00:00.000Z'
+
+describe('student chapter invite conversion', () => {
+  async function setupStudent(grade?: string, proxyEmail?: string) {
+    const student = await createTestUser(client)
+    await client.query('INSERT INTO student_profiles (user_id) VALUES ($1)', [
+      student.id,
+    ])
+    await client.query(
+      `INSERT INTO users_roles (user_id, role_id) SELECT $1, id FROM user_roles WHERE name = 'student'`,
+      [student.id]
+    )
+    if (grade) await upsertUserGradeLevel(student.id, grade, client)
+    if (proxyEmail)
+      await UserRepo.updateUserProxyEmail(student.id, proxyEmail, client)
+    const chapterId = await createChapter(client)
+    const { rows } = await client.query(
+      'SELECT invite_code FROM nths_groups WHERE id = $1',
+      [chapterId]
+    )
+    return {
+      userId: student.id,
+      chapterId,
+      inviteCode: rows[0].invite_code as string,
+    }
+  }
+
+  beforeEach(() => {
+    jest
+      .spyOn(UserRolesService, 'getRoleContext')
+      .mockResolvedValue(
+        new UserRolesService.RoleContext(['student'], 'student', 'student')
+      )
+    jest.spyOn(UserRolesService, 'updateRoleContextCache').mockResolvedValue()
+  })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  test('creates volunteer access, stores a new secondary email and joins the invited chapter', async () => {
+    const { userId, chapterId, inviteCode } = await setupStudent('9th')
+    withRealTransaction()
+    const groups = await NTHSGroupsService.joinStudentByInvite(
+      userId,
+      inviteCode,
+      'personal@example.com'
+    )
+    expect(groups[0].groupInfo.id.replace(/-/g, '').toUpperCase()).toBe(
+      chapterId
+    )
+    expect(groups[0].memberInfo.roleName).toBe('member')
+    const user = await UserRepo.getUserById(
+      userId,
+      { includeDeactivated: false },
+      client
+    )
+    expect(user?.proxyEmail).toBe('personal@example.com')
+    expect(user?.roles).toEqual(
+      expect.arrayContaining(['student', 'volunteer'])
+    )
+    expect(
+      await VolunteerRepo.getVolunteerOccupations(userId, client)
+    ).toContain('A high school student')
+  })
+
+  test('accepts an existing secondary email without replacing it', async () => {
+    const { userId, inviteCode } = await setupStudent(
+      '10th',
+      'existing@example.com'
+    )
+    withRealTransaction()
+    await NTHSGroupsService.joinStudentByInvite(
+      userId,
+      inviteCode,
+      'other@example.com'
+    )
+    const user = await UserRepo.getUserById(
+      userId,
+      { includeDeactivated: false },
+      client
+    )
+    expect(user?.proxyEmail).toBe('existing@example.com')
+  })
+
+  test('does not schedule onboarding again for an existing volunteer', async () => {
+    const { userId, inviteCode } = await setupStudent(
+      '10th',
+      'existing@example.com'
+    )
+    await UserRepo.insertUserRoleByUserId(userId, 'volunteer', client)
+    await VolunteerRepo.createVolunteerProfile(
+      userId,
+      { timezone: null, partnerOrgId: null },
+      client
+    )
+    jest
+      .spyOn(UserRolesService, 'getRoleContext')
+      .mockResolvedValue(
+        new UserRolesService.RoleContext(
+          ['student', 'volunteer'],
+          'student',
+          'student'
+        )
+      )
+    jest.mocked(QueueService.add).mockClear()
+    withRealTransaction()
+    await NTHSGroupsService.joinStudentByInvite(userId, inviteCode)
+    expect(jest.mocked(QueueService.add)).not.toHaveBeenCalledWith(
+      'EmailOnboardingReminderOne',
+      expect.anything(),
+      expect.anything()
+    )
+    expect(jest.mocked(QueueService.add)).toHaveBeenCalledWith(
+      'SyncSendGridContact',
+      expect.anything(),
+      { userId }
+    )
+  })
+
+  test('rejects a secondary email matching the account email regardless of case', async () => {
+    const { userId, inviteCode } = await setupStudent('9th')
+    const user = await UserRepo.getUserById(
+      userId,
+      { includeDeactivated: false },
+      client
+    )
+    withRealTransaction()
+    await expect(
+      NTHSGroupsService.joinStudentByInvite(
+        userId,
+        inviteCode,
+        ` ${user!.email.toUpperCase()} `
+      )
+    ).rejects.toThrow(
+      'Please enter a secondary email that is different from your account email.'
+    )
+    expect(await NTHSGroupsRepo.getGroupsByUser(userId, client)).toHaveLength(0)
+  })
+
+  test('a retry succeeds if conversion committed but a follow-up task failed', async () => {
+    const { userId, chapterId, inviteCode } = await setupStudent('9th')
+    jest
+      .mocked(QueueService.add)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('queue unavailable'))
+    withRealTransaction()
+    await expect(
+      NTHSGroupsService.joinStudentByInvite(
+        userId,
+        inviteCode,
+        'personal@example.com'
+      )
+    ).rejects.toThrow('queue unavailable')
+    withRealTransaction()
+    const groups = await NTHSGroupsService.joinStudentByInvite(
+      userId,
+      inviteCode
+    )
+    expect(groups[0].groupInfo.id.replace(/-/g, '').toUpperCase()).toBe(
+      chapterId
+    )
+    expect(jest.mocked(QueueService.add)).toHaveBeenCalledWith(
+      'SyncSendGridContact',
+      expect.objectContaining({ jobId: `nths-student-invite-sync-${userId}` }),
+      { userId }
+    )
+    expect(jest.mocked(QueueService.add)).toHaveBeenCalledWith(
+      'EmailOnboardingReminderOne',
+      expect.objectContaining({
+        jobId: `nths-student-invite-reminder-${userId}`,
+      }),
+      { volunteerId: userId }
+    )
+  })
+
+  test('a retry succeeds if the reminder could not be queued', async () => {
+    const { userId, inviteCode } = await setupStudent('9th')
+    jest.mocked(QueueService.add).mockClear()
+    jest
+      .mocked(QueueService.add)
+      .mockRejectedValueOnce(new Error('queue unavailable'))
+    withRealTransaction()
+    await expect(
+      NTHSGroupsService.joinStudentByInvite(
+        userId,
+        inviteCode,
+        'personal@example.com'
+      )
+    ).rejects.toThrow('queue unavailable')
+    withRealTransaction()
+    await NTHSGroupsService.joinStudentByInvite(
+      userId,
+      inviteCode,
+      'personal@example.com'
+    )
+    const reminderCalls = jest
+      .mocked(QueueService.add)
+      .mock.calls.filter(([job]) => job === 'EmailOnboardingReminderOne')
+    expect(reminderCalls).toHaveLength(2)
+    expect(reminderCalls[0][1].jobId).toBe(reminderCalls[1][1].jobId)
+  })
+
+  test('rejects a closed chapter without creating a volunteer or saving the email', async () => {
+    const { userId, chapterId, inviteCode } = await setupStudent('9th')
+    await client.query(
+      'UPDATE nths_groups SET closed_at = NOW() WHERE id = $1',
+      [chapterId]
+    )
+    withRealTransaction()
+    await expect(
+      NTHSGroupsService.joinStudentByInvite(
+        userId,
+        inviteCode,
+        'personal@example.com'
+      )
+    ).rejects.toBeInstanceOf(NTHSChapterClosedError)
+    const user = await UserRepo.getUserById(
+      userId,
+      { includeDeactivated: false },
+      client
+    )
+    expect(user?.proxyEmail).toBeFalsy()
+    expect(user?.roles).not.toContain('volunteer')
+  })
+
+  test.each([
+    [
+      'a missing grade',
+      undefined,
+      'personal@example.com',
+      NthsStudentMissingGradeError,
+    ],
+    [
+      'a middle school grade',
+      '8th',
+      'personal@example.com',
+      NthsHighSchoolEligibilityError,
+    ],
+    [
+      'a missing secondary email',
+      '9th',
+      undefined,
+      NthsStudentMissingSecondaryEmailError,
+    ],
+  ])(
+    'rejects %s without adding volunteer access or a chapter membership',
+    async (_label, grade, email, ErrorType) => {
+      const { userId, inviteCode } = await setupStudent(grade)
+      withRealTransaction()
+      await expect(
+        NTHSGroupsService.joinStudentByInvite(userId, inviteCode, email)
+      ).rejects.toBeInstanceOf(ErrorType)
+      const user = await UserRepo.getUserById(
+        userId,
+        { includeDeactivated: false },
+        client
+      )
+      expect(user?.roles).not.toContain('volunteer')
+      expect(await NTHSGroupsRepo.getGroupsByUser(userId, client)).toHaveLength(
+        0
+      )
+    }
+  )
+})
 
 let subjectId: number
 let defaultStudentId: Ulid

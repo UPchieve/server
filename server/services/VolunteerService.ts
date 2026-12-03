@@ -109,11 +109,12 @@ export async function getHourSummaryStats(
 }
 
 export async function queueOnboardingReminderOneEmail(
-  volunteerId: Uuid
+  volunteerId: Uuid,
+  jobId?: string
 ): Promise<void> {
   await QueueService.add(
     'EmailOnboardingReminderOne',
-    { delay: daysInMs(7) },
+    { delay: daysInMs(7), ...(jobId ? { jobId } : {}) },
     {
       volunteerId,
     }

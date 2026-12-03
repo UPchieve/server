@@ -798,12 +798,13 @@ export async function getUsersLatestSubjectsByUserId(
 
 export async function updateUserProxyEmail(
   userId: Ulid,
-  proxyEmail: string
+  proxyEmail: string,
+  tc: TransactionClient = getClient()
 ): Promise<void> {
   try {
     const result = await pgQueries.updateUserProxyEmail.run(
       { userId, proxyEmail },
-      getClient()
+      tc
     )
     ensureWriteOk(result)
   } catch (err) {

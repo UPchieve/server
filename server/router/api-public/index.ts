@@ -83,6 +83,8 @@ export function routes(app: Express) {
             })
           }
 
+          await NTHSGroupsService.ensureVolunteerForInvite(authenticatedUser.id)
+
           const groups = await NTHSGroupsService.joinGroupAsMemberByGroupId(
             authenticatedUser.id,
             group.id
@@ -95,7 +97,10 @@ export function routes(app: Express) {
 
         const isExistingVolunteer =
           await VolunteerService.doesVolunteerWithEmailExist(email)
-        res.json({ isExistingVolunteer })
+        if (isExistingVolunteer) return res.json({ isExistingVolunteer })
+        const isExistingStudent =
+          await StudentService.doesStudentWithEmailExist(email)
+        res.json({ isExistingVolunteer, isExistingStudent })
       } catch (err) {
         resError(res, err)
       }

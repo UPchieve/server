@@ -21,6 +21,7 @@ import {
   NTHSFormerMemberJoinError,
 } from '../../../models/Errors'
 import { AppUser } from '../../types'
+import { NthsStudentInviteConversionRequiredError } from '../../../services/NTHSEligibilityService'
 
 jest.mock('../../../services/StudentService')
 jest.mock('../../../services/VolunteerService')
@@ -190,6 +191,25 @@ describe('routeApiPublic', () => {
   describe('POST /api-public/nths-groups/join', () => {
     const inviteCode = 'ABC123'
 
+    test('requires student-only accounts to use the conversion flow', async () => {
+      mockedNTHSGroupsService.getNTHSGroupByInviteCode.mockResolvedValueOnce(
+        buildNTHSGroup({ inviteCode })
+      )
+      mockedNTHSGroupsService.getGroups.mockResolvedValueOnce([])
+      mockedNTHSGroupsService.ensureVolunteerForInvite.mockRejectedValueOnce(
+        new NthsStudentInviteConversionRequiredError()
+      )
+      const response = await sendPost('/api-public/nths-groups/join', {
+        inviteCode,
+        email: mockUser.email,
+      })
+      expect(response.status).toBe(403)
+      expect(response.body.code).toBe('NTHS_STUDENT_CONVERSION_REQUIRED')
+      expect(
+        mockedNTHSGroupsService.joinGroupAsMemberByGroupId
+      ).not.toHaveBeenCalled()
+    })
+
     test('returns groups when authenticated email matches and user joins group', async () => {
       const email = mockUser.email
       const group = buildNTHSGroup({ inviteCode })
@@ -319,6 +339,9 @@ describe('routeApiPublic', () => {
       mockedVolunteerService.doesVolunteerWithEmailExist.mockResolvedValueOnce(
         false
       )
+      mockedStudentService.doesStudentWithEmailExist.mockResolvedValueOnce(
+        false
+      )
 
       const response = await sendPost('/api-public/nths-groups/join', {
         inviteCode,
@@ -330,6 +353,28 @@ describe('routeApiPublic', () => {
       ).toHaveBeenCalledWith(email.toLowerCase())
       expect(response.body).toEqual({
         isExistingVolunteer: false,
+        isExistingStudent: false,
+      })
+    })
+
+    test('recognizes an existing student account', async () => {
+      const email = getEmail()
+      mockUser = undefined as unknown as AppUser
+      mockedNTHSGroupsService.getNTHSGroupByInviteCode.mockResolvedValueOnce(
+        buildNTHSGroup({ inviteCode })
+      )
+      mockedVolunteerService.doesVolunteerWithEmailExist.mockResolvedValueOnce(
+        false
+      )
+      mockedStudentService.doesStudentWithEmailExist.mockResolvedValueOnce(true)
+
+      const response = await sendPost('/api-public/nths-groups/join', {
+        inviteCode,
+        email,
+      })
+      expect(response.body).toEqual({
+        isExistingVolunteer: false,
+        isExistingStudent: true,
       })
     })
 

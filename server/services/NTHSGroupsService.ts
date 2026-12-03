@@ -77,7 +77,11 @@ import {
   NthsHighSchoolEligibilityError,
   NthsStudentConversionConfigurationError,
   NthsStudentConversionEligibilityError,
+  NthsStudentInviteConversionRequiredError,
+  NthsStudentMissingGradeError,
+  NthsStudentMissingSecondaryEmailError,
 } from './NTHSEligibilityService'
+import isValidEmail from '../utils/is-valid-email'
 import { getNthsStudentConversionChapterId } from './FeatureFlagService'
 import {
   getRoleContext,
@@ -102,10 +106,14 @@ export async function getGroups(userId: Ulid) {
   return await NTHSGroupsRepo.getGroupsByUser(userId, getClient())
 }
 
-async function syncNthsUserToSendGrid(userId: Ulid) {
+async function syncNthsUserToSendGrid(userId: Ulid, jobId?: string) {
   await QueueService.add(
     'SyncSendGridContact',
-    { delay: SENDGRID_SYNC_DELAY_MS, ...NTHS_QUEUE_RETRY },
+    {
+      delay: SENDGRID_SYNC_DELAY_MS,
+      ...NTHS_QUEUE_RETRY,
+      ...(jobId ? { jobId } : {}),
+    },
     { userId }
   )
 }
@@ -377,6 +385,133 @@ export async function addAtLargeMember(userId: string): Promise<void> {
     )
   )
   await queueOnboardingReminderOneEmail(userId)
+}
+
+export async function ensureVolunteerForInvite(userId: Ulid): Promise<void> {
+  const context = await getRoleContext(userId)
+  if (context.hasRole('student')) {
+    throw new NthsStudentInviteConversionRequiredError()
+  }
+  if (!context.hasRole('volunteer')) {
+    throw new NotAllowedError('You must have a volunteer account to join NTHS.')
+  }
+}
+
+export async function joinStudentByInvite(
+  userId: Ulid,
+  inviteCode: string,
+  secondaryEmail?: string
+): Promise<NTHSGroupWithMemberInfo[]> {
+  const existingRoleContext = await getRoleContext(userId)
+  const result = await runInTransaction(async (tc) => {
+    await tc.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId])
+    const eligibility = await NTHSEligibilityRepo.getAtLargeEligibility(
+      userId,
+      tc
+    )
+    if (
+      !eligibility ||
+      eligibility.deleted ||
+      eligibility.deactivated ||
+      eligibility.testUser ||
+      eligibility.banType ||
+      !eligibility.roles.includes('student')
+    ) {
+      throw new NthsStudentConversionEligibilityError({ userId })
+    }
+    const chapter = await getNTHSGroupByInviteCode(inviteCode, tc)
+    if (!chapter) throw new InputError('Invalid team invite code.')
+    ensureChapterOpen({
+      closedAt: await NTHSGroupsRepo.getGroupClosedAtForShare(chapter.id, tc),
+    })
+    const existingGroups = await NTHSGroupsRepo.getGroupsByUser(userId, tc)
+    if (existingGroups.some((group) => group.groupInfo.id === chapter.id)) {
+      return { groups: existingGroups, converted: false }
+    }
+    if (!eligibility.gradeLevel) throw new NthsStudentMissingGradeError()
+    if (!isHighSchoolGrade(eligibility.gradeLevel as GRADES)) {
+      throw new NthsHighSchoolEligibilityError({
+        userId,
+        gradeLevel: eligibility.gradeLevel,
+      })
+    }
+    const user = await UserRepo.getUserById(
+      userId,
+      { includeDeactivated: false },
+      tc
+    )
+    const newEmail = secondaryEmail?.trim()
+    if (!user?.proxyEmail && !newEmail)
+      throw new NthsStudentMissingSecondaryEmailError()
+    if (!user?.proxyEmail && newEmail && !isValidEmail(newEmail)) {
+      throw new InputError('Please enter a valid secondary email address.')
+    }
+    if (
+      !user?.proxyEmail &&
+      newEmail &&
+      user?.email.toLowerCase() === newEmail.toLowerCase()
+    ) {
+      throw new InputError(
+        'Please enter a secondary email that is different from your account email.'
+      )
+    }
+
+    if (await NTHSGroupsRepo.hasNthsGroupMemberRow(userId, chapter.id, tc)) {
+      throw new NTHSFormerMemberJoinError()
+    }
+    if (existingGroups.length) {
+      throw new AlreadyInNTHSGroupError()
+    }
+    if (!user?.proxyEmail && newEmail)
+      await UserRepo.updateUserProxyEmail(userId, newEmail, tc)
+    const converted = !eligibility.roles.includes('volunteer')
+    if (converted) {
+      await UserRepo.insertUserRoleByUserId(userId, 'volunteer', tc)
+      await VolunteerRepo.createVolunteerProfile(
+        userId,
+        { timezone: null, partnerOrgId: null },
+        tc
+      )
+      await VolunteerRepo.insertVolunteerOccupations(
+        userId,
+        [VolunteerOccupations.HIGH_SCHOOL_STUDENT],
+        tc
+      )
+      // A failed enqueue rolls back the conversion; the stable ID makes retries safe.
+      await queueOnboardingReminderOneEmail(
+        userId,
+        `nths-student-invite-reminder-${userId}`
+      )
+    }
+    await NTHSGroupsRepo.joinGroupById(
+      { userId, groupId: chapter.id, title: 'Member' },
+      tc
+    )
+    await NTHSGroupsRepo.upsertNthsGroupMemberRole(
+      { userId, nthsGroupId: chapter.id, roleName: 'member' },
+      tc
+    )
+    return {
+      groups: await NTHSGroupsRepo.getGroupsByUser(userId, tc),
+      converted,
+    }
+  })
+  await updateRoleContextCache(
+    userId,
+    new RoleContext(
+      existingRoleContext.hasRole('volunteer')
+        ? existingRoleContext.roles
+        : [...existingRoleContext.roles, 'volunteer'],
+      existingRoleContext.activeRole,
+      existingRoleContext.legacyRole
+    )
+  )
+  if (result.converted) {
+    captureEvent(userId, EVENTS.ADDED_VOLUNTEER_ROLE, { source: 'nths' })
+  }
+  // Stable IDs let retries enqueue any missed work without duplicating jobs.
+  await syncNthsUserToSendGrid(userId, `nths-student-invite-sync-${userId}`)
+  return result.groups
 }
 
 export function ensureChapterOpen(group: { closedAt?: Date | null }) {

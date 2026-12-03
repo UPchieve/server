@@ -24,11 +24,13 @@ import {
 } from '../../services/NTHSHomeContentService'
 import {
   InputError,
+  CaughtError,
   NotAuthenticatedError,
   NTHSGroupNameTakenError,
   RepoCreateError,
   RepoUpdateError,
 } from '../../models/Errors'
+import logger from '../../logger'
 import {
   toNTHSActionPublic,
   toNTHSAdvisorPublic,
@@ -192,6 +194,41 @@ function acceptanceReasonFrom(body: unknown): NTHSAcceptanceReason {
 }
 
 export function routeNTHSGroups(router: Router): void {
+  router.post(
+    '/nths-groups/invite/student',
+    async (req: Request, res: Response) => {
+      try {
+        if (
+          typeof req.body.inviteCode !== 'string' ||
+          !req.body.inviteCode.trim()
+        ) {
+          throw new InputError('An invite code is required.')
+        }
+        if (
+          req.body.secondaryEmail !== undefined &&
+          typeof req.body.secondaryEmail !== 'string'
+        ) {
+          throw new InputError('Please enter a valid secondary email address.')
+        }
+        const groups = await NTHSGroupsService.joinStudentByInvite(
+          extractUser(req).id,
+          req.body.inviteCode.trim().toUpperCase(),
+          req.body.secondaryEmail
+        )
+        res.json({ groups: groups.map(toNTHSGroupWithMemberInfoPublic) })
+      } catch (err) {
+        if (err instanceof CaughtError && err.httpStatus < 500) {
+          resError(res, err)
+        } else {
+          logger.error('Failed to join NTHS as a student', { err })
+          res
+            .status(500)
+            .json({ err: 'Something went wrong. Please try again.' })
+        }
+      }
+    }
+  )
+
   router.post(
     '/nths-groups/at-large/member',
     async (req: Request, res: Response<void>) => {
