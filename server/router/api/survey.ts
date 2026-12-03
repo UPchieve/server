@@ -32,11 +32,27 @@ import {
   toVolunteerContextResponsePublic,
 } from '../../contracts/surveys.mappers'
 
+// The mobile app sends its multiselect chips both as one row per chip and as a packed row with
+// responseChoiceId '' (it compares question ids as strings, so it never removes the packed one).
+function withoutEmptyChoiceSubmissions(body: unknown): unknown {
+  if (typeof body !== 'object' || body === null) return body
+  const { submissions } = body as { submissions?: unknown }
+  if (!Array.isArray(submissions)) return body
+  return {
+    ...body,
+    submissions: submissions.filter(
+      (s) => (s as { responseChoiceId?: unknown })?.responseChoiceId !== ''
+    ),
+  }
+}
+
 export function routeSurvey(router: expressWs.Router): void {
   router.post('/survey/save', async (req, res: Response<void>) => {
     try {
       const user = extractUser(req)
-      const data = SurveyService.asSaveUserSurveyAndSubmissions(req.body)
+      const data = SurveyService.asSaveUserSurveyAndSubmissions(
+        withoutEmptyChoiceSubmissions(req.body)
+      )
       await SurveyService.saveUserSurvey(user.id, data)
       res.sendStatus(200)
     } catch (error) {

@@ -70,6 +70,27 @@ describe('routeSurvey', () => {
         payload
       )
     })
+
+    test('drops submissions with an empty response choice id', async () => {
+      const chips = [
+        { questionId: 7, responseChoiceId: 52, openResponse: '' },
+        { questionId: 7, responseChoiceId: 53, openResponse: '' },
+      ]
+      const payload = buildUserSurveySavePayload({ submissions: chips })
+      mockedSurveyService.saveUserSurvey.mockResolvedValueOnce()
+
+      const response = await sendPost('/api/survey/save', {
+        ...payload,
+        submissions: [
+          { questionId: 7, responseChoiceId: '', openResponse: '52,53' },
+          ...chips,
+        ],
+      })
+      expect(response.status).toBe(200)
+      expect(
+        mockedSurveyService.asSaveUserSurveyAndSubmissions
+      ).toHaveBeenCalledWith(payload)
+    })
   })
 
   describe('GET /api/survey/presession/:sessionId/goal', () => {
