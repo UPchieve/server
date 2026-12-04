@@ -764,6 +764,70 @@ describe('getApplicationEligibility', () => {
     expect(reasons).toEqual([])
   })
 
+  describe('for a listed school', () => {
+    async function foundAt(schoolId: Ulid) {
+      const president = await createEligibleCoach()
+      await submit(president, { schoolId, unlistedSchool: undefined })
+      await decide(president, NTHSCandidateApplicationStatus.approved)
+      return NTHSGroupsService.foundGroup(president)
+    }
+
+    // Raw SQL because closing a chapter through the app sets closed_at and
+    // released_at together, and each row here tests one column alone.
+    async function closeChapterOnly(groupId: Ulid) {
+      await client.query(
+        `UPDATE nths_groups SET closed_at = NOW() WHERE id = $1`,
+        [groupId]
+      )
+    }
+
+    async function releaseAffiliationOnly(groupId: Ulid) {
+      await client.query(
+        `UPDATE nths_group_school_affiliation SET released_at = NOW() WHERE nths_group_id = $1`,
+        [groupId]
+      )
+    }
+
+    test.each<[string, boolean, (groupId: Ulid) => Promise<void>]>([
+      ['an open chapter', true, async () => {}],
+      ['a closed chapter', false, closeChapterOnly],
+      ['a released affiliation', false, releaseAffiliationOnly],
+    ])(
+      'with %s reports schoolHasChapter: %s',
+      async (_label, blocked, setUp) => {
+        const schoolId = await createSchool()
+        const group = await foundAt(schoolId)
+        await setUp(group.groupInfo.id)
+        const applicant = await createEligibleCoach()
+
+        const { eligible, reasons } =
+          await NTHSApplicationService.getApplicationEligibility(
+            applicant,
+            schoolId
+          )
+
+        expect(eligible).toBe(!blocked)
+        expect(
+          reasons.includes(NTHSApplicationIneligibilityReason.schoolHasChapter)
+        ).toBe(blocked)
+      }
+    )
+
+    test('refuses a submission for a school with an open chapter', async () => {
+      const schoolId = await createSchool()
+      await foundAt(schoolId)
+      const applicant = await createEligibleCoach()
+
+      const submitted = submit(applicant, {
+        schoolId,
+        unlistedSchool: undefined,
+      })
+      await expect(submitted).rejects.toThrow(NTHSApplicationExistsError)
+      await expect(submitted).rejects.toThrow(/support@upchieve\.org/)
+      expect(await applicationRows(applicant)).toHaveLength(0)
+    })
+  })
+
   test.each<[string, CoachOverrides]>([
     ['who has not finished training', { onboarded: false }],
     ['whose safety review is not approved', { approved: false }],
@@ -953,12 +1017,11 @@ describe('foundGroup', () => {
   test('refuses a second chapter for a school another chapter holds', async () => {
     const schoolId = await createSchool()
     const first = await createEligibleCoach()
+    const second = await createEligibleCoach()
     await submit(first, { schoolId })
+    await submit(second, { schoolId })
     await decide(first, NTHSCandidateApplicationStatus.approved)
     await NTHSGroupsService.foundGroup(first)
-
-    const second = await createEligibleCoach()
-    await submit(second, { schoolId })
     await activateOutsideTheService(second)
 
     await expect(NTHSGroupsService.foundGroup(second)).rejects.toThrow(

@@ -16,6 +16,10 @@ import {
 } from '../../utils/type-utils'
 import { GRADES } from '../../constants/user'
 
+const asEligibilityQuery = asFactory<{ schoolId?: string }>({
+  schoolId: asOptional(asUuid),
+})
+
 // An applicant whose school is not in the dropdown describes it under
 // unlistedSchool instead; the service requires one of the two and is what checks
 // the shape of the details.
@@ -65,8 +69,12 @@ export function routeNTHSApplication(router: Router): void {
       ) => {
         try {
           const user = extractUser(req)
+          const { schoolId } = asEligibilityQuery(req.query)
           const { eligible, reasons, currentGradeName } =
-            await NTHSApplicationService.getApplicationEligibility(user.id)
+            await NTHSApplicationService.getApplicationEligibility(
+              user.id,
+              schoolId
+            )
           res.json({
             eligible,
             reasons:

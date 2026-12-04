@@ -719,3 +719,17 @@ WHERE
 GROUP BY
     membership.nths_group_id;
 
+
+/* @name getSchoolHasOpenChapter */
+SELECT
+    EXISTS (
+        SELECT
+            1
+        FROM
+            nths_group_school_affiliation aff
+            JOIN nths_groups ng ON ng.id = aff.nths_group_id
+        WHERE
+            aff.school_id = :schoolId!
+            AND aff.released_at IS NULL
+            AND ng.closed_at IS NULL) AS has_open_chapter;
+

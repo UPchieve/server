@@ -1932,3 +1932,40 @@ const getTutoringMemberCountsIR: any = {"usedParamSet":{"groupIds":true,"minSess
 export const getTutoringMemberCounts = new PreparedQuery<IGetTutoringMemberCountsParams,IGetTutoringMemberCountsResult>(getTutoringMemberCountsIR);
 
 
+/** 'GetSchoolHasOpenChapter' parameters type */
+export interface IGetSchoolHasOpenChapterParams {
+  schoolId: string;
+}
+
+/** 'GetSchoolHasOpenChapter' return type */
+export interface IGetSchoolHasOpenChapterResult {
+  hasOpenChapter: boolean | null;
+}
+
+/** 'GetSchoolHasOpenChapter' query type */
+export interface IGetSchoolHasOpenChapterQuery {
+  params: IGetSchoolHasOpenChapterParams;
+  result: IGetSchoolHasOpenChapterResult;
+}
+
+const getSchoolHasOpenChapterIR: any = {"usedParamSet":{"schoolId":true},"params":[{"name":"schoolId","required":true,"transform":{"type":"scalar"},"locs":[{"a":211,"b":220}]}],"statement":"SELECT\n    EXISTS (\n        SELECT\n            1\n        FROM\n            nths_group_school_affiliation aff\n            JOIN nths_groups ng ON ng.id = aff.nths_group_id\n        WHERE\n            aff.school_id = :schoolId!\n            AND aff.released_at IS NULL\n            AND ng.closed_at IS NULL) AS has_open_chapter"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     EXISTS (
+ *         SELECT
+ *             1
+ *         FROM
+ *             nths_group_school_affiliation aff
+ *             JOIN nths_groups ng ON ng.id = aff.nths_group_id
+ *         WHERE
+ *             aff.school_id = :schoolId!
+ *             AND aff.released_at IS NULL
+ *             AND ng.closed_at IS NULL) AS has_open_chapter
+ * ```
+ */
+export const getSchoolHasOpenChapter = new PreparedQuery<IGetSchoolHasOpenChapterParams,IGetSchoolHasOpenChapterResult>(getSchoolHasOpenChapterIR);
+
+

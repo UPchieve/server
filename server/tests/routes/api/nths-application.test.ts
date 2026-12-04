@@ -299,6 +299,36 @@ describe('GET /api/nths-application/eligibility', () => {
     expect(JSON.stringify(response.body)).not.toMatch(/banned/)
   })
 
+  test('passes the schoolId query to the service', async () => {
+    const schoolId = '6b1d8a64-6a35-4a4c-9d5e-2f6a3d1c9b11'
+    mockedService.getApplicationEligibility.mockResolvedValueOnce({
+      eligible: false,
+      reasons: [
+        NTHSApplicationService.NTHSApplicationIneligibilityReason
+          .schoolHasChapter,
+      ],
+    })
+
+    const response = await authedAgent.get(
+      `/api/nths-application/eligibility?schoolId=${schoolId}`
+    )
+
+    expect(response.status).toBe(200)
+    expect(mockedService.getApplicationEligibility).toHaveBeenCalledWith(
+      mockUser.id,
+      schoolId
+    )
+  })
+
+  test('gives HTTP 422 when schoolId is not a uuid', async () => {
+    const response = await authedAgent.get(
+      '/api/nths-application/eligibility?schoolId=not-a-uuid'
+    )
+
+    expect(response.status).toBe(422)
+    expect(mockedService.getApplicationEligibility).not.toHaveBeenCalled()
+  })
+
   test('gives HTTP 401 when the request is not authenticated', async () => {
     const response = await anonAgent.get('/api/nths-application/eligibility')
 

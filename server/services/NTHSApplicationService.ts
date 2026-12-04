@@ -219,6 +219,9 @@ export type NTHSApplicationEligibility = {
   currentGradeName?: string
 }
 
+const SCHOOL_HAS_CHAPTER_MESSAGE =
+  'Your school already has an NTHS chapter. Email support@upchieve.org to get in touch with its president.'
+
 // The message stays generic: naming the reasons would tell a shadow-banned user
 // they are shadow banned.
 export class NTHSApplicationNotEligibleError extends CaughtError {
@@ -227,11 +230,9 @@ export class NTHSApplicationNotEligibleError extends CaughtError {
     'You are not currently eligible to apply to start an NTHS chapter'
 }
 
-// TODO: block when the applicant's school already has an active chapter. The
-// rule needs an active-versus-deactivated distinction the chapter statuses
-// cannot express yet, so submissions are allowed through and handled manually.
 export async function getApplicationEligibility(
   userId: Ulid,
+  schoolId?: Uuid,
   tc: TransactionClient = getRoClient()
 ): Promise<NTHSApplicationEligibility> {
   const facts = await NTHSApplicationRepo.getCandidateApplicationEligibility(
@@ -253,6 +254,12 @@ export async function getApplicationEligibility(
     reasons.push(NTHSApplicationIneligibilityReason.alreadyInChapter)
   if (facts.hasPreviousApplication)
     reasons.push(NTHSApplicationIneligibilityReason.alreadyApplied)
+  if (
+    schoolId &&
+    (await NTHSGroupsRepo.getSchoolHasOpenChapter(schoolId, tc))
+  ) {
+    reasons.push(NTHSApplicationIneligibilityReason.schoolHasChapter)
+  }
 
   return {
     eligible: reasons.length === 0,
@@ -313,7 +320,11 @@ export async function submitCandidateApplication({
         'You have already been approved to start an NTHS chapter'
       )
 
-    const { eligible, reasons } = await getApplicationEligibility(userId, tc)
+    const { eligible, reasons } = await getApplicationEligibility(
+      userId,
+      schoolId,
+      tc
+    )
     if (!eligible) {
       if (reasons.includes(NTHSApplicationIneligibilityReason.alreadyApplied)) {
         const status =
@@ -326,6 +337,12 @@ export async function submitCandidateApplication({
             ? 'You already have an application being reviewed'
             : 'You have already applied to start an NTHS chapter'
         )
+      }
+      // A chapter can be founded at the school between step 1 and submit.
+      if (
+        reasons.includes(NTHSApplicationIneligibilityReason.schoolHasChapter)
+      ) {
+        throw new NTHSApplicationExistsError(SCHOOL_HAS_CHAPTER_MESSAGE)
       }
       throw new NTHSApplicationNotEligibleError({
         message: 'Ineligible NTHS chapter application',

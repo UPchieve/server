@@ -10,6 +10,7 @@ export enum NTHSApplicationIneligibilityReason {
   banned = 'banned',
   alreadyInChapter = 'alreadyInChapter',
   alreadyApplied = 'alreadyApplied',
+  schoolHasChapter = 'schoolHasChapter',
 }
 
 export type NTHSApplicationEligibilityFacts = {

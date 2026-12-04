@@ -1034,3 +1034,18 @@ export async function getNthsGroupMemberForStaff(
     throw new RepoReadError(err)
   }
 }
+
+export async function getSchoolHasOpenChapter(
+  schoolId: Uuid,
+  tc: TransactionClient = getRoClient()
+): Promise<boolean> {
+  try {
+    const results = await pgQueries.getSchoolHasOpenChapter.run(
+      { schoolId },
+      tc
+    )
+    return makeSomeRequired(results[0], ['hasOpenChapter']).hasOpenChapter
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}

@@ -6,6 +6,7 @@ export type NTHSApplicationIneligibilityReason =
   | 'banned'
   | 'alreadyInChapter'
   | 'alreadyApplied'
+  | 'schoolHasChapter'
 
 export type NTHSUnlistedSchoolPublic = {
   name: string
