@@ -25,11 +25,12 @@ import {
 } from '../../../services/RedisService'
 import {
   buildWaitingCurrentSession,
+  buildCurrentSessionUser,
   buildVolunteerSessionHoldEligibilityData,
 } from '../../mocks/generate'
 import { getDbUlid, getUuid } from '../../../models/pgUtils'
 import { SUBJECTS } from '../../../constants/subjects'
-import { USER_BAN_TYPES } from '../../../constants/user'
+import { GRADES, USER_BAN_TYPES } from '../../../constants/user'
 import { CurrentSession } from '../../../types/session'
 import { Ulid } from '../../../types/shared'
 import { daysInMs } from '../../../utils/time-utils'
@@ -387,7 +388,9 @@ describe('makeInitialOffer', () => {
           ),
         }))
     )
-    const session = buildWaitingCurrentSession()
+    const session = buildWaitingCurrentSession({
+      student: buildCurrentSessionUser({ gradeLevel: GRADES.NINTH }),
+    })
 
     await startAndOffer(session)
 
@@ -400,6 +403,7 @@ describe('makeInitialOffer', () => {
         subjectDisplayName: session.subjectDisplayName,
         topic: session.topic,
         studentFirstName: session.student.firstName,
+        studentGradeLevel: session.student.gradeLevel,
         expiresAt: expect.any(Date),
       }
     )

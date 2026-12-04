@@ -28,6 +28,7 @@ export type SessionOfferEvent = {
   subjectDisplayName: string
   topic: string
   studentFirstName: string
+  studentGradeLevel?: string
   expiresAt: Date
 }
 

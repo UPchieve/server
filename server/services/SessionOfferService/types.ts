@@ -6,7 +6,7 @@ import * as SessionOfferRepo from '../../models/SessionOffer'
 export type OfferSession = Pick<
   CurrentSession,
   'id' | 'subject' | 'subjectDisplayName' | 'topic'
-> & { studentFirstName: string }
+> & { studentFirstName: string; studentGradeLevel?: string }
 
 export type Offer = {
   volunteerId: Ulid

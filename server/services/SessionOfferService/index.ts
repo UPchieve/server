@@ -34,6 +34,7 @@ function toOfferSession(session: CurrentSession): OfferSession {
     subjectDisplayName: session.subjectDisplayName,
     topic: session.topic,
     studentFirstName: session.student.firstName,
+    studentGradeLevel: session.student.gradeLevel ?? undefined,
   }
 }
 
@@ -100,6 +101,7 @@ async function offerToTopCoach(offerSession: OfferSession): Promise<void> {
       subjectDisplayName: session.subjectDisplayName,
       topic: session.topic,
       studentFirstName: session.studentFirstName,
+      studentGradeLevel: session.studentGradeLevel,
       expiresAt: new Date(pending.offeredAt.getTime() + OFFER_DURATION_MS),
     })
   } catch (err) {
