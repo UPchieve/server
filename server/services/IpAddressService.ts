@@ -22,8 +22,8 @@ export async function getIpWhoIs(rawIpString: string) {
   }
   const ipString = cleanIpString(rawIpString)
   const ipWhoIs = isDevEnvironment()
-    ? `http://free.ipwhois.io/json/${ipString}`
-    : `http://ipwhois.pro/json/${ipString}?key=${config.ipWhoIsApiKey}`
+    ? `https://ipwho.is/${ipString}`
+    : `https://ipwhois.pro/${ipString}?key=${config.ipWhoIsApiKey}`
 
   try {
     const { data } = (await axios.get(ipWhoIs, {
