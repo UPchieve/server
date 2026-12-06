@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { canCoach, canCoachSubject } from '../../utils/coach-utils'
 import { USER_BAN_TYPES } from '../../constants'
 import { SUBJECTS } from '../../constants/subjects'

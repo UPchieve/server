@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { buildVolunteer } from '../../mocks/generate'
@@ -8,11 +8,11 @@ import * as PhotoDnaService from '../../../services/PhotoDnaService'
 import { PhotoDnaMatchError } from '../../../models/Errors'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/ModerationService')
-jest.mock('../../../services/PhotoDnaService')
+vi.mock(import('../../../services/ModerationService'))
+vi.mock(import('../../../services/PhotoDnaService'))
 
-const mockedModerationService = mocked(ModerationService)
-const mockedPhotoDnaService = mocked(PhotoDnaService)
+const mockedModerationService = vi.mocked(ModerationService)
+const mockedPhotoDnaService = vi.mocked(PhotoDnaService)
 
 let mockUser = buildVolunteer()
 
@@ -37,7 +37,7 @@ const sessionId = getUuid()
 
 describe('routeModeration', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
   })
 

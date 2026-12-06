@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
-import { mocked } from 'jest-mock'
 import { USER_BAN_REASONS } from '../../../constants'
 import { buildSession, buildUser } from '../../mocks/generate'
 import * as SessionModel from '../../../models/Session'
@@ -9,13 +9,13 @@ import emailReportedSession, {
   EmailSessionReportedJobData,
 } from '../../../worker/jobs/user-emails/emailSessionReported'
 
-jest.mock('../../../models/Session')
-jest.mock('../../../models/User')
-jest.mock('../../../services/MailService')
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../services/MailService'))
 
-const mockedSessionModel = mocked(SessionModel)
-const mockedUserModel = mocked(UserModel)
-const mockedMailService = mocked(MailService)
+const mockedSessionModel = vi.mocked(SessionModel)
+const mockedUserModel = vi.mocked(UserModel)
+const mockedMailService = vi.mocked(MailService)
 
 const student = buildUser()
 const volunteer = buildUser()
@@ -37,7 +37,7 @@ function makeJob(
 
 describe('emailReportedSession', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('throws if reported user is not found', async () => {

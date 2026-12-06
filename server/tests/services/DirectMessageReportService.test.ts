@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, afterAll, vi } from 'vitest'
 import { Pool } from 'pg'
 import * as DirectMessageReportService from '../../services/DirectMessageReportService'
 import * as DirectMessageRepo from '../../models/DirectMessage'
@@ -21,22 +21,22 @@ import {
   buildUserContactInfo,
 } from '../mocks/generate'
 
-jest.mock('../../models/DirectMessage')
-jest.mock('../../models/DirectMessageReport')
-jest.mock('../../models/User')
-jest.mock('../../models/UserAction')
-jest.mock('../../db')
+vi.mock(import('../../models/DirectMessage'))
+vi.mock(import('../../models/DirectMessageReport'))
+vi.mock(import('../../models/User'))
+vi.mock(import('../../models/UserAction'))
+vi.mock(import('../../db'))
 
-const mockedDirectMessageRepo = mocked(DirectMessageRepo)
-const mockedReportRepo = mocked(DirectMessageReportRepo)
-const mockedUserRepo = mocked(UserRepo)
-const mockedUserActionRepo = mocked(UserActionRepo)
-const mockedDb = mocked(Db)
-const mockedQueueService = mocked(QueueService)
+const mockedDirectMessageRepo = vi.mocked(DirectMessageRepo)
+const mockedReportRepo = vi.mocked(DirectMessageReportRepo)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedUserActionRepo = vi.mocked(UserActionRepo)
+const mockedDb = vi.mocked(Db)
+const mockedQueueService = vi.mocked(QueueService)
 const client = new Pool()
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   mockedDb.runInTransaction.mockImplementation(async (callback) =>
     callback(client)
   )

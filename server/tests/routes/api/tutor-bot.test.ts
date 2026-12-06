@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeTutorBot } from '../../../router/api/tutor-bot'
@@ -15,9 +15,9 @@ import {
 import { getUuid } from '../../../models/pgUtils'
 import { TutorBotHumanSenderType } from '../../../types/tutor-bot'
 
-jest.mock('../../../services/TutorBotService')
+vi.mock(import('../../../services/TutorBotService'))
 
-const mockedTutorBotService = mocked(TutorBotService)
+const mockedTutorBotService = vi.mocked(TutorBotService)
 
 let mockUser = buildStudent()
 
@@ -54,7 +54,7 @@ function sendPatch(
 
 describe('routeTutorBot', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildStudent()
   })
 

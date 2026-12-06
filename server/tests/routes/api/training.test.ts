@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeTraining } from '../../../router/api/training'
@@ -16,17 +16,17 @@ import {
   buildVolunteer,
 } from '../../mocks/generate'
 
-jest.mock('../../../controllers/TrainingCtrl')
-jest.mock('../../../services/TrainingCourseService')
-jest.mock('../../../services/VolunteerService')
-jest.mock('../../../models/UserAction/queries')
-jest.mock('../../../models/Question/queries')
+vi.mock(import('../../../controllers/TrainingCtrl'))
+vi.mock(import('../../../services/TrainingCourseService'))
+vi.mock(import('../../../services/VolunteerService'))
+vi.mock(import('../../../models/UserAction/queries'))
+vi.mock(import('../../../models/Question/queries'))
 
-const mockedTrainingCtrl = mocked(TrainingCtrl)
-const mockedTrainingCourseService = mocked(TrainingCourseService)
-const mockedVolunteerService = mocked(VolunteerService)
-const mockedUserActionQueries = mocked(UserActionQueries)
-const mockedQuestionQueries = mocked(QuestionQueries)
+const mockedTrainingCtrl = vi.mocked(TrainingCtrl)
+const mockedTrainingCourseService = vi.mocked(TrainingCourseService)
+const mockedVolunteerService = vi.mocked(VolunteerService)
+const mockedUserActionQueries = vi.mocked(UserActionQueries)
+const mockedQuestionQueries = vi.mocked(QuestionQueries)
 
 let mockUser = buildVolunteer()
 
@@ -53,7 +53,7 @@ function sendPost(path: string, payload?: object): Promise<Response> {
 
 describe('routeTraining', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
   })
 

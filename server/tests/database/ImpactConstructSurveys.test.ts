@@ -1,8 +1,4 @@
-/**
- * @group database/parallel
- */
-
-import { mocked } from 'jest-mock'
+import { describe, test, expect, afterEach, vi } from 'vitest'
 import config from '../../config'
 import { getClient } from '../../db'
 import { getDbUlid } from '../../models/pgUtils'
@@ -25,7 +21,7 @@ import { getSubjectIdByName, insertSingleRow } from '../db-utils'
 import { buildSessionRow, buildUserRole } from '../mocks/generate'
 import { createTestStudent } from './seed-utils'
 
-const mockedFeatureFlagService = mocked(FeatureFlagService)
+const mockedFeatureFlagService = vi.mocked(FeatureFlagService)
 
 describe('Impact construct surveys', () => {
   const dbClient = getClient()
@@ -115,7 +111,7 @@ describe('Impact construct surveys', () => {
       [config.minSessionLength + 1, ['mattering']],
       [config.minSessionLength, []],
     ])(
-      'after a session tutored %i ms, lists %p',
+      'after a session tutored %i ms, lists %o',
       async (timeTutored, asked) => {
         const studentId = (await createTestStudent(dbClient)).user_id
         const sessionId = await addSession(studentId, timeTutored)

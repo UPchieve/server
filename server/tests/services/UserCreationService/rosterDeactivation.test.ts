@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, beforeAll, vi } from 'vitest'
 import './mocks'
 import { rosterPartnerStudents } from '../../../services/UserCreationService'
 import {
@@ -25,7 +26,7 @@ describe('rosterPartnerStudents deactivation rows', () => {
     mockedAuthUtils.hashPassword.mockResolvedValue(HASHED_PASSWORD_RESOLVED)
   })
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('deactivates USPOI, suppresses the password reset email, and reports the row in both updated and deactivated', async () => {

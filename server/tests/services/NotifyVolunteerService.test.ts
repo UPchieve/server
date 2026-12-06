@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import logger from '../../logger'
 import * as AvailabilityRepo from '../../models/Availability'
 import * as StudentRepo from '../../models/Student'
@@ -18,32 +18,32 @@ import {
 } from '../mocks/generate'
 import { getDbUlid } from '../../models/pgUtils'
 
-jest.mock('../../models/Availability')
-jest.mock('../../models/Volunteer')
-jest.mock('../../models/Student')
-jest.mock('../../models/Session')
-jest.mock('../../clients/twilio')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/AnalyticsService')
-jest.mock('../../logger')
+vi.mock(import('../../models/Availability'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../models/Student'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../clients/twilio'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/AnalyticsService'))
+vi.mock(import('../../logger'))
 
-const mockedAvailabilityRepo = mocked(AvailabilityRepo)
-const mockedVolunteerRepo = mocked(VolunteerRepo)
-const mockedStudentRepo = mocked(StudentRepo)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedQueueService = mocked(QueueService)
-const mockedLogger = mocked(logger)
-const mockedSendTextMessage = mocked(sendTextMessage)
+const mockedAvailabilityRepo = vi.mocked(AvailabilityRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
+const mockedStudentRepo = vi.mocked(StudentRepo)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedQueueService = vi.mocked(QueueService)
+const mockedLogger = vi.mocked(logger)
+const mockedSendTextMessage = vi.mocked(sendTextMessage)
 
 describe('notifyRequestedVolunteer', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2026-11-17T20:30:00Z'))
+    vi.resetAllMocks()
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-17T20:30:00Z'))
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('does not send SMS when the volunteer has opted out', async () => {
@@ -127,7 +127,7 @@ describe('notifyRequestedVolunteer', () => {
   })
 
   test('uses the New York weekday when UTC is already on the next day', async () => {
-    jest.setSystemTime(new Date('2026-11-16T04:30:00Z'))
+    vi.setSystemTime(new Date('2026-11-16T04:30:00Z'))
     const availability = createNewAvailability()
     availability.Sunday['11p'] = true
 
@@ -163,7 +163,7 @@ describe('notifyRequestedVolunteer', () => {
 
 describe('beginRegularNotifications', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('queues notifications with a 30-second delay by default', async () => {

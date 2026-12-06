@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import passport from 'passport'
 import * as AuthRouter from '../../../router/auth'
@@ -28,32 +28,38 @@ import { RoleContext } from '../../../services/UserRolesService'
 import { AppUser } from '../../types'
 import { getUuid } from '../../../models/pgUtils'
 import logger from '../../../logger'
+import { authPassport } from '../../../utils/auth-utils'
 
-jest.mock('../../../services/AuthService')
-jest.mock('../../../services/UserCreationService')
-jest.mock('../../../services/StudentService')
-jest.mock('../../../services/FederatedCredentialService')
-jest.mock('../../../services/UserRolesService', () => {
-  const actual = jest.requireActual('../../../services/UserRolesService')
-  return {
-    ...actual,
-    switchActiveRole: jest.fn(),
-  }
-})
-jest.mock('../../../models/UserAction')
-jest.mock('../../../models/User/queries')
-jest.mock('../../../models/User/legacy-user')
-jest.mock('../../../router/auth/passport-auth-middleware')
-jest.mock('../../../logger')
-jest.mock('passport', () => ({
-  authenticate: jest.fn(() => {
-    return (_req: ExpressRequest, _res: ExpressResponse, next?: Function) => {
-      if (next) return next()
+vi.mock(import('../../../services/AuthService'))
+vi.mock(import('../../../services/UserCreationService'))
+vi.mock(import('../../../services/StudentService'))
+vi.mock(import('../../../services/FederatedCredentialService'))
+vi.mock(
+  import('../../../services/UserRolesService'),
+  async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+      ...actual,
+      switchActiveRole: vi.fn(),
     }
-  }),
+  }
+)
+vi.mock(import('../../../models/UserAction'))
+vi.mock(import('../../../models/User/queries'))
+vi.mock(import('../../../models/User/legacy-user'))
+vi.mock(import('../../../router/auth/passport-auth-middleware'))
+vi.mock(import('../../../logger'))
+vi.mock(import('passport'), () => ({
+  default: {
+    authenticate: vi.fn(() => {
+      return (_req: ExpressRequest, _res: ExpressResponse, next?: Function) => {
+        if (next) return next()
+      }
+    }),
+  },
 }))
-jest.mock('../../../utils/auth-utils', () => {
-  const actual = jest.requireActual('../../../utils/auth-utils')
+vi.mock(import('../../../utils/auth-utils'), async (importOriginal) => {
+  const actual = await importOriginal()
   function isAdmin(
     _req: ExpressRequest,
     _res: ExpressResponse,
@@ -75,35 +81,35 @@ jest.mock('../../../utils/auth-utils', () => {
       ...actual.authPassport,
       isAdmin,
       checkRecaptcha,
-      isTotpSessionValid: jest.fn(),
+      isTotpSessionValid: vi.fn(),
     },
   }
 })
 
-const mockedAuthService = mocked(AuthService)
-const mockedUserCreationService = mocked(UserCreationService)
-const mockedStudentService = mocked(StudentService)
-const mockedFedCredService = mocked(FedCredService)
-const mockedUserRolesService = mocked(UserRolesService)
-const mockedUserAction = mocked(UserAction)
-const mockedUserQueries = mocked(UserQueries)
-const mockedLegacyUser = mocked(LegacyUser)
-const mockedPassport = mocked(passport)
-const mockedLogger = mocked(logger)
+const mockedAuthService = vi.mocked(AuthService)
+const mockedUserCreationService = vi.mocked(UserCreationService)
+const mockedStudentService = vi.mocked(StudentService)
+const mockedFedCredService = vi.mocked(FedCredService)
+const mockedUserRolesService = vi.mocked(UserRolesService)
+const mockedUserAction = vi.mocked(UserAction)
+const mockedUserQueries = vi.mocked(UserQueries)
+const mockedLegacyUser = vi.mocked(LegacyUser)
+const mockedPassport = vi.mocked(passport)
+const mockedLogger = vi.mocked(logger)
 
 const US_IP_ADDRESS = '161.185.160.93'
 const AUTH_ROUTE = '/auth'
 
 let mockUser = buildUser()
-const asyncLogin = jest.fn()
-const asyncLogout = jest.fn()
+const asyncLogin = vi.fn()
+const asyncLogout = vi.fn()
 
 function mockGetUser() {
   return mockUser
 }
 
 const app = mockApp()
-app.use(mockPassportMiddleware(mockGetUser, asyncLogin, asyncLogout, jest.fn()))
+app.use(mockPassportMiddleware(mockGetUser, asyncLogin, asyncLogout, vi.fn()))
 AuthRouter.routes(app)
 
 const agent = request.agent(app)
@@ -141,7 +147,7 @@ const password = 'Password123'
 
 describe('AuthRouter.routes', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
     asyncLogin.mockReset()
     asyncLogout.mockReset()
@@ -167,8 +173,7 @@ describe('AuthRouter.routes', () => {
     })
 
     test('returns authenticated admin status with totp state', async () => {
-      const { authPassport } = jest.requireMock('../../../utils/auth-utils')
-      authPassport.isTotpSessionValid.mockReturnValueOnce(true)
+      vi.mocked(authPassport.isTotpSessionValid).mockReturnValueOnce(true)
       mockUser = buildUser({ isAdmin: true })
 
       const response = await sendGet('/status')

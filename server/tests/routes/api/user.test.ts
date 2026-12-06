@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeUser } from '../../../router/api/user'
@@ -32,11 +32,11 @@ function isAdmin(
   next()
 }
 
-jest.mock('../../../services/ReferralService')
-jest.mock('../../../services/UserService')
-jest.mock('../../../services/UserProfileService')
-jest.mock('../../../utils/auth-utils', () => {
-  const actual = jest.requireActual('../../../utils/auth-utils')
+vi.mock(import('../../../services/ReferralService'))
+vi.mock(import('../../../services/UserService'))
+vi.mock(import('../../../services/UserProfileService'))
+vi.mock(import('../../../utils/auth-utils'), async (importOriginal) => {
+  const actual = await importOriginal()
   return {
     ...actual,
     authPassport: {
@@ -45,22 +45,22 @@ jest.mock('../../../utils/auth-utils', () => {
     },
   }
 })
-jest.mock('../../../services/AwsService')
-jest.mock('../../../services/VolunteerService')
-jest.mock('../../../services/PresenceService')
-jest.mock('../../../models/User')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/AwsService'))
+vi.mock(import('../../../services/VolunteerService'))
+vi.mock(import('../../../services/PresenceService'))
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../logger'))
 
-const mockedReferralService = mocked(ReferralService)
-const mockedUserService = mocked(UserService)
-const mockedUserProfileService = mocked(UserProfileService)
-const mockedAwsService = mocked(AwsService)
-const mockedVolunteerService = mocked(VolunteerService)
-const mockedPresenceService = mocked(PresenceService)
-const mockedUserModel = mocked(UserModel)
+const mockedReferralService = vi.mocked(ReferralService)
+const mockedUserService = vi.mocked(UserService)
+const mockedUserProfileService = vi.mocked(UserProfileService)
+const mockedAwsService = vi.mocked(AwsService)
+const mockedVolunteerService = vi.mocked(VolunteerService)
+const mockedPresenceService = vi.mocked(PresenceService)
+const mockedUserModel = vi.mocked(UserModel)
 
 let mockUser = buildUser()
-const asyncLogout = jest.fn()
+const asyncLogout = vi.fn()
 
 function mockGetUser() {
   return mockUser
@@ -104,7 +104,7 @@ function sendDelete(path: string): Promise<Response> {
 
 describe('routeUser', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
     asyncLogout.mockReset()
     asyncLogout.mockResolvedValue(undefined)

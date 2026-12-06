@@ -1,6 +1,6 @@
+import { vi } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { USER_BAN_TYPES } from '../../constants'
-import { mocked } from 'jest-mock'
 import * as PgClient from '../../db'
 import { TransactionClient } from '../../db'
 import { getDbUlid, Ulid, Uuid } from '../../models/pgUtils'
@@ -196,10 +196,10 @@ export async function addTestStudentToTestTeacherClass(
 // db-mocks-setup's runInTransaction issues no BEGIN, so rollbacks and row locks
 // are only observable inside a real transaction.
 export function withRealTransaction(wrapClient?: (tc: any) => any) {
-  mocked(PgClient).runInTransaction.mockImplementationOnce(
+  vi.mocked(PgClient).runInTransaction.mockImplementationOnce(
     async (cb, existingTc?: TransactionClient) => {
       if (existingTc) return await cb(existingTc)
-      const tc = await (global as any).__TEST_DB_CLIENT__.connect()
+      const tc = await PgClient.getClient().connect()
       try {
         await tc.query('BEGIN')
         const result = await cb(wrapClient ? wrapClient(tc) : tc)

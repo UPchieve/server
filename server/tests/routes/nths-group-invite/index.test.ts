@@ -1,15 +1,15 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp } from '../../mock-app'
 import * as NTHSGroupInviteRouter from '../../../router/nths-group-invite'
 import * as NTHSGroupsService from '../../../services/NTHSGroupsService'
 import { buildNTHSGroup, buildNTHSGroupJoinPublic } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/NTHSGroupsService')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/NTHSGroupsService'))
+vi.mock(import('../../../logger'))
 
-const mockedNTHSGroupsService = mocked(NTHSGroupsService)
+const mockedNTHSGroupsService = vi.mocked(NTHSGroupsService)
 
 const app = mockApp()
 NTHSGroupInviteRouter.routes(app)
@@ -22,7 +22,7 @@ function sendGet(path: string): Promise<Response> {
 
 describe('routeNTHSGroupInvite', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('GET /api-public/nths-group-invite/:inviteCode/invitation', () => {

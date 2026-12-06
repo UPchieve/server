@@ -1,5 +1,5 @@
 /**
- * Mock the pg to avoid needing to call jest.mock(pg) in every test
+ * Mock the pg to avoid needing to call vi.mock(pg) in every test
  */
 
 const client = {

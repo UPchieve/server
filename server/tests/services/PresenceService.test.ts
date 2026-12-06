@@ -1,3 +1,12 @@
+import {
+  describe,
+  test,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest'
 import { redisClient } from '../../services/RedisService'
 import * as PresenceService from '../../services/PresenceService'
 import { registerOfflineHandler } from '../../services/PresenceService/offline-handlers'
@@ -17,19 +26,19 @@ import {
 import { VolunteerSessionHoldEligibilityData } from '../../models/Volunteer/types'
 import { SUBJECTS } from '../../constants/subjects'
 
-jest.mock('../../services/UserActionService')
-jest.mock('../../services/QueueService')
-jest.mock('../../models/Volunteer')
-jest.mock('../../models/Session')
-jest.mock('../../models/Student')
-jest.mock('../../models/User')
-jest.mock('../../logger')
+vi.mock(import('../../services/UserActionService'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/Student'))
+vi.mock(import('../../models/User'))
+vi.mock(import('../../logger'))
 
-const mockedUserActionService = jest.mocked(UserActionService)
-const mockedLogger = jest.mocked(logger)
+const mockedUserActionService = vi.mocked(UserActionService)
+const mockedLogger = vi.mocked(logger)
 
 beforeEach(async () => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   await redisClient.flushall()
 })
 
@@ -76,8 +85,8 @@ describe('online presence sets', () => {
   })
 
   describe('role exit handlers', () => {
-    const onVolunteerOffline = jest.fn().mockResolvedValue(undefined)
-    const onStudentOffline = jest.fn().mockResolvedValue(undefined)
+    const onVolunteerOffline = vi.fn().mockResolvedValue(undefined)
+    const onStudentOffline = vi.fn().mockResolvedValue(undefined)
     beforeAll(() => {
       registerOfflineHandler(
         ['volunteer'],
@@ -155,14 +164,14 @@ describe('online presence sets', () => {
   })
 
   test('an active client does not keep an expired client in the index', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    vi.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const userId = getDbUlid()
     const staleClientUUID = getUuid()
     const activeClientUUID = getUuid()
     await PresenceService.markOnline(userId, 'student', staleClientUUID)
 
     // advance past the expiration deadline so the first client is expired
-    jest.advanceTimersByTime(
+    vi.advanceTimersByTime(
       (PresenceService.CLIENT_INDEX_TTL_IN_SECONDS + 1) * 1000
     )
     await PresenceService.markOnline(userId, 'student', activeClientUUID)
@@ -172,7 +181,7 @@ describe('online presence sets', () => {
       students: [],
       volunteers: [],
     })
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('markOfflineIfNoPresence ignores untracked clients', async () => {
@@ -202,11 +211,11 @@ describe('online status', () => {
   const laterAt = new Date('2026-01-01T00:10:00Z')
 
   beforeEach(() => {
-    jest.useFakeTimers().setSystemTime(firstOnlineAt)
+    vi.useFakeTimers().setSystemTime(firstOnlineAt)
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('markOffline resets online status for the next time the user comes online', async () => {
@@ -216,7 +225,7 @@ describe('online status', () => {
     await PresenceService.markOffline(userId)
     expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([])
 
-    jest.setSystemTime(laterAt)
+    vi.setSystemTime(laterAt)
     await PresenceService.markOnline(userId, 'volunteer', getUuid())
 
     expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([userId])
@@ -230,7 +239,7 @@ describe('online status', () => {
     await PresenceService.markOfflineIfNoPresence(userId, clientUUID)
     expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([])
 
-    jest.setSystemTime(laterAt)
+    vi.setSystemTime(laterAt)
     await PresenceService.markOnline(userId, 'volunteer', getUuid())
 
     expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([userId])
@@ -241,7 +250,7 @@ describe('online status', () => {
     const clientUUID = getUuid()
     await PresenceService.markOnline(userId, 'student', clientUUID)
 
-    jest.setSystemTime(laterAt)
+    vi.setSystemTime(laterAt)
     await PresenceService.markOnline(userId, 'volunteer', clientUUID)
 
     expect(await PresenceService.getOnlineUsers('student')).toEqual([])
@@ -253,7 +262,7 @@ describe('online status', () => {
     await PresenceService.markOnline(userId, 'volunteer', getUuid())
 
     // expire the user without an offline event, e.g. all servers went down
-    jest.advanceTimersByTime(
+    vi.advanceTimersByTime(
       (PresenceService.CLIENT_INDEX_TTL_IN_SECONDS + 1) * 1000
     )
     expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([])
@@ -284,16 +293,16 @@ describe('isUserOnline', () => {
   })
 
   test('is false once the online deadline has passed', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    vi.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const userId = getDbUlid()
     await PresenceService.markOnline(userId, 'volunteer', getUuid())
 
-    jest.advanceTimersByTime(
+    vi.advanceTimersByTime(
       (PresenceService.CLIENT_INDEX_TTL_IN_SECONDS + 1) * 1000
     )
 
     expect(await PresenceService.isUserOnline(userId, 'volunteer')).toBe(false)
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 })
 
@@ -465,11 +474,11 @@ async function makeActive(userId: string, clientUUID = getUuid()) {
 }
 
 describe('expectPassiveCoachesToRespondTo', () => {
-  const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
-  const mockedSessionRepo = jest.mocked(SessionRepo)
-  const mockedStudentRepo = jest.mocked(StudentRepo)
-  const mockedUserRepo = jest.mocked(UserRepo)
-  const mockedQueueService = jest.mocked(QueueService)
+  const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
+  const mockedSessionRepo = vi.mocked(SessionRepo)
+  const mockedStudentRepo = vi.mocked(StudentRepo)
+  const mockedUserRepo = vi.mocked(UserRepo)
+  const mockedQueueService = vi.mocked(QueueService)
   const session = buildWaitingCurrentSession({ subject: 'algebraOne' })
 
   function coachCanTakeSessions(
@@ -735,9 +744,9 @@ describe('markOfflineIfPassive with passiveSinceEpochMs', () => {
     const clientUUID = getUuid()
     await makePassive(coachId, clientUUID)
     const listedAtEpochMs = Date.now()
-    jest.spyOn(Date, 'now').mockReturnValue(listedAtEpochMs + 1000)
+    vi.spyOn(Date, 'now').mockReturnValue(listedAtEpochMs + 1000)
     await makePassive(coachId, clientUUID)
-    jest.spyOn(Date, 'now').mockRestore()
+    vi.spyOn(Date, 'now').mockRestore()
 
     await PresenceService.markOfflineIfPassive(coachId, {
       passiveSinceEpochMs: listedAtEpochMs,

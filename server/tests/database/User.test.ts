@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, it, expect, beforeAll, vi } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { getClient } from '../../db'
 import {
@@ -43,7 +40,7 @@ import {
 } from './seed-utils'
 
 const client = getClient()
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/MailService'))
 
 test('createUser', async () => {
   const user = {
@@ -647,8 +644,8 @@ describe('getUserForAdminDetail', () => {
   })
 })
 
-describe('getPersonPropertiesForAnalytics', () => {
-  const { getPersonPropertiesForAnalytics } = jest.requireActual<
+describe('getPersonPropertiesForAnalytics', async () => {
+  const { getPersonPropertiesForAnalytics } = await vi.importActual<
     typeof import('../../services/AnalyticsService')
   >('../../services/AnalyticsService')
 

@@ -1,17 +1,17 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as FavoritingService from '../../services/FavoritingService'
 import * as MailService from '../../services/MailService'
 import * as UserService from '../../services/UserService'
 import { UserContactInfo } from '../../models/User'
 import { RoleContext } from '../../services/UserRolesService'
 
-jest.mock('../../services/MailService')
-jest.mock('../../services/UserService')
-const mockedMailService = mocked(MailService)
-const mockedUserService = mocked(UserService)
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../services/UserService'))
+const mockedMailService = vi.mocked(MailService)
+const mockedUserService = vi.mocked(UserService)
 
 beforeEach(async () => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('emailFavoritedVolunteer', () => {

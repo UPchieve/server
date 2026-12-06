@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, beforeEach } from 'vitest'
 import { getClient } from '../../db'
 import * as DirectMessageModerationRepo from '../../models/DirectMessageModeration'
 import { getCanonicalDbUlid } from '../../models/pgUtils'

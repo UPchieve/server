@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import express, { json, urlencoded } from 'express'
 import { UserContactInfo } from '../models/User'
 
@@ -33,14 +34,14 @@ export function mockPassportMiddleware(
   ): void => {
     req.user = getUser()
     // @ts-ignore
-    req.asyncLogin = login || jest.fn()
+    req.asyncLogin = login || vi.fn()
     // @ts-ignore
-    req.asyncLogout = logout || jest.fn()
+    req.asyncLogout = logout || vi.fn()
     // @ts-ignore
     req.isAuthenticated = () => true
     req.session = {
       // @ts-expect-error: mocking a partial express session
-      destroy: destroy || jest.fn(),
+      destroy: destroy || vi.fn(),
     }
     next()
   }

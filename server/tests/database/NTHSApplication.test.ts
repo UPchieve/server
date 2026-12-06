@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, vi } from 'vitest'
 import { getClient } from '../../db'
 import { getUuid, Ulid } from '../../models/pgUtils'
 import { getName } from '../mocks/generate'
@@ -34,7 +31,7 @@ import {
   NTHSChapterSchoolFixedError,
 } from '../../models/Errors'
 
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/MailService'))
 
 const client = getClient()
 

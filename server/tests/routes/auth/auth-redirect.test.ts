@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { AuthRedirect } from '../../../router/auth/auth-redirect'
 
 const appOrigin = new URL(AuthRedirect.successRedirect()).origin
@@ -56,7 +57,8 @@ const cases: Case[] = [
 describe.each(cases)(
   '$name',
   ({ build, fallbackPath, validPath, expectedParams }) => {
-    test.each(hostilePaths)(
+    // Rows of one, so the array path's title shows it whole, not just its first element.
+    test.each(hostilePaths.map((path) => [path]))(
       'falls back to the default path for %j and stays on the app origin',
       (path) => {
         const url = new URL(build(path))

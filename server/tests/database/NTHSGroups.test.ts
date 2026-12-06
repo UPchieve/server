@@ -1,8 +1,12 @@
-/**
- * @group database/parallel
- */
-
-import { mocked } from 'jest-mock'
+import {
+  describe,
+  test,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest'
 import * as PgClient from '../../db'
 import { getClient } from '../../db'
 import { Ulid } from '../../models/pgUtils'
@@ -65,15 +69,13 @@ describe('student chapter invite conversion', () => {
   }
 
   beforeEach(() => {
-    jest
-      .spyOn(UserRolesService, 'getRoleContext')
-      .mockResolvedValue(
-        new UserRolesService.RoleContext(['student'], 'student', 'student')
-      )
-    jest.spyOn(UserRolesService, 'updateRoleContextCache').mockResolvedValue()
+    vi.spyOn(UserRolesService, 'getRoleContext').mockResolvedValue(
+      new UserRolesService.RoleContext(['student'], 'student', 'student')
+    )
+    vi.spyOn(UserRolesService, 'updateRoleContextCache').mockResolvedValue()
   })
 
-  afterEach(() => jest.restoreAllMocks())
+  afterEach(() => vi.restoreAllMocks())
 
   test('creates volunteer access, stores a new secondary email and joins the invited chapter', async () => {
     const { userId, chapterId, inviteCode } = await setupStudent('9th')
@@ -131,24 +133,22 @@ describe('student chapter invite conversion', () => {
       { timezone: null, partnerOrgId: null },
       client
     )
-    jest
-      .spyOn(UserRolesService, 'getRoleContext')
-      .mockResolvedValue(
-        new UserRolesService.RoleContext(
-          ['student', 'volunteer'],
-          'student',
-          'student'
-        )
+    vi.spyOn(UserRolesService, 'getRoleContext').mockResolvedValue(
+      new UserRolesService.RoleContext(
+        ['student', 'volunteer'],
+        'student',
+        'student'
       )
-    jest.mocked(QueueService.add).mockClear()
+    )
+    vi.mocked(QueueService.add).mockClear()
     withRealTransaction()
     await NTHSGroupsService.joinStudentByInvite(userId, inviteCode)
-    expect(jest.mocked(QueueService.add)).not.toHaveBeenCalledWith(
+    expect(vi.mocked(QueueService.add)).not.toHaveBeenCalledWith(
       'EmailOnboardingReminderOne',
       expect.anything(),
       expect.anything()
     )
-    expect(jest.mocked(QueueService.add)).toHaveBeenCalledWith(
+    expect(vi.mocked(QueueService.add)).toHaveBeenCalledWith(
       'SyncSendGridContact',
       expect.anything(),
       { userId }
@@ -177,8 +177,7 @@ describe('student chapter invite conversion', () => {
 
   test('a retry succeeds if conversion committed but a follow-up task failed', async () => {
     const { userId, chapterId, inviteCode } = await setupStudent('9th')
-    jest
-      .mocked(QueueService.add)
+    vi.mocked(QueueService.add)
       .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new Error('queue unavailable'))
     withRealTransaction()
@@ -197,12 +196,12 @@ describe('student chapter invite conversion', () => {
     expect(groups[0].groupInfo.id.replace(/-/g, '').toUpperCase()).toBe(
       chapterId
     )
-    expect(jest.mocked(QueueService.add)).toHaveBeenCalledWith(
+    expect(vi.mocked(QueueService.add)).toHaveBeenCalledWith(
       'SyncSendGridContact',
       expect.objectContaining({ jobId: `nths-student-invite-sync-${userId}` }),
       { userId }
     )
-    expect(jest.mocked(QueueService.add)).toHaveBeenCalledWith(
+    expect(vi.mocked(QueueService.add)).toHaveBeenCalledWith(
       'EmailOnboardingReminderOne',
       expect.objectContaining({
         jobId: `nths-student-invite-reminder-${userId}`,
@@ -213,10 +212,10 @@ describe('student chapter invite conversion', () => {
 
   test('a retry succeeds if the reminder could not be queued', async () => {
     const { userId, inviteCode } = await setupStudent('9th')
-    jest.mocked(QueueService.add).mockClear()
-    jest
-      .mocked(QueueService.add)
-      .mockRejectedValueOnce(new Error('queue unavailable'))
+    vi.mocked(QueueService.add).mockClear()
+    vi.mocked(QueueService.add).mockRejectedValueOnce(
+      new Error('queue unavailable')
+    )
     withRealTransaction()
     await expect(
       NTHSGroupsService.joinStudentByInvite(
@@ -231,7 +230,7 @@ describe('student chapter invite conversion', () => {
       inviteCode,
       'personal@example.com'
     )
-    const reminderCalls = jest
+    const reminderCalls = vi
       .mocked(QueueService.add)
       .mock.calls.filter(([job]) => job === 'EmailOnboardingReminderOne')
     expect(reminderCalls).toHaveLength(2)
@@ -380,7 +379,7 @@ beforeAll(async () => {
 async function closeFromOtherConnection(
   groupId: Ulid
 ): Promise<string | undefined> {
-  const other = await (global as any).__TEST_DB_CLIENT__.connect()
+  const other = await client.connect()
   try {
     await other.query(`SET lock_timeout = '200ms'`)
     await other.query(
@@ -562,7 +561,7 @@ describe('updateGroupMember', () => {
     const groupId = await createChapter(client)
     await addMember(groupId, { admin: true })
     const memberId = await addMember(groupId)
-    mocked(PgClient).runInTransaction.mockClear()
+    vi.mocked(PgClient).runInTransaction.mockClear()
 
     await NTHSGroupsService.updateGroupMember(memberId, groupId, {
       role: 'admin',
@@ -570,7 +569,7 @@ describe('updateGroupMember', () => {
     })
 
     // A client passed in is used as-is with no BEGIN, so the writes would commit one by one.
-    expect(mocked(PgClient).runInTransaction.mock.calls).toEqual([
+    expect(vi.mocked(PgClient).runInTransaction.mock.calls).toEqual([
       [expect.any(Function)],
     ])
     const { rows } = await client.query(

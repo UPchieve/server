@@ -1,6 +1,7 @@
+import { describe, test, expect, vi } from 'vitest'
 import { encrypt, decrypt } from '../../utils/encryption'
 
-jest.mock('../../logger')
+vi.mock(import('../../logger'))
 
 describe('encryption utils', () => {
   const validKey = 'a'.repeat(64)

@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { randomUUID } from 'crypto'
 import {
   Attendee,
@@ -9,7 +10,6 @@ import {
   NotFoundException,
   ServiceFailureException,
 } from '@aws-sdk/client-chime-sdk-meetings'
-import { mocked } from 'jest-mock'
 import * as SessionMeetingsRepo from '../../models/SessionMeeting/queries'
 import * as SessionRepo from '../../models/Session'
 import { SessionMeeting } from '../../models/SessionMeeting'
@@ -22,19 +22,19 @@ import { getDbUlid } from '../../models/pgUtils'
 import * as AwsChimeService from '../../services/AwsChimeService'
 import * as SessionMeetingService from '../../services/SessionMeetingService'
 
-jest.mock('../../models/SessionMeeting/queries')
-jest.mock('../../models/Session')
-jest.mock('../../services/AwsChimeService')
-jest.mock('../../logger')
+vi.mock(import('../../models/SessionMeeting/queries'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../services/AwsChimeService'))
+vi.mock(import('../../logger'))
 
-const mockedRepo = mocked(SessionMeetingsRepo)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedAwsChimeService = mocked(AwsChimeService)
+const mockedRepo = vi.mocked(SessionMeetingsRepo)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedAwsChimeService = vi.mocked(AwsChimeService)
 
 function fakeChime() {
   const meetings = new Map<string, Attendee[]>()
 
-  const send = jest.fn(async (command: unknown) => {
+  const send = vi.fn(async (command: unknown) => {
     if (command instanceof CreateMeetingWithAttendeesCommand) {
       const meetingId = randomUUID()
       const attendees = (command.input.Attendees ?? []).map((a) => ({
@@ -124,7 +124,7 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
   }
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     chime = fakeChime()
     mockedAwsChimeService.getClient.mockReturnValue({
       send: chime.send,
@@ -322,7 +322,7 @@ describe('SessionMeetingService participant check', () => {
   const volunteerId = getDbUlid()
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     chime = fakeChime()
     mockedAwsChimeService.getClient.mockReturnValue({
       send: chime.send,

@@ -1,5 +1,5 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as UserRepo from '../../models/User/queries'
-import { mocked } from 'jest-mock'
 import * as VerificationService from '../../services/VerificationService'
 import { VERIFICATION_METHOD, VERIFICATION_TYPE } from '../../constants'
 import * as TwilioClient from '../../clients/twilio'
@@ -18,25 +18,25 @@ import { initiateVerification } from '../../services/VerificationService'
 import { faker } from '@faker-js/faker'
 import { UserContactInfo } from '../../models/User'
 
-jest.mock('../../models/User/queries')
-jest.mock('../../clients/twilio')
-jest.mock('../../services/MailService')
-jest.mock('../../services/StudentService')
-jest.mock('../../services/UserService')
-jest.mock('../../logger')
+vi.mock(import('../../models/User/queries'))
+vi.mock(import('../../clients/twilio'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../services/StudentService'))
+vi.mock(import('../../services/UserService'))
+vi.mock(import('../../logger'))
 
-const mockedTwilioClient = mocked(TwilioClient)
-const mockedUserRepo = mocked(UserRepo)
-const mockedUserService = mocked(UserService)
-const mockedMailService = mocked(MailService)
-const mockLogger = mocked(logger)
+const mockedTwilioClient = vi.mocked(TwilioClient)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedUserService = vi.mocked(UserService)
+const mockedMailService = vi.mocked(MailService)
+const mockLogger = vi.mocked(logger)
 
 describe('VerificationService', () => {
   const userId = '123'
   let user: UserContactInfo
 
   beforeEach(async () => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     user = buildUserContactInfo({ id: userId, firstName: 'Louise' })
     mockedUserRepo.getUserIdByEmail.mockResolvedValue({ id: userId, email: '' })
     mockedUserRepo.getUserIdByPhone.mockResolvedValue(userId)

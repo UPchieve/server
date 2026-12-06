@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect, beforeAll } from 'vitest'
 import {
   Availability,
   updateAvailabilityByVolunteerId,

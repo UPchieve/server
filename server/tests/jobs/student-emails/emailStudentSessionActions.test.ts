@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
-import { mocked } from 'jest-mock'
 import moment from 'moment'
 import {
   buildSession,
@@ -19,34 +19,37 @@ import {
 import logger from '../../../logger'
 import emailStudentSessionActions from '../../../worker/jobs/student-emails/emailStudentSessionActions'
 
-jest.mock('../../../models/Session')
-jest.mock('../../../models/Student/queries')
-jest.mock('../../../models/Volunteer/queries')
-jest.mock('../../../services/NotificationService')
-jest.mock('../../../services/MailService')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../models/Student/queries'))
+// A factory: automocking loads the module, and the models' import cycle leaves it half-loaded here.
+vi.mock(import('../../../models/Volunteer/queries'), () => ({
+  getVolunteerContactInfoById: vi.fn(),
+}))
+vi.mock(import('../../../services/NotificationService'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../logger'))
 
-const mockedGetSessionById = mocked(getSessionById)
-const mockedGetStudentContactInfoById = mocked(getStudentContactInfoById)
-const mockedGetVolunteerContactInfoById = mocked(getVolunteerContactInfoById)
-const mockedHasUserBeenSentEmail = mocked(hasUserBeenSentEmail)
-const mockedCreateEmailNotification = mocked(createEmailNotification)
-const mockedSendStudentAbsentWarning = mocked(
+const mockedGetSessionById = vi.mocked(getSessionById)
+const mockedGetStudentContactInfoById = vi.mocked(getStudentContactInfoById)
+const mockedGetVolunteerContactInfoById = vi.mocked(getVolunteerContactInfoById)
+const mockedHasUserBeenSentEmail = vi.mocked(hasUserBeenSentEmail)
+const mockedCreateEmailNotification = vi.mocked(createEmailNotification)
+const mockedSendStudentAbsentWarning = vi.mocked(
   MailService.sendStudentAbsentWarning
 )
-const mockedSendStudentAbsentVolunteerApology = mocked(
+const mockedSendStudentAbsentVolunteerApology = vi.mocked(
   MailService.sendStudentAbsentVolunteerApology
 )
-const mockedSendStudentUnmatchedApology = mocked(
+const mockedSendStudentUnmatchedApology = vi.mocked(
   MailService.sendStudentUnmatchedApology
 )
-const mockedSendOnlyLookingForAnswersWarning = mocked(
+const mockedSendOnlyLookingForAnswersWarning = vi.mocked(
   MailService.sendOnlyLookingForAnswersWarning
 )
 
 describe('emailStudentSessionActions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should early exit if no student found', async () => {

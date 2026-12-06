@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, it, expect, beforeEach, vi } from 'vitest'
 import { countBy } from 'lodash'
 import * as SurveyService from '../../services/SurveyService'
 import * as UserService from '../../services/UserService'
@@ -25,28 +25,28 @@ import { UserContactInfo } from '../../models/User'
 import { RoleContext } from '../../services/UserRolesService'
 import { PostsessionSurveyGoalResponse } from '../../models/Survey'
 
-jest.mock('../../models/Survey/queries')
-jest.mock('../../models/User/queries')
-jest.mock('../../models/Session/queries')
-jest.mock('../../models/Subjects/queries')
-jest.mock('../../services/UserService')
-jest.mock('../../services/UserRolesService')
-jest.mock('../../services/SessionFlagsService')
-jest.mock('../../services/QueueService')
+vi.mock(import('../../models/Survey/queries'))
+vi.mock(import('../../models/User/queries'))
+vi.mock(import('../../models/Session/queries'))
+vi.mock(import('../../models/Subjects/queries'))
+vi.mock(import('../../services/UserService'))
+vi.mock(import('../../services/UserRolesService'))
+vi.mock(import('../../services/SessionFlagsService'))
+vi.mock(import('../../services/QueueService'))
 
-const mockedSurveyRepo = mocked(SurveyRepo)
-const mockedUserRepo = mocked(UserRepo)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedSubjectsRepo = mocked(SubjectsRepo)
-const mockedUserService = mocked(UserService)
-const mockedUserRolesService = mocked(UserRolesService)
-const mockedFeatureFlagService = mocked(FeatureFlagService)
+const mockedSurveyRepo = vi.mocked(SurveyRepo)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedSubjectsRepo = vi.mocked(SubjectsRepo)
+const mockedUserService = vi.mocked(UserService)
+const mockedUserRolesService = vi.mocked(UserRolesService)
+const mockedFeatureFlagService = vi.mocked(FeatureFlagService)
 
-const mockedSessionFlagsService = mocked(SessionFlagsService)
-const mockedQueueService = mocked(QueueService)
+const mockedSessionFlagsService = vi.mocked(SessionFlagsService)
+const mockedQueueService = vi.mocked(QueueService)
 
 beforeEach(async () => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('getContextSharingForVolunteer', () => {

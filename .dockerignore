@@ -34,7 +34,7 @@ LICENSE
 .prettierrc.json
 .secret-detection.toml
 docker-compose.yml
-jest.config.*.js
+vitest*.config.mjs
 pgtyped.config.json
 
 # Other directories

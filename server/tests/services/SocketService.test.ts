@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Server, Socket } from 'socket.io'
 import * as cache from '../../cache'
 import {
@@ -17,36 +18,45 @@ import { saveEmptyOfferHistory } from '../../services/SessionOfferService/offer-
 import { redisClient } from '../../services/RedisService'
 import { buildCurrentSession } from '../mocks/generate'
 
-jest.mock('../../cache', () => ({ hgetall: jest.fn() }))
-jest.mock('../../logger', () => ({ error: jest.fn(), info: jest.fn() }))
-jest.mock('../../models/Session/queries', () => ({
-  getUnfulfilledSessions: jest.fn(),
-  getVolunteersInSessions: jest.fn(),
+vi.mock(import('../../cache'), () => ({ hgetall: vi.fn() }))
+vi.mock(import('../../logger'))
+vi.mock(import('../../models/Session/queries'), () => ({
+  getUnfulfilledSessions: vi.fn(),
+  getVolunteersInSessions: vi.fn(),
 }))
-jest.mock('../../models/Volunteer/queries', () => ({
-  getVolunteersSharingOnlineStatus: jest.fn(),
+vi.mock(import('../../models/Volunteer/queries'), () => ({
+  getVolunteersSharingOnlineStatus: vi.fn(),
 }))
-jest.mock('../../services/SessionService', () => ({
-  ensureCanJoinSession: jest.fn(),
-  getCurrentSessionById: jest.fn(),
-  addVolunteerPublicProfileStatsTo: jest.fn(),
+vi.mock(import('../../services/SessionService'), () => ({
+  ensureCanJoinSession: vi.fn(),
+  getCurrentSessionById: vi.fn(),
+  addVolunteerPublicProfileStatsTo: vi.fn(),
 }))
-jest.mock('../../services/SessionHoldsService', () => ({
-  getEligibleOnlineCoaches: jest.fn(),
-  attachHoldData: jest.fn(),
+vi.mock(import('../../services/SessionHoldsService'), () => ({
+  getEligibleOnlineCoaches: vi.fn(),
+  attachHoldData: vi.fn(),
 }))
 
-const mockedGetUnfulfilledSessions = jest.mocked(getUnfulfilledSessions)
-const mockedGetCurrentSessionById = jest.mocked(getCurrentSessionById)
-const mockedGetVolunteersInSessions = jest.mocked(getVolunteersInSessions)
-const mockedGetVolunteersSharingOnlineStatus = jest.mocked(
+const mockedGetUnfulfilledSessions = vi.mocked(getUnfulfilledSessions)
+const mockedGetCurrentSessionById = vi.mocked(getCurrentSessionById)
+const mockedGetVolunteersInSessions = vi.mocked(getVolunteersInSessions)
+const mockedGetVolunteersSharingOnlineStatus = vi.mocked(
   getVolunteersSharingOnlineStatus
 )
-const mockedCache = jest.mocked(cache)
-const mockedSessionHolds = jest.mocked(SessionHoldsService)
+const mockedCache = vi.mocked(cache)
+const mockedSessionHolds = vi.mocked(SessionHoldsService)
 
 // Keep in sync with SocketService's SESSION_LIST_DEBOUNCE_MS.
 const DEBOUNCE_MS = 250
+
+/** A service from a fresh copy of the module, since getInstance keeps the first instance it builds. */
+async function freshSocketService(io: Server): Promise<SocketService> {
+  vi.resetModules()
+  const { default: FreshSocketService } = await import(
+    '../../services/SocketService'
+  )
+  return FreshSocketService.getInstance(io)
+}
 
 describe('SocketService session list broadcasts', () => {
   const session = buildCurrentSession()
@@ -73,14 +83,14 @@ describe('SocketService session list broadcasts', () => {
     studentId: s.student.id,
     holds: [],
   }))
-  const participants = { timeout: jest.fn(), emit: jest.fn() }
-  const volunteers = { emit: jest.fn() }
-  const io = { in: jest.fn(), to: jest.fn() }
+  const participants = { timeout: vi.fn(), emit: vi.fn() }
+  const volunteers = { emit: vi.fn() }
+  const io = { in: vi.fn(), to: vi.fn() }
   let service: SocketService
 
-  beforeEach(() => {
-    jest.resetAllMocks()
-    jest.useFakeTimers()
+  beforeEach(async () => {
+    vi.resetAllMocks()
+    vi.useFakeTimers()
     mockedGetCurrentSessionById.mockResolvedValue(session)
     mockedGetUnfulfilledSessions.mockResolvedValue(sessions)
     mockedCache.hgetall.mockResolvedValue({})
@@ -91,22 +101,18 @@ describe('SocketService session list broadcasts', () => {
         holds: [],
       })
     )
-    io.to.mockReturnValue({ emit: jest.fn() })
+    io.to.mockReturnValue({ emit: vi.fn() })
     participants.timeout.mockReturnThis()
     io.in.mockImplementation((room: string | string[]) =>
       room === 'volunteers' ? volunteers : participants
     )
 
-    jest.isolateModules(() => {
-      const { default: SocketService } =
-        require('../../services/SocketService') as typeof import('../../services/SocketService')
-      service = SocketService.getInstance(io as unknown as Server)
-    })
+    service = await freshSocketService(io as unknown as Server)
   })
 
   afterEach(async () => {
-    jest.clearAllTimers()
-    jest.useRealTimers()
+    vi.clearAllTimers()
+    vi.useRealTimers()
     await redisClient.flushall()
   })
 
@@ -114,20 +120,20 @@ describe('SocketService session list broadcasts', () => {
     // Three changes 100ms apart, so each one lands inside the previous
     // change's 250ms debounce window: t=0ms, t=100ms, t=200ms.
     for (let change = 0; change < 3; change++) {
-      if (change > 0) await jest.advanceTimersByTimeAsync(100)
+      if (change > 0) await vi.advanceTimersByTimeAsync(100)
       await service.emitSessionChange(session.id)
     }
 
     // Every change restarts the window, so the broadcast is due 250ms after
     // the *last* change (t=450ms), not the first (t=250ms). Stopping 1ms short
     // proves the earlier changes did not each trigger their own broadcast.
-    await jest.advanceTimersByTimeAsync(DEBOUNCE_MS - 1)
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 1)
     expect(mockedGetUnfulfilledSessions).not.toHaveBeenCalled()
     expect(volunteers.emit).not.toHaveBeenCalled()
 
     // Crossing the trailing edge collapses all three changes into a single
     // db read and a single broadcast to the volunteers room.
-    await jest.advanceTimersByTimeAsync(1)
+    await vi.advanceTimersByTimeAsync(1)
     expect(mockedGetUnfulfilledSessions).toHaveBeenCalledTimes(1)
     expect(volunteers.emit).toHaveBeenCalledTimes(1)
     expect(volunteers.emit).toHaveBeenCalledWith('sessions', sessionsWithHolds)
@@ -144,19 +150,19 @@ describe('SocketService session list broadcasts', () => {
     // The older refresh fires on schedule but hangs on its db read, so
     // nothing has reached the volunteers room yet.
     await service.emitSessionChange(session.id)
-    await jest.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
     expect(volunteers.emit).not.toHaveBeenCalled()
 
     // The newer refresh resolves first and wins the room.
     await service.emitSessionChange(session.id)
-    await jest.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
     expect(volunteers.emit).toHaveBeenCalledTimes(1)
     expect(volunteers.emit).toHaveBeenCalledWith('sessions', [])
 
     // The stale older refresh finally resolves and must be dropped rather
     // than overwrite the fresher list volunteers already received.
     olderQuery.resolve(sessions)
-    await jest.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(0)
     expect(volunteers.emit).toHaveBeenCalledTimes(1)
   })
 
@@ -170,7 +176,7 @@ describe('SocketService session list broadcasts', () => {
     })
 
     await service.emitSessionChange(session.id)
-    await jest.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
 
     expect(volunteers.emit).toHaveBeenCalledWith('sessions', [])
   })
@@ -181,16 +187,11 @@ describe('SocketService.joinSession', () => {
   let service: SocketService
   let refusal: Error
 
-  beforeEach(() => {
-    jest.resetAllMocks()
-    jest.isolateModules(() => {
-      const { default: SocketService } =
-        require('../../services/SocketService') as typeof import('../../services/SocketService')
-      const { SessionJoinError } =
-        require('../../models/Errors') as typeof import('../../models/Errors')
-      service = SocketService.getInstance({} as Server)
-      refusal = new SessionJoinError({ message: 'Session has ended' })
-    })
+  beforeEach(async () => {
+    vi.resetAllMocks()
+    service = await freshSocketService({} as Server)
+    const { SessionJoinError } = await import('../../models/Errors')
+    refusal = new SessionJoinError({ message: 'Session has ended' })
   })
 
   test.each([
@@ -203,10 +204,10 @@ describe('SocketService.joinSession', () => {
       'session-a',
     ],
   ])('on a join that is %s', async (_, isRefusal, current, expected) => {
-    jest
-      .mocked(ensureCanJoinSession)
-      .mockRejectedValue(isRefusal ? refusal : new Error('db down'))
-    const socket = { data: { sessionId: current }, leave: jest.fn() }
+    vi.mocked(ensureCanJoinSession).mockRejectedValue(
+      isRefusal ? refusal : new Error('db down')
+    )
+    const socket = { data: { sessionId: current }, leave: vi.fn() }
 
     await expect(
       service.joinSession(socket as unknown as Socket, user, 'session-a')
@@ -220,17 +221,17 @@ describe('SocketService.joinSession', () => {
 })
 
 describe('SocketService coach statuses', () => {
-  const statusRoom = { emit: jest.fn() }
-  const presence = { timeout: jest.fn(), fetchSockets: jest.fn() }
-  const io = { in: jest.fn(), to: jest.fn() }
+  const statusRoom = { emit: vi.fn() }
+  const presence = { timeout: vi.fn(), fetchSockets: vi.fn() }
+  const io = { in: vi.fn(), to: vi.fn() }
   let service: SocketService
 
   function connectedSocket(userId: string) {
     return { rooms: new Set([userId]) }
   }
 
-  beforeEach(() => {
-    jest.resetAllMocks()
+  beforeEach(async () => {
+    vi.resetAllMocks()
     io.to.mockReturnValue(statusRoom)
     io.in.mockReturnValue(presence)
     presence.timeout.mockReturnThis()
@@ -238,11 +239,7 @@ describe('SocketService coach statuses', () => {
     mockedGetVolunteersInSessions.mockResolvedValue([])
     mockedGetVolunteersSharingOnlineStatus.mockResolvedValue([])
 
-    jest.isolateModules(() => {
-      const { default: SocketService } =
-        require('../../services/SocketService') as typeof import('../../services/SocketService')
-      service = SocketService.getInstance(io as unknown as Server)
-    })
+    service = await freshSocketService(io as unknown as Server)
   })
 
   describe('getVolunteerStatuses', () => {

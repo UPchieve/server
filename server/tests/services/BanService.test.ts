@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as BanService from '../../services/BanService'
 import * as SessionRepo from '../../models/Session'
 import * as UsersRepo from '../../models/User'
@@ -8,16 +8,16 @@ import { ACCOUNT_USER_ACTIONS } from '../../constants'
 import { CurrentSession } from '../../types/session'
 import logger from '../../logger'
 
-jest.mock('../../models/Session')
-jest.mock('../../models/User')
-jest.mock('../../models/ModerationInfractions')
-jest.mock('../../models/UserAction')
-jest.mock('../../logger')
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/User'))
+vi.mock(import('../../models/ModerationInfractions'))
+vi.mock(import('../../models/UserAction'))
+vi.mock(import('../../logger'))
 
-const mockSessionRepo = mocked(SessionRepo)
-const mockUsersRepo = mocked(UsersRepo)
-const mockModerationInfractionsRepo = mocked(ModerationInfractionsRepo)
-const mockUserActionRepo = mocked(UserActionRepo)
+const mockSessionRepo = vi.mocked(SessionRepo)
+const mockUsersRepo = vi.mocked(UsersRepo)
+const mockModerationInfractionsRepo = vi.mocked(ModerationInfractionsRepo)
+const mockUserActionRepo = vi.mocked(UserActionRepo)
 
 const STUDENT_ID = 'student-id'
 const VOLUNTEER_ID = 'volunteer-id'
@@ -36,7 +36,7 @@ function buildCurrentSession(
 
 describe('removePartnerLiveMediaBan', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockSessionRepo.getCurrentSessionByUserId.mockResolvedValue(
       buildCurrentSession()
     )

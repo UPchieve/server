@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest'
 import * as CacheService from '../../cache'
 import * as VolunteerService from '../../services/VolunteerService'
 import * as logger from '../../logger'
@@ -7,13 +8,13 @@ import updateCachedVolunteersForTextNotifications, {
 import { TextableVolunteer } from '../../models/Volunteer'
 import { buildTextableVolunteer } from '../mocks/generate'
 
-jest.mock('../../cache')
-jest.mock('../../services/VolunteerService')
-jest.mock('../../logger')
+vi.mock(import('../../cache'))
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../logger'))
 
-const mockCacheService = jest.mocked(CacheService)
-const mockVolunteerService = jest.mocked(VolunteerService)
-const mockLogger = jest.mocked(logger)
+const mockCacheService = vi.mocked(CacheService)
+const mockVolunteerService = vi.mocked(VolunteerService)
+const mockLogger = vi.mocked(logger)
 it('Caches the volunteers', async () => {
   const eligibleVolunteers: TextableVolunteer[] = [
     buildTextableVolunteer(),

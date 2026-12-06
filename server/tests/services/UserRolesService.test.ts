@@ -1,5 +1,4 @@
-import { mocked } from 'jest-mock'
-
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as UserRolesService from '../../services/UserRolesService'
 import * as UserRepo from '../../models/User/queries'
 import * as CacheService from '../../cache'
@@ -9,15 +8,15 @@ import type { UserRole } from '../../types/users'
 
 import * as SessionOfferService from '../../services/SessionOfferService'
 
-jest.mock('../../models/User/queries')
-jest.mock('../../cache')
-jest.mock('../../services/SessionOfferService')
-const mockedUserRepo = mocked(UserRepo)
-const mockedCacheService = mocked(CacheService)
-const mockedSessionOfferService = mocked(SessionOfferService)
+vi.mock(import('../../models/User/queries'))
+vi.mock(import('../../cache'))
+vi.mock(import('../../services/SessionOfferService'))
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedCacheService = vi.mocked(CacheService)
+const mockedSessionOfferService = vi.mocked(SessionOfferService)
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('RoleContext', () => {

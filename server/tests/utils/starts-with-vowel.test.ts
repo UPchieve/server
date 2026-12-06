@@ -1,3 +1,4 @@
+import { test, expect } from 'vitest'
 import startsWithVowel from '../../utils/starts-with-vowel'
 
 test('Should return true for vowels', () => {

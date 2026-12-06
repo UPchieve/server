@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { test, expect } from 'vitest'
 import { getVolunteerPartnerOrgIdByKey } from '../../models/VolunteerPartnerOrg'
 
 test('getVolunteerPartnerOrgIdByKey when VPO with key exists', async () => {

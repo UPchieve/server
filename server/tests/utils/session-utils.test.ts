@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { isGenerallyAvailableSession } from '../../utils/session-utils'
 import { getUuid } from '../../models/pgUtils'
 

@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeVolunteers } from '../../../router/api/volunteers'
@@ -29,21 +29,21 @@ function isAdmin(
   next()
 }
 
-jest.mock('../../../controllers/VolunteersCtrl')
-jest.mock('../../../services/VolunteerService')
-jest.mock('../../../cache')
-jest.mock('../../../logger')
-jest.mock('../../../services/AnalyticsService')
-jest.mock('../../../services/SocketService')
-jest.mock('../../../utils/auth-utils', () => ({
+vi.mock(import('../../../controllers/VolunteersCtrl'))
+vi.mock(import('../../../services/VolunteerService'))
+vi.mock(import('../../../cache'))
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../services/AnalyticsService'))
+vi.mock(import('../../../services/SocketService'))
+vi.mock(import('../../../utils/auth-utils'), () => ({
   authPassport: {
     isAdmin,
   },
 }))
 
-const mockedVolunteersCtrl = mocked(VolunteersCtrl)
-const mockedVolunteerService = mocked(VolunteerService)
-const mockedCache = mocked(cache)
+const mockedVolunteersCtrl = vi.mocked(VolunteersCtrl)
+const mockedVolunteerService = vi.mocked(VolunteerService)
+const mockedCache = vi.mocked(cache)
 
 const router = mockRouter()
 routeVolunteers(router)
@@ -69,7 +69,7 @@ function sendPost(
 
 describe('routeVolunteers', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/volunteers/availability/:certifiedSubject', () => {
@@ -274,7 +274,7 @@ describe('routeVolunteers', () => {
     })
 
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     test('returns no check-in for a coach who is not on hold', async () => {
@@ -307,8 +307,8 @@ describe('routeVolunteers', () => {
   describe('POST /api/volunteers/queue/check-in', () => {
     beforeEach(async () => {
       await redisClient.flushall()
-      mocked(SocketService.getInstance).mockReturnValue({
-        emitCheckedIn: jest.fn(),
+      vi.mocked(SocketService.getInstance).mockReturnValue({
+        emitCheckedIn: vi.fn(),
       } as unknown as SocketService)
     })
 

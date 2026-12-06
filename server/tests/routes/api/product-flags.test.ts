@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import {
@@ -12,13 +12,13 @@ import * as UserProductFlagsService from '../../../services/UserProductFlagsServ
 import * as IncentiveProgramService from '../../../services/IncentiveProgramService'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../models/UserProductFlags/queries')
-jest.mock('../../../services/UserProductFlagsService')
-jest.mock('../../../services/IncentiveProgramService')
+vi.mock(import('../../../models/UserProductFlags/queries'))
+vi.mock(import('../../../services/UserProductFlagsService'))
+vi.mock(import('../../../services/IncentiveProgramService'))
 
-const mockedRepo = mocked(UserProductFlagsRepo)
-const mockedService = mocked(UserProductFlagsService)
-const mockedIncentiveService = mocked(IncentiveProgramService)
+const mockedRepo = vi.mocked(UserProductFlagsRepo)
+const mockedService = vi.mocked(UserProductFlagsService)
+const mockedIncentiveService = vi.mocked(IncentiveProgramService)
 
 let mockUser = buildVolunteer()
 function mockGetUser() {
@@ -44,7 +44,7 @@ function sendPost(path: string, payload?: object): Promise<Response> {
 
 describe('routeProductFlags', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
   })
 

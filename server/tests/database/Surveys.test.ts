@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect, afterEach, beforeAll } from 'vitest'
 import { getClient } from '../../db'
 import { getPostsessionSurveyDefinition } from '../../models/Survey'
 import { insertSingleRow } from '../db-utils'

@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi, type Mock } from 'vitest'
 import { Server } from 'socket.io'
 import { routeSockets } from '../../../router/api/sockets'
 import * as SessionService from '../../../services/SessionService'
@@ -16,38 +17,39 @@ import {
   buildDirectMessage,
 } from '../../mocks/generate'
 import { extractSocketUser } from '../../../router/extract-user'
-import { mocked } from 'jest-mock'
 
-jest.mock('../../../router/middleware/session', () => jest.fn())
-jest.mock('../../../services/SessionService')
-jest.mock('../../../services/DirectMessageService')
-jest.mock('../../../services/SocketService')
-jest.mock('../../../router/extract-user')
-jest.mock('../../../utils/newRelicUtil', () => ({
+vi.mock(import('../../../router/middleware/session'), () => ({
+  default: vi.fn(),
+}))
+vi.mock(import('../../../services/SessionService'))
+vi.mock(import('../../../services/DirectMessageService'))
+vi.mock(import('../../../services/SocketService'))
+vi.mock(import('../../../router/extract-user'))
+vi.mock(import('../../../utils/newRelicUtil'), () => ({
   observeWebTransaction: (_url: string, fn: () => Promise<void>) => fn(),
 }))
 
-const mockedSessionService = mocked(SessionService)
-const mockedSocketService = mocked(SocketService)
-const mockedDirectMessageService = mocked(DirectMessageService)
-const mockedExtractSocketUser = mocked(extractSocketUser)
+const mockedSessionService = vi.mocked(SessionService)
+const mockedSocketService = vi.mocked(SocketService)
+const mockedDirectMessageService = vi.mocked(DirectMessageService)
+const mockedExtractSocketUser = vi.mocked(extractSocketUser)
 
 let mockUser = buildUserContactInfo()
 
 function mockIo() {
   type BroadcastMock = {
-    to: jest.Mock<BroadcastMock, [string]>
-    emit: jest.Mock
+    to: Mock<(room: string) => BroadcastMock>
+    emit: Mock
   }
-  const broadcast = { rooms: [] as string[], emit: jest.fn() }
+  const broadcast = { rooms: [] as string[], emit: vi.fn() }
   const chain: BroadcastMock = {
-    to: jest.fn((room: string): BroadcastMock => {
+    to: vi.fn((room: string): BroadcastMock => {
       broadcast.rooms.push(room)
       return chain
     }),
     emit: broadcast.emit,
   }
-  return { io: { use: jest.fn(), on: jest.fn(), to: chain.to }, broadcast }
+  return { io: { use: vi.fn(), on: vi.fn(), to: chain.to }, broadcast }
 }
 
 function connectSocket(io = mockIo().io) {
@@ -59,13 +61,13 @@ function connectSocket(io = mockIo().io) {
     request: { user: mockUser },
     recovered: false,
     data: {},
-    conn: { on: jest.fn(), once: jest.fn() },
-    join: jest.fn(),
-    leave: jest.fn(),
-    emit: jest.fn(),
-    on: jest.fn(),
-    onAny: jest.fn(),
-    onAnyOutgoing: jest.fn(),
+    conn: { on: vi.fn(), once: vi.fn() },
+    join: vi.fn(),
+    leave: vi.fn(),
+    emit: vi.fn(),
+    on: vi.fn(),
+    onAny: vi.fn(),
+    onAnyOutgoing: vi.fn(),
   }
   onConnection(socket as unknown as SocketUser)
   return socket
@@ -73,7 +75,7 @@ function connectSocket(io = mockIo().io) {
 
 describe('routeSockets', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUserContactInfo()
     mockedExtractSocketUser.mockResolvedValue(mockUser)
   })
@@ -92,7 +94,7 @@ describe('routeSockets', () => {
 
   test('sessions:join failure ack carries the refusal code', async () => {
     mockedSocketService.getInstance.mockReturnValue({
-      joinSession: jest.fn().mockRejectedValue(
+      joinSession: vi.fn().mockRejectedValue(
         new SessionJoinError({
           message: 'session ended',
           code: 'SESSION_ENDED',
@@ -103,7 +105,7 @@ describe('routeSockets', () => {
     const onJoin = socket.on.mock.calls.find(
       ([event]) => event === 'sessions:join'
     )![1]
-    const callback = jest.fn()
+    const callback = vi.fn()
 
     await onJoin({ sessionId: 'session-id' }, callback)
 
@@ -114,7 +116,7 @@ describe('routeSockets', () => {
 
   describe('direct-message:send', () => {
     beforeEach(() => {
-      jest.clearAllMocks()
+      vi.clearAllMocks()
     })
 
     function getHandler(socket: ReturnType<typeof connectSocket>) {

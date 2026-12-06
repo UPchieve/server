@@ -1,19 +1,19 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import moment from 'moment'
 import spawnEmailWeeklyHourSummaryJobs from '../../worker/jobs/spawnEmailWeeklyHourSummaryJobs'
 import * as VolunteerQueries from '../../models/Volunteer/queries'
 import QueueService from '../../services/QueueService'
 import { getDbUlid } from '../../models/pgUtils'
 
-jest.mock('../../models/Volunteer/queries')
-jest.mock('../../services/QueueService')
+vi.mock(import('../../models/Volunteer/queries'))
+vi.mock(import('../../services/QueueService'))
 
-const mockedVolunteerQueries = mocked(VolunteerQueries)
-const mockedQueueService = mocked(QueueService)
+const mockedVolunteerQueries = vi.mocked(VolunteerQueries)
+const mockedQueueService = vi.mocked(QueueService)
 
 describe('spawnEmailWeeklyHourSummaryJobs', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should spawn jobs for all volunteers when no parameters provided (happy path)', async () => {

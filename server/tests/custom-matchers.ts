@@ -1,3 +1,5 @@
+import { expect } from 'vitest'
+
 expect.extend({
   toBeTransactionClient(received: any) {
     if (typeof received.query === 'function') {
@@ -29,12 +31,9 @@ expect.extend({
   },
 })
 
-declare global {
-  namespace jest {
-    interface Expect {
-      toBeTransactionClient(): CustomMatcherResult
-      toBeTraceClient(): CustomMatcherResult
-    }
+declare module 'vitest' {
+  interface AsymmetricMatchersContaining {
+    toBeTransactionClient(): unknown
+    toBeTraceClient(): unknown
   }
 }
-export {}

@@ -1,11 +1,12 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 import { validateRequestRecaptcha } from '../../services/RecaptchaService'
 import axios from 'axios'
 
-jest.mock('axios')
+vi.mock(import('axios'))
 describe('RecaptchaService', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    const axiosPostMock = axios.post as jest.Mock
+    vi.resetAllMocks()
+    const axiosPostMock = axios.post as Mock
     axiosPostMock.mockResolvedValue({
       data: {
         score: 1.0,
@@ -30,7 +31,7 @@ describe('RecaptchaService', () => {
   })
 
   it('Should return false if the score cannot be retrieved', async () => {
-    const axiosPostMock = axios.post as jest.Mock
+    const axiosPostMock = axios.post as Mock
     axiosPostMock.mockResolvedValue({
       data: {
         success: false,
@@ -45,7 +46,7 @@ describe('RecaptchaService', () => {
   })
 
   it('Should return false if the score is below threshold', async () => {
-    const axiosPostMock = axios.post as jest.Mock
+    const axiosPostMock = axios.post as Mock
     axiosPostMock.mockResolvedValue({
       data: {
         score: 0.0,

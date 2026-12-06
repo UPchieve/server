@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
 import { getUuid } from '../../models/pgUtils'
 import * as ModerationService from '../../services/ModerationService'
@@ -13,30 +14,30 @@ import moderateSessionTranscript, {
 import { LiveMediaModerationCategories } from '../../services/ModerationService/types'
 import { UserSessionFlags } from '../../constants'
 
-jest.mock('../../logger')
-jest.mock('../../services/ModerationService')
-jest.mock('../../services/SessionService')
-jest.mock('../../services/VisionService')
-jest.mock('../../services/WhiteboardService')
-jest.mock('../../utils/fetch-remote-js')
-jest.mock('module-from-string')
-jest.mock('../../clients/langfuse')
+vi.mock(import('../../logger'))
+vi.mock(import('../../services/ModerationService'))
+vi.mock(import('../../services/SessionService'))
+vi.mock(import('../../services/VisionService'))
+vi.mock(import('../../services/WhiteboardService'))
+vi.mock(import('../../utils/fetch-remote-js'))
+vi.mock(import('module-from-string'))
+vi.mock(import('../../clients/langfuse'))
 
-const mockedModerationService = jest.mocked(ModerationService)
-const mockedSessionService = jest.mocked(SessionService)
-const mockedVisionService = jest.mocked(VisionService)
-const mockedWhiteboardService = jest.mocked(WhiteboardService)
+const mockedModerationService = vi.mocked(ModerationService)
+const mockedSessionService = vi.mocked(SessionService)
+const mockedVisionService = vi.mocked(VisionService)
+const mockedWhiteboardService = vi.mocked(WhiteboardService)
 
 const sessionId = getUuid()
 const job = { data: { sessionId } } as Job<ModerateSessionTranscriptJobData>
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 
-  jest.mocked(langfuseClient).trace.mockReturnValue({} as never)
-  jest.mocked(fetchRemoteJs).mockResolvedValue('')
-  jest.mocked(importFromStringSync).mockReturnValue({
-    Zwibbler: { save: jest.fn().mockReturnValue('whiteboard-image') },
+  vi.mocked(langfuseClient).trace.mockReturnValue({} as never)
+  vi.mocked(fetchRemoteJs).mockResolvedValue('')
+  vi.mocked(importFromStringSync).mockReturnValue({
+    Zwibbler: { save: vi.fn().mockReturnValue('whiteboard-image') },
   })
 
   mockedWhiteboardService.getDocFromStorage.mockResolvedValue('a-doc')

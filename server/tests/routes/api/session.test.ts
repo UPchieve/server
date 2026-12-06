@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
@@ -47,39 +47,38 @@ function isAdmin(
 }
 
 const socketService = {
-  emitSessionChange: jest.fn(),
-  emitSessionPresence: jest.fn(),
+  emitSessionChange: vi.fn(),
+  emitSessionPresence: vi.fn(),
 }
 
-jest.mock('../../../services/AssignmentsService')
-jest.mock('../../../services/AzureService')
-jest.mock('../../../services/SessionMeetingService')
-jest.mock('../../../services/SessionService')
-jest.mock('../../../services/SessionSummariesService')
-jest.mock('../../../services/SocketService', () => ({
-  __esModule: true,
+vi.mock(import('../../../services/AssignmentsService'))
+vi.mock(import('../../../services/AzureService'))
+vi.mock(import('../../../services/SessionMeetingService'))
+vi.mock(import('../../../services/SessionService'))
+vi.mock(import('../../../services/SessionSummariesService'))
+vi.mock(import('../../../services/SocketService'), () => ({
   default: {
-    getInstance: jest.fn(() => socketService),
+    getInstance: vi.fn(() => socketService),
   },
 }))
-jest.mock('../../../services/SurveyService')
-jest.mock('../../../services/TutorBotService')
-jest.mock('../../../services/WhiteboardTokenService')
-jest.mock('../../../utils/auth-utils', () => ({
+vi.mock(import('../../../services/SurveyService'))
+vi.mock(import('../../../services/TutorBotService'))
+vi.mock(import('../../../services/WhiteboardTokenService'))
+vi.mock(import('../../../utils/auth-utils'), () => ({
   authPassport: {
     isAdmin,
   },
 }))
 
-const mockedAssignmentsService = mocked(AssignmentsService)
-const mockedAzureService = mocked(AzureService)
-const mockedSessionMeetingService = mocked(SessionMeetingService)
-const mockedSessionService = mocked(SessionService)
-const mockedSocketServiceModule = mocked(SocketServiceModule)
-const mockedSessionSummariesService = mocked(SessionSummariesService)
-const mockedSurveyService = mocked(SurveyService)
-const mockedTutorBotService = mocked(TutorBotService)
-const mockedWhiteboardTokenService = mocked(WhiteboardTokenService)
+const mockedAssignmentsService = vi.mocked(AssignmentsService)
+const mockedAzureService = vi.mocked(AzureService)
+const mockedSessionMeetingService = vi.mocked(SessionMeetingService)
+const mockedSessionService = vi.mocked(SessionService)
+const mockedSocketServiceModule = vi.mocked(SocketServiceModule)
+const mockedSessionSummariesService = vi.mocked(SessionSummariesService)
+const mockedSurveyService = vi.mocked(SurveyService)
+const mockedTutorBotService = vi.mocked(TutorBotService)
+const mockedWhiteboardTokenService = vi.mocked(WhiteboardTokenService)
 
 let mockUser = buildUser()
 const userAgent = 'test-user-agent'
@@ -121,7 +120,7 @@ function sendPut(
 
 describe('routeSession', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
     mockedSocketServiceModule.default.getInstance.mockReturnValue(
       socketService as never
@@ -138,7 +137,7 @@ describe('routeSession', () => {
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   describe('POST /api/session/:sessionId/whiteboard-token', () => {

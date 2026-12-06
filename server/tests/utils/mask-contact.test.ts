@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { maskContact, maskEmail, maskPhone } from '../../utils/mask-contact'
 
 describe('maskContact', () => {

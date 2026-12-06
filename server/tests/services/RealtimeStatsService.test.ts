@@ -1,12 +1,13 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as RealtimeStatsService from '../../services/RealtimeStatsService'
 import * as SessionRepo from '../../models/Session'
 import * as Cache from '../../cache'
 
-jest.mock('../../models/Session')
-jest.mock('../../cache')
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../cache'))
 
-const mockedCache = jest.mocked(Cache)
-const mockedSessionRepo = jest.mocked(SessionRepo)
+const mockedCache = vi.mocked(Cache)
+const mockedSessionRepo = vi.mocked(SessionRepo)
 const STUDENTS_SERVED_THIS_YEAR = 5
 const NUM_ONGOING_SESSIONS = 2
 
@@ -17,7 +18,7 @@ describe('getVolunteerFacingStats', () => {
   }
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('Returns cached stats', async () => {

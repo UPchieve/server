@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockRouter } from '../../mock-app'
 import { routeReports } from '../../../router/api/reports'
@@ -20,15 +20,15 @@ function isAdmin(
   next()
 }
 
-jest.mock('../../../utils/auth-utils', () => ({
+vi.mock(import('../../../utils/auth-utils'), () => ({
   authPassport: {
     isAdmin,
   },
 }))
 
-jest.mock('../../../services/ReportService')
+vi.mock(import('../../../services/ReportService'))
 
-const mockedReportService = mocked(ReportService)
+const mockedReportService = vi.mocked(ReportService)
 
 const router = mockRouter()
 routeReports(router)
@@ -51,7 +51,7 @@ const end = '2026-01-31'
 
 describe('routeReports', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/reports/session-report', () => {

@@ -1,3 +1,4 @@
+import { test, expect } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { v4 as uuid } from 'uuid'
 import * as Cache from '../../cache'

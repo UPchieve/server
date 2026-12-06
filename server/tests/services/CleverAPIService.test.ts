@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { SUBJECT_TYPES } from '../../constants'
 import * as CleverAPIService from '../../services/CleverAPIService'
 

@@ -1,3 +1,4 @@
+import { test, expect } from 'vitest'
 import roundToNearestInterval from '../../utils/round-up-to-nearest-interval'
 
 test('Should round up to the nearest interval', () => {

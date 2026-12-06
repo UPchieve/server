@@ -1,8 +1,4 @@
-/**
- * @group database/parallel
- */
-
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeAll, vi } from 'vitest'
 import { getClient } from '../../db'
 import { getDbUlid, Ulid } from '../../models/pgUtils'
 import * as UserCreationService from '../../services/UserCreationService'
@@ -11,17 +7,17 @@ import { getIpWhoIs } from '../../services/IpAddressService'
 import { createChapter } from './seed-utils'
 import { getPhoneNumber } from '../mocks/generate'
 
-jest.mock('../../services/MailService')
-jest.mock('../../services/VolunteerService')
-jest.mock('../../services/IpAddressService', () => ({
-  ...jest.requireActual('../../services/IpAddressService'),
-  getIpWhoIs: jest.fn(),
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../services/IpAddressService'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getIpWhoIs: vi.fn(),
 }))
 
 const client = getClient()
 
 beforeAll(() => {
-  mocked(getIpWhoIs).mockResolvedValue({ country_code: 'US' } as any)
+  vi.mocked(getIpWhoIs).mockResolvedValue({ country_code: 'US' } as any)
 })
 
 const SIGNUP_PATHS = [

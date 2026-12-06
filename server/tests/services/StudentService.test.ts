@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { getFirstName } from '../mocks/generate'
 import * as StudentRepo from '../../models/Student/queries'
 import { getDbUlid } from '../../models/pgUtils'
@@ -9,20 +9,20 @@ import config from '../../config'
 import * as UserActionRepo from '../../models/UserAction/queries'
 import { ACCOUNT_USER_ACTIONS } from '../../constants'
 
-jest.mock('../../models/Student/queries')
-jest.mock('../../models/User/queries')
-jest.mock('../../models/UserAction/queries')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/FavoritingService')
-jest.mock('../../services/VolunteerService')
+vi.mock(import('../../models/Student/queries'))
+vi.mock(import('../../models/User/queries'))
+vi.mock(import('../../models/UserAction/queries'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/FavoritingService'))
+vi.mock(import('../../services/VolunteerService'))
 
-const mockedStudentRepo = mocked(StudentRepo)
-const mockedUserActionRepo = mocked(UserActionRepo)
-const mockedFavoritingService = mocked(FavoritingService)
-const mockedVolunteerService = mocked(VolunteerService)
+const mockedStudentRepo = vi.mocked(StudentRepo)
+const mockedUserActionRepo = vi.mocked(UserActionRepo)
+const mockedFavoritingService = vi.mocked(FavoritingService)
+const mockedVolunteerService = vi.mocked(VolunteerService)
 
 beforeEach(async () => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   mockedVolunteerService.getVolunteerSubjectNames.mockResolvedValue([])
 })
 

@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { getClient } from '../../db'
 import { Ulid } from '../../models/pgUtils'
 import { USER_BAN_TYPES } from '../../constants'
@@ -29,8 +26,8 @@ import {
   withRealTransaction,
 } from './seed-utils'
 
-jest.mock('../../services/NTHSRenewalDatesService')
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/NTHSRenewalDatesService'))
+vi.mock(import('../../services/MailService'))
 
 const client = getClient()
 
@@ -186,18 +183,18 @@ async function refuses(
 }
 
 beforeEach(() => {
-  jest
-    .mocked(FeatureFlagService.isNthsChapterRenewalEnabled)
-    .mockResolvedValue(true)
-  jest
-    .mocked(NTHSRenewalDatesService.getNthsChapterRenewalDates)
-    .mockResolvedValue(DATES)
+  vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockResolvedValue(
+    true
+  )
+  vi.mocked(
+    NTHSRenewalDatesService.getNthsChapterRenewalDates
+  ).mockResolvedValue(DATES)
 })
 
 function turnRenewalOff() {
-  jest
-    .mocked(FeatureFlagService.isNthsChapterRenewalEnabled)
-    .mockResolvedValue(false)
+  vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockResolvedValue(
+    false
+  )
 }
 
 describe('acceptPresidency', () => {
@@ -512,7 +509,7 @@ describe('chapter lock', () => {
   const LOCK_STATEMENT = /FOR\s+(NO\s+KEY\s+)?UPDATE/i
 
   async function probeChapterLock(groupId: Ulid): Promise<string | undefined> {
-    const other = await (global as any).__TEST_DB_CLIENT__.connect()
+    const other = await client.connect()
     try {
       await other.query(`SET lock_timeout = '200ms'`)
       // FOR SHARE is the join path's mode; only a stronger lock blocks it.

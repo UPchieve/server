@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect } from 'vitest'
 import { getClient } from '../../db'
 import { getDbUlid, Ulid } from '../../models/pgUtils'
 import { getNthsRenewalState } from '../../models/NTHSRenewal'

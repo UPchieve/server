@@ -1,22 +1,22 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as AssignmentsService from '../../services/AssignmentsService'
 import * as TeacherService from '../../services/TeacherService'
 import * as StudentRepo from '../../models/Student'
 import * as SubjectsRepo from '../../models/Subjects'
 import * as TeacherRepo from '../../models/Teacher'
 
-jest.mock('../../models/Student')
-jest.mock('../../models/Subjects')
-jest.mock('../../models/Teacher')
-jest.mock('../../services/AssignmentsService')
-const mockedStudentRepo = mocked(StudentRepo)
-const mockedSubjectsRepo = mocked(SubjectsRepo)
-const mockedTeacherRepo = mocked(TeacherRepo)
-const mockedAssignmentsService = mocked(AssignmentsService)
+vi.mock(import('../../models/Student'))
+vi.mock(import('../../models/Subjects'))
+vi.mock(import('../../models/Teacher'))
+vi.mock(import('../../services/AssignmentsService'))
+const mockedStudentRepo = vi.mocked(StudentRepo)
+const mockedSubjectsRepo = vi.mocked(SubjectsRepo)
+const mockedTeacherRepo = vi.mocked(TeacherRepo)
+const mockedAssignmentsService = vi.mocked(AssignmentsService)
 
 describe('createTeacherClass', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('creates the teacher class', async () => {
@@ -339,7 +339,7 @@ describe('addStudentToTeacherClass', () => {
 
   test('throws error if no class with the class code', async () => {
     mockedTeacherRepo.getTeacherClassByClassCode.mockResolvedValue(undefined)
-    expect(async () => {
+    await expect(async () => {
       await TeacherService.addStudentToTeacherClassByClassCode(
         'teacher-id',
         'class-code'

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import logger from '../../logger'
 import * as PromptService from '../../services/PromptService'
 import * as ClaudeService from '../../services/ClaudeService'
@@ -6,23 +6,22 @@ import * as VisionService from '../../services/VisionService'
 import * as AiObservabilityService from '../../services/AiObservabilityService'
 import * as imageUtils from '../../utils/image-utils'
 
-jest.mock('../../logger')
-jest.mock('../../services/PromptService')
-jest.mock('../../services/ClaudeService')
-jest.mock('../../services/AiObservabilityService')
-jest.mock('../../utils/image-utils')
-jest.mock('../../utils/environments')
-jest.mock('../../config')
+vi.mock(import('../../logger'))
+vi.mock(import('../../services/PromptService'))
+vi.mock(import('../../services/ClaudeService'))
+vi.mock(import('../../services/AiObservabilityService'))
+vi.mock(import('../../utils/image-utils'))
+vi.mock(import('../../utils/environments'))
 
-const mockedLogger = mocked(logger)
-const mockedAiObservabilityService = mocked(AiObservabilityService)
-const mockedPromptService = mocked(PromptService)
-const mockedClaudeService = mocked(ClaudeService)
-const mockedImageUtils = mocked(imageUtils)
+const mockedLogger = vi.mocked(logger)
+const mockedAiObservabilityService = vi.mocked(AiObservabilityService)
+const mockedPromptService = vi.mocked(PromptService)
+const mockedClaudeService = vi.mocked(ClaudeService)
+const mockedImageUtils = vi.mocked(imageUtils)
 
 beforeEach(() => {
-  jest.clearAllMocks()
-  jest.resetAllMocks()
+  vi.clearAllMocks()
+  vi.resetAllMocks()
   mockedAiObservabilityService.runWithTrace.mockImplementation(async (cb) => {
     return { result: await cb({} as any), traceId: '' }
   })

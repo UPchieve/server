@@ -1,13 +1,13 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Test } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { buildAvailability, buildVolunteer } from '../../mocks/generate'
 import { routeCalendar } from '../../../router/api/calendar'
 import * as CalendarCtrl from '../../../controllers/CalendarCtrl'
 
-jest.mock('../../../controllers/CalendarCtrl')
+vi.mock(import('../../../controllers/CalendarCtrl'))
 
-const mockedCalendarCtrl = mocked(CalendarCtrl)
+const mockedCalendarCtrl = vi.mocked(CalendarCtrl)
 const mockUser = buildVolunteer()
 
 function mockGetUser() {
@@ -32,7 +32,7 @@ function sendPost(payload: object): Test {
 
 describe('POST /api/calendar/save', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('should save schedule successfully', async () => {

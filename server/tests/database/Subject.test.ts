@@ -1,6 +1,4 @@
-/**
- * @group database/parallel
- */
+import { describe, it, expect } from 'vitest'
 import * as SubjectRepo from '../../models/Subjects'
 import { SUBJECTS } from '../../constants'
 

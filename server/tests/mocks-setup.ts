@@ -1,15 +1,16 @@
-const redisMockImpl = require('ioredis-mock')
-redisMockImpl.prototype.config = jest.fn()
-jest.mock('ioredis', () => redisMockImpl)
-jest.mock('yjs')
-jest.mock('posthog-node')
-jest.mock('openai')
-jest.mock('@azure/core-auth')
-jest.mock('../services/AnalyticsService')
-jest.mock('../services/FeatureFlagService')
-jest.mock('../services/QueueService')
+import { vi } from 'vitest'
 
-jest.mock('../services/EventsService')
+const redisMockImpl = require('ioredis-mock')
+redisMockImpl.prototype.config = vi.fn()
+vi.mock(import('ioredis'), () => ({ default: redisMockImpl }))
+vi.mock(import('yjs'))
+vi.mock(import('posthog-node'))
+vi.mock(import('openai'))
+vi.mock(import('../services/AnalyticsService'))
+vi.mock(import('../services/FeatureFlagService'))
+vi.mock(import('../services/QueueService'))
+
+vi.mock(import('../services/EventsService'))
 
 const customVolunteerPartnerOrgList =
   process.env.SUBWAY_CUSTOM_VOLUNTEER_PARTNER_ORGS || 'example'
@@ -23,8 +24,8 @@ const priorityMatchingSponsorOrgList =
   process.env.SUBWAY_PRIORITY_MATCHING_SPONSOR_ORGS || 'sponsor,sponsor2'
 const priorityMatchingSponsorOrgs = priorityMatchingSponsorOrgList.split(',')
 
-jest.mock('../config', () => {
-  return {
+vi.mock(import('../config'), () => {
+  const config = {
     NODE_ENV: 'dev',
     postgresHost: 'localhost', // will not be used in testing
     postgresPort: 5432, // will not be used in testing
@@ -205,16 +206,16 @@ jest.mock('../config', () => {
     totpEncryptionKey: 'test-encryption-key',
     totpIssuer: 'upchieve-test',
   }
+  return { default: config }
 })
 
-// TODO: have Jest automock.
-//       Jest default mock results in error like "newrelic_1.default.noticeError is not a function" for example
-jest.mock('newrelic', () => {
-  return {
-    noticeError: jest.fn().mockImplementation(() => {
+// A factory, since automocking newrelic would load the real agent.
+vi.mock(import('newrelic'), () => {
+  const newrelic = {
+    noticeError: vi.fn().mockImplementation(() => {
       return
     }),
-    startSegment: jest
+    startSegment: vi
       .fn()
       .mockImplementation(
         async (
@@ -223,10 +224,11 @@ jest.mock('newrelic', () => {
           handler: () => Promise<unknown>
         ) => await handler()
       ),
-    addCustomAttribute: jest.fn().mockImplementation(() => {
+    addCustomAttribute: vi.fn().mockImplementation(() => {
       return
     }),
   }
+  return { default: newrelic }
 })
 
 // initialize global postgres connection vars

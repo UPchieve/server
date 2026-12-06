@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, vi } from 'vitest'
 import axios from 'axios'
 import config from '../../config'
 import { Response } from 'express'
@@ -9,11 +10,11 @@ import { PhotoDnaMatchError, PhotoDnaServiceError } from '../../models/Errors'
 import { resError } from '../../router/res-error'
 import { getPhotoDnaMatchCheckFlag } from '../../services/FeatureFlagService'
 
-jest.mock('axios')
-jest.mock('../../services/AzureService')
-jest.mock('../../models/ModerationInfractions')
-jest.mock('../../utils/image-utils')
-jest.mock('../../logger')
+vi.mock(import('axios'))
+vi.mock(import('../../services/AzureService'))
+vi.mock(import('../../models/ModerationInfractions'))
+vi.mock(import('../../utils/image-utils'))
+vi.mock(import('../../logger'))
 
 const image = {
   buffer: Buffer.from('fake-image'),
@@ -40,13 +41,13 @@ const matchResponse = {
 const check = () => PhotoDnaService.checkAgainstPhotoDNA(image, 'user1')
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  jest.mocked(getPhotoDnaMatchCheckFlag).mockResolvedValue(true)
-  jest.mocked(getFileType).mockReturnValue({ mime: 'image/png', ext: 'png' })
+  vi.resetAllMocks()
+  vi.mocked(getPhotoDnaMatchCheckFlag).mockResolvedValue(true)
+  vi.mocked(getFileType).mockReturnValue({ mime: 'image/png', ext: 'png' })
 })
 
 it('allows a confirmed clean image without recording an infraction', async () => {
-  jest.mocked(axios.post).mockResolvedValue({ data: cleanResponse })
+  vi.mocked(axios.post).mockResolvedValue({ data: cleanResponse })
   await expect(check()).resolves.toBe('clean')
   expect(ModerationRepo.insertModerationInfraction).not.toHaveBeenCalled()
   expect(AzureService.uploadBlobFile).not.toHaveBeenCalled()
@@ -55,7 +56,7 @@ it('allows a confirmed clean image without recording an infraction', async () =>
 it.each(['application/octet-stream', 'text/plain', 'image/jpeg'])(
   'screens a detected PNG even when the upload declares %s',
   async (mimetype) => {
-    jest.mocked(axios.post).mockResolvedValue({ data: cleanResponse })
+    vi.mocked(axios.post).mockResolvedValue({ data: cleanResponse })
     const file = { ...image, mimetype }
 
     await PhotoDnaService.checkAgainstPhotoDNA(file, 'user1')
@@ -78,7 +79,7 @@ it.each([
 ])(
   'skips unsupported or unrecognized files without calling PhotoDNA: %j',
   async (type) => {
-    jest.mocked(getFileType).mockReturnValue(type)
+    vi.mocked(getFileType).mockReturnValue(type)
 
     await expect(check()).resolves.toBe('unsupported')
 
@@ -89,7 +90,7 @@ it.each([
 )
 
 it('skips MIME detection and PhotoDNA when the feature flag is disabled', async () => {
-  jest.mocked(getPhotoDnaMatchCheckFlag).mockResolvedValue(false)
+  vi.mocked(getPhotoDnaMatchCheckFlag).mockResolvedValue(false)
 
   await expect(check()).resolves.toBe('disabled')
 
@@ -98,8 +99,8 @@ it('skips MIME detection and PhotoDNA when the feature flag is disabled', async 
 })
 
 it('rejects a confirmed match and records its details', async () => {
-  jest.mocked(axios.post).mockResolvedValue({ data: matchResponse })
-  jest.mocked(ModerationRepo.insertModerationInfraction).mockResolvedValue({
+  vi.mocked(axios.post).mockResolvedValue({ data: matchResponse })
+  vi.mocked(ModerationRepo.insertModerationInfraction).mockResolvedValue({
     id: 'infraction1',
   } as Awaited<ReturnType<typeof ModerationRepo.insertModerationInfraction>>)
 
@@ -134,7 +135,7 @@ it.each([
   { ...cleanResponse, IsMatch: undefined },
   { ...cleanResponse, IsMatch: 'false' },
 ])('rejects an unsuccessful or malformed response: %j', async (data) => {
-  jest.mocked(axios.post).mockResolvedValue({ data })
+  vi.mocked(axios.post).mockResolvedValue({ data })
   await expect(check()).rejects.toBeInstanceOf(PhotoDnaServiceError)
   expect(ModerationRepo.insertModerationInfraction).not.toHaveBeenCalled()
   expect(AzureService.uploadBlobFile).not.toHaveBeenCalled()
@@ -143,8 +144,8 @@ it.each([
 it.each([undefined, 401, 429, 503])(
   'treats request failure with HTTP status %s as a service error',
   async (status) => {
-    jest.mocked(axios.isAxiosError).mockReturnValue(true)
-    jest.mocked(axios.post).mockRejectedValue({
+    vi.mocked(axios.isAxiosError).mockReturnValue(true)
+    vi.mocked(axios.post).mockRejectedValue({
       code: 'ERR_REQUEST',
       response: { status },
       config: {
@@ -173,18 +174,18 @@ it.each(['database', 'quarantine'])(
   'propagates %s failures instead of inventing a match error',
   async (stage) => {
     const error = new Error(`${stage} failed`)
-    jest.mocked(axios.post).mockResolvedValue({ data: matchResponse })
+    vi.mocked(axios.post).mockResolvedValue({ data: matchResponse })
     if (stage === 'database') {
-      jest
-        .mocked(ModerationRepo.insertModerationInfraction)
-        .mockRejectedValue(error)
+      vi.mocked(ModerationRepo.insertModerationInfraction).mockRejectedValue(
+        error
+      )
     } else {
-      jest.mocked(ModerationRepo.insertModerationInfraction).mockResolvedValue({
+      vi.mocked(ModerationRepo.insertModerationInfraction).mockResolvedValue({
         id: 'infraction1',
       } as Awaited<
         ReturnType<typeof ModerationRepo.insertModerationInfraction>
       >)
-      jest.mocked(AzureService.uploadBlobFile).mockRejectedValue(error)
+      vi.mocked(AzureService.uploadBlobFile).mockRejectedValue(error)
     }
     await expect(check()).rejects.toBe(error)
     if (stage === 'database')
@@ -193,7 +194,7 @@ it.each(['database', 'quarantine'])(
 )
 
 it('returns a retry message with HTTP 503 for a service failure', () => {
-  const res = { status: jest.fn().mockReturnThis(), json: jest.fn() }
+  const res = { status: vi.fn().mockReturnThis(), json: vi.fn() }
   resError(
     res as unknown as Response,
     new PhotoDnaServiceError({ message: 'Internal diagnostic' })

@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, beforeAll, vi } from 'vitest'
 import './mocks'
 import { faker } from '@faker-js/faker'
 import {
@@ -39,7 +40,7 @@ import { Issuer } from '../../../services/FederatedCredentialService'
 
 describe('rosterPartnerStudents', () => {
   beforeAll(() => installAuthAndSignupMocks('Roster'))
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test('validates input', async () => {
     const data = buildRosterStudent({ proxyEmail: faker.internet.email() })
@@ -163,7 +164,7 @@ describe('rosterPartnerStudents', () => {
 
 describe('registerStudent', () => {
   beforeAll(() => installAuthAndSignupMocks('Roster'))
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test('adds user, student_profile, and other user-related rows', async () => {
     const USER_ID = 'registerStudentAll'
@@ -479,7 +480,7 @@ describe('registerStudent', () => {
 })
 
 describe('upsertStudent', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test('upserts the student with the correct params', async () => {
     const data = {
@@ -760,7 +761,7 @@ describe('upsertStudent', () => {
 
 describe('registerTeacher', () => {
   beforeAll(() => installAuthAndSignupMocks('Other'))
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test.each([Issuer.CLEVER, Issuer.CLASSLINK])(
     'accepts a dotted teacher surname from %s',

@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeSurvey } from '../../../router/api/survey'
 import * as SurveyRepo from '../../../models/Survey'
@@ -14,11 +14,11 @@ import {
 } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../models/Survey')
-jest.mock('../../../services/SurveyService')
+vi.mock(import('../../../models/Survey'))
+vi.mock(import('../../../services/SurveyService'))
 
-const mockedSurveyRepo = mocked(SurveyRepo)
-const mockedSurveyService = mocked(SurveyService)
+const mockedSurveyRepo = vi.mocked(SurveyRepo)
+const mockedSurveyService = vi.mocked(SurveyService)
 
 let mockUser = buildUser()
 
@@ -48,7 +48,7 @@ function sendPost(
 
 describe('routeSurvey', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
   })
 

@@ -1,5 +1,4 @@
-import { jest, describe, beforeEach, test, expect, it } from '@jest/globals'
-import { mocked } from 'jest-mock'
+import { describe, test, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as ModerationService from '../../../services/ModerationService'
 import {
   type ModeratedLink,
@@ -37,57 +36,53 @@ import { DetectTextCommand } from '@aws-sdk/client-rekognition'
 import * as ShareableDomainsRepo from '../../../models/ShareableDomains/queries'
 import config from '../../../config'
 
-jest.mock('../../../models/Session')
-jest.mock('../../../utils/time-limit')
-jest.mock('../../../logger')
-jest.mock('../../../models/CensoredSessionMessage')
-jest.mock('../../../services/ModerationService/regex')
-jest.mock('../../../services/OpenAIService', () => {
-  const actual = jest.requireActual<
-    typeof import('../../../services/OpenAIService')
-  >('../../../services/OpenAIService')
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../utils/time-limit'))
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../models/CensoredSessionMessage'))
+vi.mock(import('../../../services/ModerationService/regex'))
+vi.mock(import('../../../services/OpenAIService'), async (importOriginal) => {
+  const actual = await importOriginal()
   return {
     ...actual,
     MODEL_ID: 'gpt-4o',
-    invokeModel: jest.fn(),
+    invokeModel: vi.fn(),
   }
 })
-jest.mock('../../../services/PromptService')
-jest.mock('../../../models/ModerationInfractions')
-jest.mock('../../../services/SocketService', () => ({
-  getInstance: jest.fn(() => {}),
-}))
-jest.mock('../../../clients/langfuse', () => ({
+vi.mock(import('../../../services/PromptService'))
+vi.mock(import('../../../models/ModerationInfractions'))
+vi.mock(import('../../../services/SocketService'))
+vi.mock(import('../../../clients/langfuse'), () => ({
   client: {
-    trace: jest.fn(),
-    getPrompt: jest.fn(),
+    trace: vi.fn(),
+    getPrompt: vi.fn(),
   },
 }))
-jest.mock('../../../services/AiObservabilityService', () => ({
-  runWithModelObservation: jest.fn(),
-  runWithTrace: jest.fn(),
-  addTraceTags: jest.fn(),
+vi.mock(import('../../../services/AiObservabilityService'), () => ({
+  runWithModelObservation: vi.fn(),
+  runWithTrace: vi.fn(),
+  addTraceTags: vi.fn(),
 }))
-jest.mock('../../../services/ClaudeService')
+vi.mock(import('../../../services/ClaudeService'))
 
-jest.mock('../../../services/SessionService')
+vi.mock(import('../../../services/SessionService'))
 
-jest.mock('../../../models/User/queries')
-jest.mock('../../../models/ModerationSettings/queries')
-jest.mock('../../../models/ShareableDomains/queries')
+vi.mock(import('../../../models/User/queries'))
+vi.mock(import('../../../models/ModerationSettings/queries'))
+vi.mock(import('../../../models/ShareableDomains/queries'))
 
 describe('ModerationService', () => {
   const isVolunteer = true
-  const mockPromptService = mocked(PromptService)
-  const mockModerationInfractionsRepo = mocked(ModerationInfractionsRepo)
-  const mockSessionRepo = mocked(SessionRepo)
-  const mockSocketService = mocked(SocketService)
-  const mockUserRepo = mocked(UserRepo)
-  const mockSessionService = mocked(SessionService)
-  const mockRegex = mocked(Regex)
-  const mockedOpenAiService = jest.mocked(OpenAIService)
-  const mockedAiObservabilityService = jest.mocked(AiObservabilityService)
-  const mockedClaudeService = jest.mocked(ClaudeService)
+  const mockPromptService = vi.mocked(PromptService)
+  const mockModerationInfractionsRepo = vi.mocked(ModerationInfractionsRepo)
+  const mockSessionRepo = vi.mocked(SessionRepo)
+  const mockSocketService = vi.mocked(SocketService)
+  const mockUserRepo = vi.mocked(UserRepo)
+  const mockSessionService = vi.mocked(SessionService)
+  const mockRegex = vi.mocked(Regex)
+  const mockedOpenAiService = vi.mocked(OpenAIService)
+  const mockedAiObservabilityService = vi.mocked(AiObservabilityService)
+  const mockedClaudeService = vi.mocked(ClaudeService)
 
   const senderId = '123'
   const sessionId = '123'
@@ -95,25 +90,25 @@ describe('ModerationService', () => {
   let moderationSettings: GetModerationSettingResult
 
   beforeEach(async () => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockGeneration = {
-      end: jest.fn(),
-      update: jest.fn(),
+      end: vi.fn(),
+      update: vi.fn(),
     }
     mockTrace = {
-      generation: jest.fn().mockReturnValue(mockGeneration),
+      generation: vi.fn().mockReturnValue(mockGeneration),
     }
     mockLangfuseClient = {
-      trace: jest.fn().mockReturnValue(mockTrace),
+      trace: vi.fn().mockReturnValue(mockTrace),
     }
     mockPromptService.getPromptWithFallback.mockResolvedValue(
       {} as PromptService.PromptResponse
     )
 
     mockSocketService.getInstance.mockReturnValue({
-      emitModerationInfractionEvent: jest.fn(),
-      emitPotentialInfractionToPartnerEvent: jest.fn(),
-      emitUserLiveMediaBannedEvents: jest.fn(),
+      emitModerationInfractionEvent: vi.fn(),
+      emitPotentialInfractionToPartnerEvent: vi.fn(),
+      emitUserLiveMediaBannedEvents: vi.fn(),
     } as unknown as SocketService)
 
     mockUserRepo.banUserById.mockResolvedValue()
@@ -210,8 +205,8 @@ describe('ModerationService', () => {
   const userType = 'volunteer'
 
   describe('AI moderation', () => {
-    const mockSessionService = mocked(SessionService)
-    const mockedCensoredSessionMessage = mocked(CensoredSessionMessage)
+    const mockSessionService = vi.mocked(SessionService)
+    const mockedCensoredSessionMessage = vi.mocked(CensoredSessionMessage)
     let censoredSessionMessage: any
 
     beforeEach(() => {
@@ -443,14 +438,12 @@ describe('ModerationService', () => {
         reasons: {},
         message,
       }
-      jest
-        .spyOn(
-          ModerationService,
-          'getIndividualSessionMessageModerationResponse'
-        )
-        .mockResolvedValue({
-          results: aiResult,
-        })
+      vi.spyOn(
+        ModerationService,
+        'getIndividualSessionMessageModerationResponse'
+      ).mockResolvedValue({
+        results: aiResult,
+      })
       mockRegex.regexModerate.mockResolvedValue(regexResult)
       mockedOpenAiService.invokeModel.mockResolvedValue({
         results: aiResult,
@@ -922,16 +915,16 @@ describe('ModerationService', () => {
 
   describe('detectTextModerationInfractions - toxicity threshold', () => {
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('flags text whose Toxicity score is above the RUDE_GESTURES threshold, both on a 0-1 scale', async () => {
       mockedAiObservabilityService.runWithModelObservation.mockImplementation(
         (cb) => cb()
       )
-      jest.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
+      vi.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
 
-      jest.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectTextCommand) {
           return Promise.resolve({
             TextDetections: [{ Type: 'LINE', DetectedText: 'toxic text' }],
@@ -940,7 +933,7 @@ describe('ModerationService', () => {
         return Promise.resolve({}) as any
       })
 
-      jest.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
           return Promise.resolve({
             ResultList: [{ Toxicity: 0.85, Labels: [] }],
@@ -977,23 +970,23 @@ describe('ModerationService', () => {
 
   describe('detectTextModerationInfractions - address confidence threshold', () => {
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('flags an address whose LLM confidence is above the ADDRESS threshold, both on a 0-1 scale', async () => {
       mockedAiObservabilityService.runWithModelObservation.mockImplementation(
         (cb) => cb()
       )
-      jest.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
-      jest.mocked(langfuseClient).trace.mockReturnValue({
-        generation: jest.fn().mockReturnValue({ end: jest.fn() }),
+      vi.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
+      vi.mocked(langfuseClient).trace.mockReturnValue({
+        generation: vi.fn().mockReturnValue({ end: vi.fn() }),
       } as any)
       mockedClaudeService.invokeModel.mockResolvedValue({
         confidence: 0.85,
         explanation: 'Contains a home address',
       } as any)
 
-      jest.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectTextCommand) {
           return Promise.resolve({
             TextDetections: [
@@ -1004,7 +997,7 @@ describe('ModerationService', () => {
         return Promise.resolve({}) as any
       })
 
-      jest.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
           return Promise.resolve({ ResultList: [] }) as any
         }
@@ -1057,7 +1050,7 @@ describe('ModerationService', () => {
 
     afterEach(() => {
       delete (config as Partial<typeof config>).minimumModerationLinkConfidence
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     it('flags a questionable link whose LLM confidence is above the LINK threshold', async () => {
@@ -1066,9 +1059,9 @@ describe('ModerationService', () => {
       mockedAiObservabilityService.runWithModelObservation.mockImplementation(
         (cb) => cb()
       )
-      jest.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
-      jest.mocked(langfuseClient).trace.mockReturnValue({
-        generation: jest.fn().mockReturnValue({ end: jest.fn() }),
+      vi.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
+      vi.mocked(langfuseClient).trace.mockReturnValue({
+        generation: vi.fn().mockReturnValue({ end: vi.fn() }),
       } as any)
       mockedClaudeService.invokeModel.mockResolvedValue({
         links: [
@@ -1083,7 +1076,7 @@ describe('ModerationService', () => {
         ],
       } as any)
 
-      jest.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectTextCommand) {
           return Promise.resolve({
             TextDetections: [{ Type: 'LINE', DetectedText: linkText }],
@@ -1092,7 +1085,7 @@ describe('ModerationService', () => {
         return Promise.resolve({}) as any
       })
 
-      jest.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
           return Promise.resolve({ ResultList: [] }) as any
         }
@@ -1140,7 +1133,7 @@ describe('ModerationService', () => {
 
     afterEach(() => {
       delete (config as Partial<typeof config>).minimumModerationLinkConfidence
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     const LINK = 'https://us05web.zoom.us/j/0123456789'
@@ -1148,7 +1141,7 @@ describe('ModerationService', () => {
 
     /** Rekognition reads one line of text, containing a link, off the image. */
     function imageContains(text: string) {
-      jest.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) =>
+      vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) =>
         command instanceof DetectTextCommand
           ? (Promise.resolve({
               TextDetections: [{ Type: 'LINE', DetectedText: text }],
@@ -1159,7 +1152,7 @@ describe('ModerationService', () => {
 
     /** Comprehend scores that text as toxic and spots the link in it. */
     function comprehendFindsToxicityAndALink(toxicity: number) {
-      jest.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
+      vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
           return Promise.resolve({
             ResultList: [{ Toxicity: toxicity, Labels: [] }],
@@ -1196,9 +1189,9 @@ describe('ModerationService', () => {
       mockedAiObservabilityService.runWithModelObservation.mockImplementation(
         (cb) => cb()
       )
-      jest.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
-      jest.mocked(langfuseClient).trace.mockReturnValue({
-        generation: jest.fn().mockReturnValue({ end: jest.fn() }),
+      vi.mocked(ShareableDomainsRepo).getAllowedDomains.mockResolvedValue([])
+      vi.mocked(langfuseClient).trace.mockReturnValue({
+        generation: vi.fn().mockReturnValue({ end: vi.fn() }),
       } as any)
       moderationSettings[LiveMediaModerationCategories.RUDE_GESTURES] = {
         name: LiveMediaModerationCategories.RUDE_GESTURES,

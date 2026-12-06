@@ -1,9 +1,10 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { validateVolunteerReportQuery } from '../../utils/reportUtils'
 import { InputError } from '../../models/Errors'
 
 describe('reportUtils', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('validateVolunteerReportQuery', () => {

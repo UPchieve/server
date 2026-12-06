@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as SessionSummariesService from '../../services/SessionSummariesService'
 import * as ClaudeService from '../../services/ClaudeService'
 import * as AiObservabilityService from '../../services/AiObservabilityService'
@@ -10,32 +10,31 @@ import * as SessionSummariesRepo from '../../models/SessionSummaries/queries'
 import * as Subjects from '../../models/Subjects'
 import { isStudentSessionSummaryEnabled } from '../../services/FeatureFlagService'
 
-jest.mock('../../logger')
-jest.mock('../../services/ClaudeService')
-jest.mock('../../services/AiObservabilityService')
-jest.mock('../../services/PromptService')
-jest.mock('../../services/ProgressReportsService')
-jest.mock('../../services/StudentService')
-jest.mock('../../models/Session/queries')
-jest.mock('../../models/SessionSummaries/queries')
-jest.mock('../../models/Subjects')
-jest.mock('../../services/QueueService')
-jest.mock('../../config')
+vi.mock(import('../../logger'))
+vi.mock(import('../../services/ClaudeService'))
+vi.mock(import('../../services/AiObservabilityService'))
+vi.mock(import('../../services/PromptService'))
+vi.mock(import('../../services/ProgressReportsService'))
+vi.mock(import('../../services/StudentService'))
+vi.mock(import('../../models/Session/queries'))
+vi.mock(import('../../models/SessionSummaries/queries'))
+vi.mock(import('../../models/Subjects'))
+vi.mock(import('../../services/QueueService'))
 
-const mockedClaude = mocked(ClaudeService)
-const mockedObservability = mocked(AiObservabilityService)
-const mockedPromptService = mocked(PromptService)
-const mockedProgressReports = mocked(ProgressReportsService)
-const mockedStudentService = mocked(StudentService)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedSubjects = mocked(Subjects)
-const mockedFeatureFlag = mocked(isStudentSessionSummaryEnabled)
+const mockedClaude = vi.mocked(ClaudeService)
+const mockedObservability = vi.mocked(AiObservabilityService)
+const mockedPromptService = vi.mocked(PromptService)
+const mockedProgressReports = vi.mocked(ProgressReportsService)
+const mockedStudentService = vi.mocked(StudentService)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedSubjects = vi.mocked(Subjects)
+const mockedFeatureFlag = vi.mocked(isStudentSessionSummaryEnabled)
 
 const SESSION_ID = 'session-id'
 const USER_PROMPT = 'formatted transcript'
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 
   mockedSessionRepo.getSessionById.mockResolvedValue({
     id: SESSION_ID,

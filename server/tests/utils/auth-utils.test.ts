@@ -1,4 +1,13 @@
-import { mocked } from 'jest-mock'
+import {
+  describe,
+  test,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
 import bcrypt from 'bcrypt'
 import {
   checkNames,
@@ -13,9 +22,9 @@ import { InputError, NotAllowedError } from '../../models/Errors'
 import * as RecaptchaService from '../../services/RecaptchaService'
 import * as EmailDomainBlocklist from '../../models/EmailDomainBlocklist'
 
-jest.mock('../../services/RecaptchaService')
-jest.mock('../../models/EmailDomainBlocklist')
-const mockedEmailDomainBlocklist = mocked(EmailDomainBlocklist)
+vi.mock(import('../../services/RecaptchaService'))
+vi.mock(import('../../models/EmailDomainBlocklist'))
+const mockedEmailDomainBlocklist = vi.mocked(EmailDomainBlocklist)
 
 describe('name validator', () => {
   test('accepts two valid names', async () => {
@@ -46,7 +55,7 @@ describe('name validator', () => {
 
 describe('email validator', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
   test('accepts a valid email', async () => {
     mockedEmailDomainBlocklist.getEmailDomainBlocklistEntry.mockResolvedValue(
@@ -87,7 +96,7 @@ describe('password validator', () => {
   ])('rejects a password containing %s', (_label, password) => {
     expect(() => checkPassword(password)).toThrow(InputError)
     expect(() => checkPassword(password)).toThrow(
-      new InputError('Password must be at most 72 bytes long')
+      /^Password must be at most 72 bytes long$/
     )
   })
 
@@ -95,7 +104,7 @@ describe('password validator', () => {
     'rejects a password shorter than 8 characters (%#)',
     (password) => {
       expect(() => checkPassword(password)).toThrow(
-        new InputError('Password must be min 8 characters long')
+        /^Password must be min 8 characters long$/
       )
     }
   )
@@ -139,14 +148,14 @@ describe('password validator', () => {
 
 describe('password hashing', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   test.each(['', '7', 'abcDE67', 'é'.repeat(7)])(
     'rejects short password before invoking bcrypt (%#)',
     async (password) => {
-      const genSalt = jest.spyOn(bcrypt, 'genSalt')
-      const hash = jest.spyOn(bcrypt, 'hash')
+      const genSalt = vi.spyOn(bcrypt, 'genSalt')
+      const hash = vi.spyOn(bcrypt, 'hash')
 
       await expect(hashPassword(password)).rejects.toBeInstanceOf(InputError)
       await expect(hashPassword(password)).rejects.toMatchObject({
@@ -165,11 +174,11 @@ describe('password hashing', () => {
     'Ab111' + '😀'.repeat(17), // 5+(17*4) = 73
     'Ab1' + 'x'.repeat(100_000),
   ])('rejects too-long input before invoking bcrypt (%#)', async (password) => {
-    const genSalt = jest.spyOn(bcrypt, 'genSalt')
-    const hash = jest.spyOn(bcrypt, 'hash')
+    const genSalt = vi.spyOn(bcrypt, 'genSalt')
+    const hash = vi.spyOn(bcrypt, 'hash')
 
     await expect(hashPassword(password)).rejects.toThrow(
-      new InputError('Password must be at most 72 bytes long')
+      /^Password must be at most 72 bytes long$/
     )
     expect(genSalt).not.toHaveBeenCalled()
     expect(hash).not.toHaveBeenCalled()
@@ -202,40 +211,40 @@ describe('password hashing', () => {
 
 describe('authPassport', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('checkRecaptcha', () => {
     it('Should call next() if the request passes recaptcha validations', async () => {
-      ;(
-        RecaptchaService.validateRequestRecaptcha as jest.Mock
-      ).mockResolvedValue(true)
+      ;(RecaptchaService.validateRequestRecaptcha as Mock).mockResolvedValue(
+        true
+      )
       const req = {
         headers: {
           'g-recaptcha-response': 'testToken',
         },
       } as any
       const res = {} as any
-      const nextMock = jest.fn()
+      const nextMock = vi.fn()
 
       await authPassport.checkRecaptcha(req, res, nextMock)
       expect(nextMock).toHaveBeenCalled()
     })
 
     it('Should not call next() if the request fails recaptcha validations', async () => {
-      ;(
-        RecaptchaService.validateRequestRecaptcha as jest.Mock
-      ).mockResolvedValue(false)
+      ;(RecaptchaService.validateRequestRecaptcha as Mock).mockResolvedValue(
+        false
+      )
       const req = {
         headers: {
           'g-recaptcha-response': 'testToken',
         },
       } as any
       const mockRes = {
-        status: jest.fn().mockReturnThis(),
-        json: jest.fn(),
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
       }
-      const nextMock = jest.fn()
+      const nextMock = vi.fn()
       await authPassport.checkRecaptcha(req, mockRes as any, nextMock)
       expect(nextMock).not.toHaveBeenCalled()
       expect(mockRes.status).toHaveBeenCalledWith(500)

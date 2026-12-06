@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, beforeAll, vi } from 'vitest'
 import config from '../../../config'
 import { GRADES } from '../../../constants'
 import CleverStrategy, {
@@ -6,13 +6,16 @@ import CleverStrategy, {
 } from '../../../router/auth/clever-strategy'
 import * as CleverAPIService from '../../../services/CleverAPIService'
 
-jest.mock('../../../services/CleverAPIService', () => ({
-  ...jest.requireActual('../../../services/CleverAPIService'),
-  getUserProfile: jest.fn(),
-  getTeacherClasses: jest.fn(),
-  getTeacherStudents: jest.fn(),
-}))
-const mockedCleverAPIService = mocked(CleverAPIService)
+vi.mock(
+  import('../../../services/CleverAPIService'),
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    getUserProfile: vi.fn(),
+    getTeacherClasses: vi.fn(),
+    getTeacherStudents: vi.fn(),
+  })
+)
+const mockedCleverAPIService = vi.mocked(CleverAPIService)
 
 type CleverUserProfile = Awaited<
   ReturnType<typeof CleverAPIService.getUserProfile>
@@ -34,7 +37,7 @@ async function getProfile(
   user: CleverUserProfile
 ): Promise<TCleverPassportProfile | undefined> {
   mockedCleverAPIService.getUserProfile.mockResolvedValue(user)
-  const strategy = new CleverStrategy({ callbackURL: 'callback' }, jest.fn())
+  const strategy = new CleverStrategy({ callbackURL: 'callback' }, vi.fn())
   return new Promise((resolve, reject) => {
     strategy.userProfile('access-token', (err: unknown, profile: unknown) =>
       err ? reject(err) : resolve(profile as TCleverPassportProfile)
@@ -43,7 +46,7 @@ async function getProfile(
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('CleverStrategy.userProfile', () => {

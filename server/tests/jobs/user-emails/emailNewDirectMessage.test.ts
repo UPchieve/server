@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import type { Job } from 'bull'
 import emailNewDirectMessage, {
   DM_EMAIL_THROTTLE_SECONDS,
@@ -13,17 +13,17 @@ import * as PresenceService from '../../../services/PresenceService'
 import { USER_BAN_TYPES } from '../../../constants'
 import { buildUserContactInfo } from '../../mocks/generate'
 
-jest.mock('../../../cache')
-jest.mock('../../../models/DirectMessage')
-jest.mock('../../../models/User')
-jest.mock('../../../services/MailService')
-jest.mock('../../../services/PresenceService')
+vi.mock(import('../../../cache'))
+vi.mock(import('../../../models/DirectMessage'))
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/PresenceService'))
 
-const mockedCache = mocked(cache)
-const mockedDirectMessageRepo = mocked(DirectMessageRepo)
-const mockedUserRepo = mocked(UserRepo)
-const mockedMailService = mocked(MailService)
-const mockedPresenceService = mocked(PresenceService)
+const mockedCache = vi.mocked(cache)
+const mockedDirectMessageRepo = vi.mocked(DirectMessageRepo)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedMailService = vi.mocked(MailService)
+const mockedPresenceService = vi.mocked(PresenceService)
 
 function buildRecipient(overrides = {}) {
   return {
@@ -41,7 +41,7 @@ function buildJob(data: EmailNewDirectMessageJobData) {
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   mockedPresenceService.isUserOnline.mockResolvedValue(false)
 })
 

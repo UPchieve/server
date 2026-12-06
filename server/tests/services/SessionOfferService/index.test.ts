@@ -1,3 +1,13 @@
+import {
+  describe,
+  test,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest'
 import * as SessionOfferService from '../../../services/SessionOfferService'
 import * as Queue from '../../../services/SessionOfferService/queue'
 import {
@@ -36,33 +46,31 @@ import { Ulid } from '../../../types/shared'
 import { daysInMs } from '../../../utils/time-utils'
 import { useFakeDate } from '../../fake-date'
 
-jest.mock('@sesamecare-oss/redlock', () =>
-  jest.requireActual('../../mocks/redlock')
-)
-jest.mock('../../../services/NotifyVolunteerService')
-jest.mock('../../../services/SocketService')
-jest.mock('../../../models/Session')
-jest.mock('../../../models/SessionOffer')
-jest.mock('../../../models/Volunteer')
-jest.mock('../../../models/Student')
-jest.mock('../../../models/User')
-jest.mock('../../../services/QueueService')
-jest.mock('../../../services/UserActionService')
-jest.mock('../../../services/AnalyticsService')
+vi.mock(import('@sesamecare-oss/redlock'), () => import('../../mocks/redlock'))
+vi.mock(import('../../../services/NotifyVolunteerService'))
+vi.mock(import('../../../services/SocketService'))
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../models/SessionOffer'))
+vi.mock(import('../../../models/Volunteer'))
+vi.mock(import('../../../models/Student'))
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../services/QueueService'))
+vi.mock(import('../../../services/UserActionService'))
+vi.mock(import('../../../services/AnalyticsService'))
 
-const mockedFeatureFlagService = jest.mocked(FeatureFlagService)
-const mockedNotifyVolunteerService = jest.mocked(NotifyVolunteerService)
-const mockedSessionRepo = jest.mocked(SessionRepo)
-const mockedSessionOfferRepo = jest.mocked(SessionOfferRepo)
-const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
+const mockedFeatureFlagService = vi.mocked(FeatureFlagService)
+const mockedNotifyVolunteerService = vi.mocked(NotifyVolunteerService)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedSessionOfferRepo = vi.mocked(SessionOfferRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 const mockedSocketService = {
-  emitSessionOffer: jest.fn(),
-  emitSessionOfferClosed: jest.fn(),
-  emitSessionChange: jest.fn(),
-  emitLeftQueue: jest.fn(),
-  emitJoinedQueue: jest.fn(),
-  emitCheckIn: jest.fn(),
-  emitCheckedIn: jest.fn(),
+  emitSessionOffer: vi.fn(),
+  emitSessionOfferClosed: vi.fn(),
+  emitSessionChange: vi.fn(),
+  emitLeftQueue: vi.fn(),
+  emitJoinedQueue: vi.fn(),
+  emitCheckIn: vi.fn(),
+  emitCheckedIn: vi.fn(),
 }
 
 let coaches: VolunteerSessionHoldEligibilityData[]
@@ -76,13 +84,13 @@ beforeAll(() => {
 })
 
 beforeEach(async () => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   await redisClient.flushall()
   coaches = []
   clientUUIDs = new Map()
-  jest
-    .mocked(SocketService.getInstance)
-    .mockReturnValue(mockedSocketService as unknown as SocketService)
+  vi.mocked(SocketService.getInstance).mockReturnValue(
+    mockedSocketService as unknown as SocketService
+  )
   mockedFeatureFlagService.isInSessionOffersTestGroup.mockResolvedValue(true)
   mockedVolunteerRepo.getSubjectAndReadyToCoachInfoByUserIds.mockImplementation(
     async (userIds) => coaches.filter(({ userId }) => userIds.includes(userId))
@@ -91,8 +99,8 @@ beforeEach(async () => {
   mockedSessionRepo.getVolunteersInSessions.mockResolvedValue([])
   mockedVolunteerRepo.getActiveSponsorshipsByUserId.mockResolvedValue([])
   mockedVolunteerRepo.getUserIdsWithActiveSponsorship.mockResolvedValue([])
-  jest.mocked(StudentRepo).getStudentProfilesByUserIds.mockResolvedValue([])
-  jest.mocked(UserRepo).getUsersBanStatuses.mockResolvedValue([])
+  vi.mocked(StudentRepo).getStudentProfilesByUserIds.mockResolvedValue([])
+  vi.mocked(UserRepo).getUsersBanStatuses.mockResolvedValue([])
   mockedSessionRepo.getLastSessionEndedAtByVolunteerIds.mockResolvedValue([])
   mockedSessionRepo.getSessionCountsSinceByVolunteerIds.mockResolvedValue([])
   mockedSessionRepo.getCurrentSessionBySessionId.mockImplementation(
@@ -235,7 +243,7 @@ describe('getInQueueSince', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('is when the coach joined the queue', async () => {
@@ -264,7 +272,7 @@ describe('getInQueueSince', () => {
   test('keeps the original time when a coach already in the queue joins again', async () => {
     const coachId = getDbUlid()
     await joinQueueAsOnlineCoach(coachId)
-    jest.advanceTimersByTime(5 * 60 * 1000)
+    vi.advanceTimersByTime(5 * 60 * 1000)
 
     await joinQueueAsOnlineCoach(coachId)
 
@@ -277,7 +285,7 @@ describe('getInQueueSince', () => {
     const coachId = getDbUlid()
     await joinQueueAsOnlineCoach(coachId)
     await SessionOfferService.leaveQueue(coachId, 'manually exited queue')
-    jest.advanceTimersByTime(5 * 60 * 1000)
+    vi.advanceTimersByTime(5 * 60 * 1000)
 
     await joinQueueAsOnlineCoach(coachId)
 
@@ -470,7 +478,7 @@ describe('makeInitialOffer', () => {
 
     await startAndOffer(session)
 
-    expect(jest.mocked(QueueService).add).toHaveBeenCalledWith(
+    expect(vi.mocked(QueueService).add).toHaveBeenCalledWith(
       'MarkPassiveCoachesInactive',
       expect.anything(),
       expect.objectContaining({ sessionId: session.id, coachIds: [coachId] })
@@ -580,7 +588,7 @@ describe('hideFromSessionList', () => {
   })
 
   test('returns false without throwing when saving the offer history fails', async () => {
-    const set = jest
+    const set = vi
       .spyOn(redisClient, 'set')
       .mockRejectedValueOnce(new Error('redis down'))
     const session = buildWaitingCurrentSession()
@@ -645,7 +653,7 @@ describe('offering for up to OFFERING_PERIOD_MS', () => {
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   function expiresAts(): number[] {
@@ -658,10 +666,10 @@ describe('offering for up to OFFERING_PERIOD_MS', () => {
   // often enough not to lapse
   async function keepOfferingUntil(session: CurrentSession, time: number) {
     while (Date.now() + OFFER_DURATION_MS < time) {
-      jest.advanceTimersByTime(OFFER_DURATION_MS)
+      vi.advanceTimersByTime(OFFER_DURATION_MS)
       await SessionOfferService.onOfferDeclined(session.id, lastOfferedCoach())
     }
-    jest.setSystemTime(time)
+    vi.setSystemTime(time)
   }
 
   test('when every offer expires, offers until another could not close in time', async () => {
@@ -669,7 +677,7 @@ describe('offering for up to OFFERING_PERIOD_MS', () => {
 
     while (await isBeingOffered(session.id)) {
       const key = await timerKeyFor(session.id, lastOfferedCoach())
-      jest.advanceTimersByTime(await redisClient.pttl(key))
+      vi.advanceTimersByTime(await redisClient.pttl(key))
       await hearExpiredKey(key)
     }
 
@@ -933,7 +941,7 @@ describe('joinQueue', () => {
 
 describe('maybeRejoinQueue', () => {
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   // a queued coach who joined a session: out of the queue, with a rejoin scheduled
@@ -953,8 +961,8 @@ describe('maybeRejoinQueue', () => {
       buildWaitingCurrentSession().id,
       coachId
     )
-    const takeQueueRejoin = jest.spyOn(Queue, 'takeQueueRejoin')
-    const addToQueue = jest.spyOn(Queue, 'addToQueue')
+    const takeQueueRejoin = vi.spyOn(Queue, 'takeQueueRejoin')
+    const addToQueue = vi.spyOn(Queue, 'addToQueue')
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -970,7 +978,7 @@ describe('maybeRejoinQueue', () => {
 
   test('clears the scheduled rejoin', async () => {
     const coachId = await coachInSessionFromQueue()
-    const takeQueueRejoin = jest.spyOn(Queue, 'takeQueueRejoin')
+    const takeQueueRejoin = vi.spyOn(Queue, 'takeQueueRejoin')
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -997,7 +1005,7 @@ describe('maybeRejoinQueue', () => {
 
   test('clears the scheduled rejoin even when the coach cannot rejoin', async () => {
     const coachId = await coachInSessionFromQueue()
-    jest.spyOn(PresenceService, 'isOnline').mockResolvedValue(false)
+    vi.spyOn(PresenceService, 'isOnline').mockResolvedValue(false)
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -1006,7 +1014,7 @@ describe('maybeRejoinQueue', () => {
 
   test('puts an online, eligible coach back in the queue', async () => {
     const coachId = await coachInSessionFromQueue()
-    const addToQueue = jest.spyOn(Queue, 'addToQueue')
+    const addToQueue = vi.spyOn(Queue, 'addToQueue')
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -1016,8 +1024,8 @@ describe('maybeRejoinQueue', () => {
 
   test('does not put a coach back in the queue when they are offline', async () => {
     const coachId = await coachInSessionFromQueue()
-    jest.spyOn(PresenceService, 'isOnline').mockResolvedValue(false)
-    const addToQueue = jest.spyOn(Queue, 'addToQueue')
+    vi.spyOn(PresenceService, 'isOnline').mockResolvedValue(false)
+    const addToQueue = vi.spyOn(Queue, 'addToQueue')
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -1043,7 +1051,7 @@ describe('maybeRejoinQueue', () => {
           }),
         ]
       )
-      const addToQueue = jest.spyOn(Queue, 'addToQueue')
+      const addToQueue = vi.spyOn(Queue, 'addToQueue')
 
       await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -1080,7 +1088,7 @@ describe('maybeRejoinQueue', () => {
   test('does not tell the coach they rejoined when joining the queue returns no Date', async () => {
     // addToQueue returns no Date when the coach is already in the queue or was unable to be added
     const coachId = await coachInSessionFromQueue()
-    jest.spyOn(Queue, 'addToQueue').mockResolvedValue(undefined)
+    vi.spyOn(Queue, 'addToQueue').mockResolvedValue(undefined)
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
@@ -1358,7 +1366,7 @@ describe('Inactivity/presence grace period before kicking the coach out of the q
 
     expect(await PresenceService.getOnlineUsers('volunteer')).toEqual([])
     expect(
-      jest.mocked(UserActionService).createAccountAction
+      vi.mocked(UserActionService).createAccountAction
     ).toHaveBeenCalledWith(
       expect.objectContaining({
         action: ACCOUNT_USER_ACTIONS.INACTIVE_ON_SITE,
@@ -1380,14 +1388,14 @@ describe('Inactivity/presence grace period before kicking the coach out of the q
       const fullGracePeriodMs = await redisClient.pttl(key)
 
       // partway through the grace period, the coach comes back and disconnects again
-      jest.advanceTimersByTime(fullGracePeriodMs / 2)
+      vi.advanceTimersByTime(fullGracePeriodMs / 2)
       expect(await redisClient.pttl(key)).toBeLessThan(fullGracePeriodMs)
       await makeCoachActive(coachId)
       await simulateDisconnect(coachId)
 
       expect(await redisClient.pttl(key)).toEqual(fullGracePeriodMs)
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 

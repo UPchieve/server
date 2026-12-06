@@ -1,12 +1,9 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect, vi } from 'vitest'
 import { getClient } from '../../db'
 import { saveContactFormSubmission } from '../../services/ContactFormService'
 import * as MailService from '../../services/MailService'
 
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/MailService'))
 
 // No production read returns contact form submissions.
 async function getSubmissionsByEmail(userEmail: string) {

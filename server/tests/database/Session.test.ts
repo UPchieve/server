@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, it, expect, beforeEach, beforeAll } from 'vitest'
 import {
   buildSessionAudioTranscriptMessageRow,
   buildSessionEditorActivityRow,

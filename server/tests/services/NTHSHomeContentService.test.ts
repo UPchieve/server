@@ -1,7 +1,7 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import config from '../../config'
 import {
   getNthsHomeContent,
-  getNthsResources,
   LINKS_HEADERS,
   parseHomeContent,
   RESOURCE_GROUPS_HEADERS,
@@ -11,8 +11,7 @@ import {
 } from '../../services/NTHSHomeContentService'
 import { loadGoogleSpreadsheet } from '../../utils/google-spreadsheet'
 
-jest.mock('../../config', () => ({
-  __esModule: true,
+vi.mock(import('../../config'), () => ({
   default: {
     nthsRenewal: { spreadsheetId: 'sheet' },
     nthsChecklist: {
@@ -22,11 +21,17 @@ jest.mock('../../config', () => ({
     },
   },
 }))
-jest.mock('../../logger')
-jest.mock('../../utils/google-spreadsheet', () => ({
-  ...jest.requireActual('../../utils/google-spreadsheet'),
-  loadGoogleSpreadsheet: jest.fn(),
+vi.mock(import('../../logger'))
+vi.mock(import('../../utils/google-spreadsheet'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  loadGoogleSpreadsheet: vi.fn(),
 }))
+
+/** A fresh copy of the service, so no sheet read by an earlier test is cached. */
+async function freshService() {
+  vi.resetModules()
+  return import('../../services/NTHSHomeContentService')
+}
 
 type Cells = Record<string, unknown>
 
@@ -130,7 +135,7 @@ describe('parseHomeContent', () => {
 })
 
 describe('getNthsResources', () => {
-  const mockedLoad = jest.mocked(loadGoogleSpreadsheet)
+  const mockedLoad = vi.mocked(loadGoogleSpreadsheet)
   const groups = [groupRow('Start'), groupRow('Extra'), groupRow('Empty')]
 
   async function read(
@@ -141,10 +146,7 @@ describe('getNthsResources', () => {
     mockedLoad.mockResolvedValue({
       sheetsByIndex: [tipsTab, linksTab([link()]), ...worksheets],
     } as never)
-    let reader: typeof getNthsResources = getNthsResources
-    jest.isolateModules(() => {
-      reader = require('../../services/NTHSHomeContentService').getNthsResources
-    })
+    const { getNthsResources: reader } = await freshService()
     return (await reader(isAdmin)).groups
   }
   const titles = (result: Awaited<ReturnType<typeof read>>) =>
@@ -225,12 +227,12 @@ describe('getNthsResources', () => {
 })
 
 describe('getNthsHomeContent', () => {
-  const mockedLoad = jest.mocked(loadGoogleSpreadsheet)
+  const mockedLoad = vi.mocked(loadGoogleSpreadsheet)
   const sheetsFor = (worksheets: HomeSource['worksheets']) =>
     ({ sheetsByIndex: worksheets }) as never
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     config.nthsRenewal.spreadsheetId = 'sheet'
   })
 
@@ -275,11 +277,7 @@ describe('getNthsHomeContent', () => {
           ),
         ])
       )
-      let reader: typeof getNthsHomeContent = getNthsHomeContent
-      jest.isolateModules(() => {
-        reader =
-          require('../../services/NTHSHomeContentService').getNthsHomeContent
-      })
+      const { getNthsHomeContent: reader } = await freshService()
       const row = {
         title: 'Library',
         body: 'Read',
@@ -331,11 +329,7 @@ describe('getNthsHomeContent', () => {
     mockedLoad.mockResolvedValue(
       sheetsFor([tipsTab, linksTab([link()]), first, second])
     )
-    let service: typeof import('../../services/NTHSHomeContentService') =
-      jest.requireActual('../../services/NTHSHomeContentService')
-    jest.isolateModules(() => {
-      service = require('../../services/NTHSHomeContentService')
-    })
+    const service = await freshService()
     const home = await service.getNthsHomeContent(true)
     expect(home.tips).toEqual(['one'])
     expect(home.links).toHaveLength(1)
@@ -344,22 +338,14 @@ describe('getNthsHomeContent', () => {
 
   it('returns empty lists when the read fails', async () => {
     mockedLoad.mockRejectedValue(new Error('quota'))
-    let reader: typeof getNthsHomeContent = getNthsHomeContent
-    jest.isolateModules(() => {
-      reader =
-        require('../../services/NTHSHomeContentService').getNthsHomeContent
-    })
+    const { getNthsHomeContent: reader } = await freshService()
     await expect(reader(true)).resolves.toEqual({ tips: [], links: [] })
   })
 
   it('skips the sheet until the TTL passes after a failed read', async () => {
     mockedLoad.mockRejectedValue(new Error('quota'))
-    let reader: typeof getNthsHomeContent = getNthsHomeContent
-    jest.isolateModules(() => {
-      reader =
-        require('../../services/NTHSHomeContentService').getNthsHomeContent
-    })
-    const now = jest.spyOn(Date, 'now')
+    const { getNthsHomeContent: reader } = await freshService()
+    const now = vi.spyOn(Date, 'now')
     const start = 1_000_000
     try {
       now.mockReturnValue(start)

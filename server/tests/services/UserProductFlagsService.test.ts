@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as UserRepo from '../../models/User'
 import * as LegacyUserRepo from '../../models/User/legacy-user'
 import * as UserProductFlagsRepo from '../../models/UserProductFlags'
@@ -12,21 +12,21 @@ import {
 } from '../mocks/generate'
 import { getDbUlid } from '../../models/pgUtils'
 
-jest.mock('../../models/User')
-jest.mock('../../models/User/legacy-user')
-jest.mock('../../models/UserProductFlags')
-jest.mock('../../services/IncentiveProgramService')
-jest.mock('../../services/MailService')
+vi.mock(import('../../models/User'))
+vi.mock(import('../../models/User/legacy-user'))
+vi.mock(import('../../models/UserProductFlags'))
+vi.mock(import('../../services/IncentiveProgramService'))
+vi.mock(import('../../services/MailService'))
 
-const mockedUserRepo = mocked(UserRepo)
-const mockedLegacyUserRepo = mocked(LegacyUserRepo)
-const mockedUserProductFlagsRepo = mocked(UserProductFlagsRepo)
-const mockedIncentiveProgramService = mocked(IncentiveProgramService)
-const mockedMailService = mocked(MailService)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedLegacyUserRepo = vi.mocked(LegacyUserRepo)
+const mockedUserProductFlagsRepo = vi.mocked(UserProductFlagsRepo)
+const mockedIncentiveProgramService = vi.mocked(IncentiveProgramService)
+const mockedMailService = vi.mocked(MailService)
 
 describe('incentiveProgramEnrollmentEnroll', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should throw error if user is already enrolled in the incentive program', async () => {

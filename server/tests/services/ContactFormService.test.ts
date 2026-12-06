@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { test, expect, vi } from 'vitest'
 import * as ContactFormSubmissionRepo from '../../models/ContactFormSubmission/queries'
 import { ContactFormSubmission } from '../../models/ContactFormSubmission'
 import * as ContactFormService from '../../services/ContactFormService'
@@ -6,11 +6,11 @@ import { getDbUlid } from '../../models/pgUtils'
 import * as MailService from '../../services/MailService'
 import { InputError } from '../../models/Errors'
 import { faker } from '@faker-js/faker'
-jest.mock('../../models/ContactFormSubmission/queries')
-jest.mock('../../services/MailService')
+vi.mock(import('../../models/ContactFormSubmission/queries'))
+vi.mock(import('../../services/MailService'))
 
-const mockedContactFormSubmissionRepo = mocked(ContactFormSubmissionRepo)
-const mockedMailService = mocked(MailService)
+const mockedContactFormSubmissionRepo = vi.mocked(ContactFormSubmissionRepo)
+const mockedMailService = vi.mocked(MailService)
 
 function hugeText() {
   return faker.lorem.words(300)

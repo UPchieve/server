@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { getDbUlid } from '../../models/pgUtils'
 import * as NotificationRepo from '../../models/Notification'
 import {
@@ -7,13 +7,13 @@ import {
   hasUserBeenSentEmail,
 } from '../../services/NotificationService'
 
-jest.mock('../../models/Notification')
+vi.mock(import('../../models/Notification'))
 
-const mockedNotificationRepo = mocked(NotificationRepo)
+const mockedNotificationRepo = vi.mocked(NotificationRepo)
 
 describe('createEmailNotification', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should create an email notification', async () => {
@@ -33,7 +33,7 @@ describe('createEmailNotification', () => {
 
 describe('getEmailNotificationsByTemplateId', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should get email notifications', async () => {
@@ -63,7 +63,7 @@ describe('getEmailNotificationsByTemplateId', () => {
 
 describe('hasUserBeenSentEmail', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should return true if an email has been sent', async () => {

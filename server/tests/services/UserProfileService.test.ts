@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as UserRepo from '../../models/User/queries'
 import { buildStudent, buildVolunteer } from '../mocks/generate'
 import { updateUserProfile } from '../../services/UserProfileService'
@@ -11,21 +11,27 @@ import QueueService from '../../services/QueueService'
 import SocketService from '../../services/SocketService'
 import { VolunteerPublicInfo } from '../../models/Volunteer/types'
 
-jest.mock('../../models/User/queries')
-jest.mock('../../models/UserAction')
-jest.mock('../../services/MailService')
-jest.mock('../../services/UserCreationService')
-jest.mock('../../models/UsersSchools')
-jest.mock('../../models/UsersGradeLevels')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/SocketService')
-jest.mock('../../services/VolunteerService')
-jest.mock('../../models/Volunteer/queries')
+vi.mock(import('../../models/UserAction'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../services/UserCreationService'))
+vi.mock(import('../../models/UsersSchools'))
+vi.mock(import('../../models/UsersGradeLevels'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/SocketService'))
+vi.mock(import('../../services/VolunteerService'))
+// Factories: automocking loads a module, and the models' import cycle leaves these two half-loaded here.
+vi.mock(import('../../models/User/queries'), () => ({
+  updateSubjectAlerts: vi.fn(),
+  updateUserProfileById: vi.fn(),
+}))
+vi.mock(import('../../models/Volunteer/queries'), () => ({
+  updateVolunteerPublicProfileInfoShared: vi.fn(),
+}))
 
-const mockUserRepo = mocked(UserRepo)
-const mockedStudentService = mocked(StudentService)
-const mockedQueueService = mocked(QueueService)
-const mockedSocketService = mocked(SocketService)
+const mockUserRepo = vi.mocked(UserRepo)
+const mockedStudentService = vi.mocked(StudentService)
+const mockedQueueService = vi.mocked(QueueService)
+const mockedSocketService = vi.mocked(SocketService)
 const mockGetStudentUser = () => buildStudent()
 const mockedStudent = mockGetStudentUser()
 const mockedVolunteer = buildVolunteer()
@@ -46,7 +52,7 @@ const DEFAULT_REQUEST = {
 describe('User Profile', () => {
   describe('updateUserProfile', () => {
     beforeEach(async () => {
-      jest.resetAllMocks()
+      vi.resetAllMocks()
     })
 
     it.each([
@@ -138,7 +144,7 @@ describe('User Profile', () => {
     })
 
     describe('coach status sharing', () => {
-      const emitVolunteerStatusChanged = jest.fn()
+      const emitVolunteerStatusChanged = vi.fn()
 
       beforeEach(() => {
         mockedSocketService.getInstance.mockReturnValue({

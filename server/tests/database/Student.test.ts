@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, it, expect } from 'vitest'
 import {
   addStudentsToTeacherClass,
   adminUpdateStudentUser,

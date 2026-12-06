@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, afterAll, vi } from 'vitest'
 import { Pool } from 'pg'
 import * as DirectMessageService from '../../services/DirectMessageService'
 import * as DirectMessageRepo from '../../models/DirectMessage'
@@ -23,21 +23,21 @@ import { USER_BAN_TYPES } from '../../constants'
 import * as QueueService from '../../services/QueueService'
 import logger from '../../logger'
 
-jest.mock('../../models/DirectMessage')
-jest.mock('../../services/DirectMessageModerationService')
-jest.mock('../../models/DirectMessageModeration/queries')
-jest.mock('../../db')
-jest.mock('../../models/User')
-jest.mock('../../services/QueueService')
+vi.mock(import('../../models/DirectMessage'))
+vi.mock(import('../../services/DirectMessageModerationService'))
+vi.mock(import('../../models/DirectMessageModeration/queries'))
+vi.mock(import('../../db'))
+vi.mock(import('../../models/User'))
+vi.mock(import('../../services/QueueService'))
 
-const mockedDirectMessageRepo = mocked(DirectMessageRepo)
-const mockedDirectMessageModerationService = mocked(
+const mockedDirectMessageRepo = vi.mocked(DirectMessageRepo)
+const mockedDirectMessageModerationService = vi.mocked(
   DirectMessageModerationService
 )
-const mockedDirectMessageModerationRepo = mocked(DirectMessageModerationRepo)
-const mockedDb = mocked(Db)
-const mockedUserRepo = mocked(UserRepo)
-const mockedQueueService = mocked(QueueService)
+const mockedDirectMessageModerationRepo = vi.mocked(DirectMessageModerationRepo)
+const mockedDb = vi.mocked(Db)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedQueueService = vi.mocked(QueueService)
 const transactionClient = new Pool()
 
 afterAll(async () => {
@@ -46,7 +46,7 @@ afterAll(async () => {
 
 describe('DirectMessageService', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockedDirectMessageModerationService.moderateMessage.mockResolvedValue({
       blocked: false,
       reasons: [],
@@ -498,7 +498,7 @@ describe('DirectMessageService', () => {
       mockedDirectMessageRepo.createDirectMessage.mockResolvedValue(message)
       const queueError = new Error('Redis down')
       mockedQueueService.add.mockRejectedValue(queueError)
-      const loggerErrorSpy = jest
+      const loggerErrorSpy = vi
         .spyOn(logger, 'error')
         .mockImplementation(() => logger)
 

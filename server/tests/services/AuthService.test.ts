@@ -1,5 +1,4 @@
-import { mocked } from 'jest-mock'
-
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as UserRepo from '../../models/User/queries'
 import * as VolunteerPartnerOrgRepo from '../../models/VolunteerPartnerOrg/queries'
 import * as MailService from '../../services/MailService'
@@ -28,26 +27,23 @@ import {
 import { getDbUlid } from '../../models/pgUtils'
 
 // Mocks
-jest.mock('../../models/User/queries')
-const mockedUserRepo = mocked(UserRepo)
-jest.mock('../../models/School/queries')
-jest.mock('../../models/ZipCode/queries')
-jest.mock('../../models/StudentPartnerOrg/queries')
-const mockedVolunteerPartnerOrgRepo = mocked(VolunteerPartnerOrgRepo)
-jest.mock('../../models/VolunteerPartnerOrg/queries')
-const mockedUserCtrl = mocked(UserCtrl)
-jest.mock('../../controllers/UserCtrl')
-const mockedNotificationsRepo = mocked(NotificationsRepo)
-jest.mock('../../models/Notification/queries')
-const mockedReferralService = mocked(ReferralService)
-jest.mock('../../services/ReferralService')
+vi.mock(import('../../models/User/queries'))
+const mockedUserRepo = vi.mocked(UserRepo)
+vi.mock(import('../../models/School/queries'))
+vi.mock(import('../../models/ZipCode/queries'))
+vi.mock(import('../../models/StudentPartnerOrg/queries'))
+const mockedVolunteerPartnerOrgRepo = vi.mocked(VolunteerPartnerOrgRepo)
+vi.mock(import('../../models/VolunteerPartnerOrg/queries'))
+const mockedUserCtrl = vi.mocked(UserCtrl)
+vi.mock(import('../../controllers/UserCtrl'))
+const mockedNotificationsRepo = vi.mocked(NotificationsRepo)
+vi.mock(import('../../models/Notification/queries'))
+const mockedReferralService = vi.mocked(ReferralService)
+vi.mock(import('../../services/ReferralService'))
 
-jest.mock('../../services/VolunteerService')
-jest.mock('../../services/MailService')
-jest.mock('../../models/EmailDomainBlocklist')
-jest.mock('../../services/QueueService', () => ({
-  add: jest.fn(),
-}))
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../models/EmailDomainBlocklist'))
 
 describe('Utils tests', () => {
   test('Check valid password', () => {
@@ -61,9 +57,7 @@ describe('Utils tests', () => {
     function password() {
       return checkPassword('Pass123')
     }
-    expect(password).toThrow(
-      new InputError('Password must be min 8 characters long')
-    )
+    expect(password).toThrow(/^Password must be min 8 characters long$/)
   })
 
   test('Check invalid password via no uppercase', () => {
@@ -100,7 +94,7 @@ describe('Utils tests', () => {
 
 describe('Registration tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   // Test objects
@@ -143,7 +137,7 @@ describe('Registration tests', () => {
         email: plainUser.email,
         password: 'Ab1' + 'x'.repeat(70), // 3+70=73
       })
-    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
+    ).rejects.toThrow(/^Password must be at most 72 bytes long$/)
   })
 
   test('Check invalid credentials via no password', async () => {
@@ -319,7 +313,7 @@ describe('Registration tests', () => {
 
 describe('Password reset tests', () => {
   beforeEach(async () => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   // test objects
@@ -374,7 +368,7 @@ describe('Password reset tests', () => {
         newpassword: password,
         token: '0123456789abcdef0123456789abcdef',
       })
-    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
+    ).rejects.toThrow(/^Password must be at most 72 bytes long$/)
     expect(mockedUserRepo.updateUserPasswordById).not.toHaveBeenCalled()
   })
 

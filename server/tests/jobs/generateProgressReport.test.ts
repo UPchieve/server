@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
-import { mocked } from 'jest-mock'
 import generateProgressReport from '../../worker/jobs/generateProgressReport'
 import * as ProgressReportsService from '../../services/ProgressReportsService'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
@@ -9,20 +9,20 @@ import { getDbUlid } from '../../models/pgUtils'
 import logger from '../../logger'
 import * as sessionUtils from '../../utils/session-utils'
 
-jest.mock('../../services/ProgressReportsService')
-jest.mock('../../models/Session')
-jest.mock('../../logger')
-jest.mock('../../utils/session-utils')
+vi.mock(import('../../services/ProgressReportsService'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../logger'))
+vi.mock(import('../../utils/session-utils'))
 
-const mockedProgressReportsService = mocked(ProgressReportsService)
-const mockedFeatureFlagService = mocked(FeatureFlagService)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedSessionUtils = mocked(sessionUtils)
+const mockedProgressReportsService = vi.mocked(ProgressReportsService)
+const mockedFeatureFlagService = vi.mocked(FeatureFlagService)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedSessionUtils = vi.mocked(sessionUtils)
 
 describe('GenerateProgressReport', () => {
   beforeEach(async () => {
-    jest.resetAllMocks()
-    jest.clearAllMocks()
+    vi.resetAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should let progress report errors bubble up for progress report analysis', async () => {

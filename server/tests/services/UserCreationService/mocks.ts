@@ -1,22 +1,19 @@
-// Auto-mock declarations for every module the SUT or tests touch in this
-// folder. Test files import this module BEFORE any other import so the mocks
-// register before the SUT is required. ts-jest's hoist transform only fires
-// for files matched by testMatch, so a file with imports cannot host these
-// calls — this file is deliberately import-free.
-jest.mock('../../../models/User/queries')
-jest.mock('../../../models/Student/queries')
-jest.mock('../../../models/Teacher/queries')
-jest.mock('../../../models/StudentPartnerOrg/queries')
-jest.mock('../../../models/SignUpSource/queries')
-jest.mock('../../../models/UserSessionMetrics/queries')
-jest.mock('../../../models/UserProductFlags/queries')
-jest.mock('../../../models/UserAction/queries')
-jest.mock('../../../models/FederatedCredential/queries')
-jest.mock('../../../models/UsersSchools')
-jest.mock('../../../models/UsersGradeLevels')
-jest.mock('../../../services/AuthService')
-jest.mock('../../../services/EligibilityService')
-jest.mock('../../../services/MailService')
-jest.mock('../../../services/ReferralService')
-jest.mock('../../../services/TeacherService')
-jest.mock('../../../utils/auth-utils')
+// Each test here imports this first, so the service loads with these mocks.
+import { vi } from 'vitest'
+vi.mock(import('../../../models/User/queries'))
+vi.mock(import('../../../models/Student/queries'))
+vi.mock(import('../../../models/Teacher/queries'))
+vi.mock(import('../../../models/StudentPartnerOrg/queries'))
+vi.mock(import('../../../models/SignUpSource/queries'))
+vi.mock(import('../../../models/UserSessionMetrics/queries'))
+vi.mock(import('../../../models/UserProductFlags/queries'))
+vi.mock(import('../../../models/UserAction/queries'))
+vi.mock(import('../../../models/FederatedCredential/queries'))
+vi.mock(import('../../../models/UsersSchools'))
+vi.mock(import('../../../models/UsersGradeLevels'))
+vi.mock(import('../../../services/AuthService'))
+vi.mock(import('../../../services/EligibilityService'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/ReferralService'))
+vi.mock(import('../../../services/TeacherService'))
+vi.mock(import('../../../utils/auth-utils'))

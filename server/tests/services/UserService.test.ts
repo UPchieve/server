@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, it, expect, beforeEach, vi } from 'vitest'
 import { PhotoDnaServiceError } from '../../models/Errors'
 import { mockApp, mockPassportMiddleware } from '../mock-app'
 import * as UserRepo from '../../models/User/queries'
@@ -9,37 +9,43 @@ import { getDbUlid } from '../../models/pgUtils'
 import type { PrimaryUserRole } from '../../types/users'
 import * as StudentRepo from '../../models/Student'
 import * as UsersSchoolsRepo from '../../models/UsersSchools'
-import { beforeEach } from '@jest/globals'
 import * as AwsService from '../../services/AwsService'
 import * as PhotoDnaService from '../../services/PhotoDnaService'
 import * as VolunteerModel from '../../models/Volunteer'
 import { updateStudentPartnerOrgInstance } from '../../services/UserService'
 
-jest.mock('../../models/User/queries')
-jest.mock('../../services/UserRolesService')
-jest.mock('../../models/Student/queries')
-jest.mock('../../models/UsersSchools/queries')
-jest.mock('../../models/UserAction')
-jest.mock('../../services/AwsService')
-jest.mock('../../services/PhotoDnaService')
-jest.mock('../../models/Volunteer')
-jest.mock('../../models/EmailDomainBlocklist', () => ({
-  getEmailDomainBlocklistEntry: jest.fn().mockResolvedValue(undefined),
+vi.mock(import('../../services/UserRolesService'))
+vi.mock(import('../../models/Student/queries'))
+vi.mock(import('../../models/UsersSchools/queries'))
+vi.mock(import('../../models/UserAction'))
+vi.mock(import('../../services/AwsService'))
+vi.mock(import('../../services/PhotoDnaService'))
+// Factories: automocking loads a module, and the models' import cycle leaves these two half-loaded here.
+vi.mock(import('../../models/User/queries'), () => ({
+  deleteUserPhoneInfo: vi.fn(),
+  getUserForAdminDetail: vi.fn(),
+}))
+vi.mock(import('../../models/Volunteer'), () => ({
+  updateVolunteerForAdmin: vi.fn(),
+  updateVolunteerPhotoIdById: vi.fn(),
+}))
+vi.mock(import('../../models/EmailDomainBlocklist'), () => ({
+  getEmailDomainBlocklistEntry: vi.fn().mockResolvedValue(undefined),
 }))
 
-const mockUserRepo = mocked(UserRepo)
-const mockedUserRolesService = mocked(UserRolesService)
-const mockedStudentRepo = jest.mocked(StudentRepo)
-const mockedUsersSchoolsRepo = jest.mocked(UsersSchoolsRepo)
-const mockedAwsService = jest.mocked(AwsService)
-const mockedPhotoDnaService = jest.mocked(PhotoDnaService)
-const mockedVolunteerModel = jest.mocked(VolunteerModel)
+const mockUserRepo = vi.mocked(UserRepo)
+const mockedUserRolesService = vi.mocked(UserRolesService)
+const mockedStudentRepo = vi.mocked(StudentRepo)
+const mockedUsersSchoolsRepo = vi.mocked(UsersSchoolsRepo)
+const mockedAwsService = vi.mocked(AwsService)
+const mockedPhotoDnaService = vi.mocked(PhotoDnaService)
+const mockedVolunteerModel = vi.mocked(VolunteerModel)
 const mockGetUser = () => buildStudent()
 const app = mockApp()
 app.use(mockPassportMiddleware(mockGetUser))
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('User Service', () => {
@@ -50,9 +56,9 @@ describe('User Service', () => {
         roles: ['volunteer'] as UserRole[],
         activeRole: 'volunteer' as PrimaryUserRole,
         legacyRole: 'volunteer' as PrimaryUserRole,
-        hasRole: jest.fn().mockReturnValue(true),
-        isActiveRole: jest.fn(),
-        isAdmin: jest.fn(),
+        hasRole: vi.fn().mockReturnValue(true),
+        isActiveRole: vi.fn(),
+        isAdmin: vi.fn(),
       }
       mockedUserRolesService.getRoleContext.mockResolvedValue(mockRoleContext)
       await expect(UserService.deletePhoneFromAccount(userId)).rejects.toThrow(
@@ -66,9 +72,9 @@ describe('User Service', () => {
         roles: ['volunteer'] as UserRole[],
         activeRole: 'volunteer' as PrimaryUserRole,
         legacyRole: 'volunteer' as PrimaryUserRole,
-        hasRole: jest.fn().mockReturnValue(true),
-        isActiveRole: jest.fn(),
-        isAdmin: jest.fn(),
+        hasRole: vi.fn().mockReturnValue(true),
+        isActiveRole: vi.fn(),
+        isAdmin: vi.fn(),
       }
       mockedUserRolesService.getRoleContext.mockResolvedValue(mockRoleContext)
       await expect(UserService.deletePhoneFromAccount(userId)).rejects.toThrow(
@@ -82,9 +88,9 @@ describe('User Service', () => {
         roles: ['student'] as UserRole[],
         activeRole: 'student' as PrimaryUserRole,
         legacyRole: 'student' as PrimaryUserRole,
-        hasRole: jest.fn().mockReturnValue(false),
-        isActiveRole: jest.fn(),
-        isAdmin: jest.fn(),
+        hasRole: vi.fn().mockReturnValue(false),
+        isActiveRole: vi.fn(),
+        isAdmin: vi.fn(),
       }
       mockedUserRolesService.getRoleContext.mockResolvedValue(mockRoleContext)
       await UserService.deletePhoneFromAccount(userId)
@@ -124,7 +130,7 @@ describe('User Service', () => {
       )
 
       // Throws if the school org does not exist
-      jest.resetAllMocks()
+      vi.resetAllMocks()
       mockedStudentRepo.getStudentPartnerOrgByKey.mockResolvedValueOnce(
         mockPartnerOrg
       )
@@ -454,8 +460,8 @@ describe('User Service', () => {
         activeRole: 'volunteer' as PrimaryUserRole,
         legacyRole: 'volunteer' as PrimaryUserRole,
         hasRole: (role: string) => role === 'volunteer',
-        isActiveRole: jest.fn(),
-        isAdmin: jest.fn(),
+        isActiveRole: vi.fn(),
+        isAdmin: vi.fn(),
       }
       mockedUserRolesService.getRoleContext.mockReturnValue(mockRoleContext)
       await UserService.adminUpdateUser(update)
@@ -478,8 +484,8 @@ describe('User Service', () => {
         activeRole: 'volunteer' as PrimaryUserRole,
         legacyRole: 'student' as PrimaryUserRole,
         hasRole: (role) => ['student', 'volunteer'].includes(role),
-        isActiveRole: jest.fn(),
-        isAdmin: jest.fn(),
+        isActiveRole: vi.fn(),
+        isAdmin: vi.fn(),
       }
       mockedUserRolesService.getRoleContext.mockReturnValue(roleContext)
       await UserService.adminUpdateUser(update)

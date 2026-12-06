@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import moment from 'moment'
 import {
   buildMessageForFrontend,
@@ -40,26 +40,26 @@ import {
 import type { MessageForFrontend } from '../../types/session'
 import type { SessionActivity } from '../../models/Session'
 
-jest.mock('../../models/Session')
-jest.mock('../../models/Survey')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/SessionService')
-jest.mock('../../models/UserSessionMetrics')
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/Survey'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/SessionService'))
+vi.mock(import('../../models/UserSessionMetrics'))
 
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedGetPostsessionSurveyResponsesForSessionMetrics = mocked(
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedGetPostsessionSurveyResponsesForSessionMetrics = vi.mocked(
   getPostsessionSurveyResponsesForSessionMetrics
 )
 const volunteerJoinedAt = new Date('2025-01-01 00:00:00.000000+00')
 
-const mockedUserSessionMetricsRepo = mocked(UserSessionMetricsRepo)
-const mockedComputeSessionFlags = jest.fn(() => [])
-const mockedComputeReviewReasons = jest.fn(() => [
+const mockedUserSessionMetricsRepo = vi.mocked(UserSessionMetricsRepo)
+const mockedComputeSessionFlags = vi.fn(() => [])
+const mockedComputeReviewReasons = vi.fn(() => [
   UserSessionFlags.absentStudent,
   UserSessionFlags.coachReportedStudentDm,
 ])
 
-const mockedOnlyExcludedReviewReasons = jest.fn(() => [
+const mockedOnlyExcludedReviewReasons = vi.fn(() => [
   UserSessionFlags.absentStudent,
 ])
 
@@ -98,7 +98,7 @@ const activityTypes: [
 
 describe('SessionFlagsService', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('computeSessionFlags', () => {

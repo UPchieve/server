@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect } from 'vitest'
 import { faker } from '@faker-js/faker'
 import { Ulid } from 'id128'
 import { getClient } from '../../db'

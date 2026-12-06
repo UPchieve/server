@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Request } from 'express'
 import type { Profile } from 'passport'
 import type { TCleverPassportProfile } from '../../../router/auth/clever-strategy'
@@ -13,16 +13,16 @@ import { SsoProviderNames } from '../../../utils/auth-utils'
 import { GRADES } from '../../../constants'
 import { buildNewUser } from '../../mocks/generate'
 
-jest.mock('../../../models/User/queries')
-jest.mock('../../../services/FederatedCredentialService')
-jest.mock('../../../services/UserCreationService')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/User/queries'))
+vi.mock(import('../../../services/FederatedCredentialService'))
+vi.mock(import('../../../services/UserCreationService'))
+vi.mock(import('../../../logger'))
 
-const mockedFedCredService = mocked(FedCredService)
-const mockedUserCreationService = mocked(UserCreationService)
-const mockedUserRepo = mocked(UserRepo)
+const mockedFedCredService = vi.mocked(FedCredService)
+const mockedUserCreationService = vi.mocked(UserCreationService)
+const mockedUserRepo = vi.mocked(UserRepo)
 
-const rosterTeacherFn = jest.fn()
+const rosterTeacherFn = vi.fn()
 
 const TEACHER_ID = 'teacher-user-id'
 const CLEVER_TEACHER_PROFILE = {
@@ -34,7 +34,7 @@ const CLEVER_TEACHER_PROFILE = {
 } as unknown as TCleverPassportProfile
 
 async function signInWithClever() {
-  const done = jest.fn()
+  const done = vi.fn()
   await handleSSOStrategy(
     { session: {} } as Request,
     CLEVER_TEACHER_PROFILE,
@@ -51,7 +51,7 @@ async function signInWithClever() {
 
 describe('Clever SSO teacher sign-in when rostering fails', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     // Rostering is a side effect of signing in; a teacher whose roster we
     // cannot process still owns their account.
     rosterTeacherFn.mockRejectedValue(
@@ -151,7 +151,7 @@ const SIGNUP_QUERY = {
 }
 
 async function signUpWithClever(profile: TCleverPassportProfile) {
-  const done = jest.fn()
+  const done = vi.fn()
   await handleSSOStrategy(
     { session: { sso: { userData: SIGNUP_QUERY } } } as unknown as Request,
     profile,
@@ -167,7 +167,7 @@ async function signUpWithClever(profile: TCleverPassportProfile) {
 
 describe('SSO signup takes the account identity from the provider', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
     mockedUserCreationService.registerStudent.mockResolvedValue(NEW_STUDENT)
     // Only the query's email has an account, so a lookup by it would find and link that account.
@@ -223,7 +223,7 @@ describe('SSO signup takes the account identity from the provider', () => {
   })
 
   test('Google: the provider owns the identity, the query only adds context', async () => {
-    const done = jest.fn()
+    const done = vi.fn()
 
     await passportRegisterUser(
       GOOGLE_PROFILE,
@@ -318,7 +318,7 @@ async function studentSignInWithSso(
   profile: TCleverPassportProfile,
   userData?: { gradeLevel?: GRADES }
 ) {
-  const done = jest.fn()
+  const done = vi.fn()
   await handleSSOStrategy(
     { session: { sso: { userData } } } as unknown as Request,
     profile,
@@ -334,7 +334,7 @@ async function studentSignInWithSso(
 
 describe('SSO student grade level', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('registering a new student', () => {

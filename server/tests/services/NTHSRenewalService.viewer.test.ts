@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as NTHSRenewalDatesService from '../../services/NTHSRenewalDatesService'
 import * as NTHSRenewalRepo from '../../models/NTHSRenewal'
@@ -8,15 +9,15 @@ import { getRenewalsForViewer } from '../../services/NTHSRenewalService'
 import { getDbUlid } from '../../models/pgUtils'
 import { buildNTHSGroupWithMemberInfo } from '../mocks/generate'
 
-jest.mock('../../db')
-jest.mock('../../models/NTHSRenewal')
-jest.mock('../../models/Volunteer')
-jest.mock('../../services/NTHSRenewalDatesService')
+vi.mock(import('../../db'))
+vi.mock(import('../../models/NTHSRenewal'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../services/NTHSRenewalDatesService'))
 
-const mockedFlags = jest.mocked(FeatureFlagService)
-const mockedDatesService = jest.mocked(NTHSRenewalDatesService)
-const mockedRenewalRepo = jest.mocked(NTHSRenewalRepo)
-const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
+const mockedFlags = vi.mocked(FeatureFlagService)
+const mockedDatesService = vi.mocked(NTHSRenewalDatesService)
+const mockedRenewalRepo = vi.mocked(NTHSRenewalRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 const DATES = {
   nominationsOpen: '05-01',
@@ -54,7 +55,7 @@ const president = buildNTHSGroupWithMemberInfo({
 
 describe('getRenewalsForViewer', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockedFlags.isNthsChapterRenewalEnabled.mockResolvedValue(true)
   })
 

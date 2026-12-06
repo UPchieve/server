@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import {
@@ -30,17 +30,19 @@ import {
 } from '../../../models/NTHSGroups/types'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/NTHSGroupsService')
-jest.mock('../../../services/NTHSChecklistProgressService')
-jest.mock('../../../services/NTHSRenewalService')
-jest.mock('../../../services/NTHSHomeContentService')
+vi.mock(import('../../../services/NTHSGroupsService'))
+vi.mock(import('../../../services/NTHSChecklistProgressService'))
+vi.mock(import('../../../services/NTHSRenewalService'))
+vi.mock(import('../../../services/NTHSHomeContentService'))
 
-const mockedNTHSGroupsService = mocked(NTHSGroupsService)
-const actualNTHSGroupsService = jest.requireActual<typeof NTHSGroupsService>(
+const mockedNTHSGroupsService = vi.mocked(NTHSGroupsService)
+const actualNTHSGroupsService = await vi.importActual<typeof NTHSGroupsService>(
   '../../../services/NTHSGroupsService'
 )
-const mockedNTHSChecklistProgressService = mocked(NTHSChecklistProgressService)
-const mockedNTHSRenewalService = mocked(NTHSRenewalService)
+const mockedNTHSChecklistProgressService = vi.mocked(
+  NTHSChecklistProgressService
+)
+const mockedNTHSRenewalService = vi.mocked(NTHSRenewalService)
 
 let mockUser = buildVolunteer()
 
@@ -91,7 +93,7 @@ const schoolYearPublic = {
 
 describe('routeNTHSGroups', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
     // Cleared by default; the gate's own tests override it.
     mockedNTHSGroupsService.isClearedToViewChapterMemberInfo.mockResolvedValue(
@@ -965,7 +967,7 @@ describe('routeNTHSGroups', () => {
     test.each([
       ['admin', true],
       ['member', false],
-    ])('a %s is served content for isAdmin %p', async (roleName, isAdmin) => {
+    ])('a %s is served content for isAdmin %o', async (roleName, isAdmin) => {
       const content = {
         tips: ['one'],
         links: [{ title: 'T', body: 'B', link: '/x', forMembers: true }],
@@ -973,9 +975,9 @@ describe('routeNTHSGroups', () => {
       mockedNTHSGroupsService.getActiveGroupMember.mockResolvedValueOnce(
         buildNTHSGroupMemberWithRole({ roleName })
       )
-      jest
-        .mocked(NTHSHomeContentService.getNthsHomeContent)
-        .mockResolvedValueOnce(content)
+      vi.mocked(
+        NTHSHomeContentService.getNthsHomeContent
+      ).mockResolvedValueOnce(content)
       const response = await sendGet(`/api/nths-groups/${groupId}/home-content`)
       expect(response.status).toBe(200)
       expect(response.body).toEqual(content)
@@ -989,7 +991,7 @@ describe('routeNTHSGroups', () => {
     test.each([
       ['admin', true],
       ['member', false],
-    ])('a %s is served resources for isAdmin %p', async (roleName, isAdmin) => {
+    ])('a %s is served resources for isAdmin %o', async (roleName, isAdmin) => {
       const resources = {
         groups: [
           {
@@ -1003,9 +1005,9 @@ describe('routeNTHSGroups', () => {
       mockedNTHSGroupsService.getActiveGroupMember.mockResolvedValueOnce(
         buildNTHSGroupMemberWithRole({ roleName })
       )
-      jest
-        .mocked(NTHSHomeContentService.getNthsResources)
-        .mockResolvedValueOnce(resources)
+      vi.mocked(NTHSHomeContentService.getNthsResources).mockResolvedValueOnce(
+        resources
+      )
       const response = await sendGet(`/api/nths-groups/${groupId}/resources`)
       expect(response.status).toBe(200)
       expect(response.body).toEqual(resources)
@@ -1335,9 +1337,9 @@ describe('routeNTHSGroups', () => {
         '/api/nths-groups/:groupId/resources',
         () => NTHSHomeContentService.getNthsResources,
         () => {
-          jest
-            .mocked(NTHSHomeContentService.getNthsResources)
-            .mockResolvedValueOnce({ groups: [] })
+          vi.mocked(
+            NTHSHomeContentService.getNthsResources
+          ).mockResolvedValueOnce({ groups: [] })
         },
       ],
     ] as const)(

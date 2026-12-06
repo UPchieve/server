@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createVerifier } from 'fast-jwt'
 import { generateKeyPairSync } from 'node:crypto'
 import config from '../../config'
@@ -6,19 +7,18 @@ import * as SessionService from '../../services/SessionService'
 import * as WhiteboardTokenService from '../../services/WhiteboardTokenService'
 import { buildCurrentSession } from '../mocks/generate'
 import { getDbUlid } from '../../models/pgUtils'
-import { mocked } from 'jest-mock'
 
-jest.mock('../../services/SessionService')
+vi.mock(import('../../services/SessionService'))
 
 describe('WhiteboardTokenService', () => {
-  const mockedSessionService = mocked(SessionService)
+  const mockedSessionService = vi.mocked(SessionService)
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
   })
 
   function setWhiteboardTokenPrivateKey(): string {
@@ -85,9 +85,9 @@ describe('WhiteboardTokenService', () => {
     const session = buildCurrentSession({ studentId: userId })
     mockedSessionService.getCurrentSessionById.mockResolvedValue(session)
     const publicKey = setWhiteboardTokenPrivateKey()
-    jest
-      .spyOn(Date, 'now')
-      .mockReturnValue(new Date('2026-01-01T12:00:00.000Z').getTime())
+    vi.spyOn(Date, 'now').mockReturnValue(
+      new Date('2026-01-01T12:00:00.000Z').getTime()
+    )
 
     const { token, expiresAt } =
       await WhiteboardTokenService.getWhiteboardToken(userId, session.id)

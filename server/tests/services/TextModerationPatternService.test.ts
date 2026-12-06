@@ -1,14 +1,14 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as CacheService from '../../cache'
 import * as TextModerationPatternRepo from '../../models/TextModerationPatterns'
 import * as TextModerationPatternService from '../../services/TextModerationPatternService'
-import { beforeEach } from '@jest/globals'
 import { TextModerationPattern } from '../../models/TextModerationPatterns'
 
-jest.mock('../../cache')
-jest.mock('../../models/TextModerationPatterns')
+vi.mock(import('../../cache'))
+vi.mock(import('../../models/TextModerationPatterns'))
 
-const mockedCache = jest.mocked(CacheService)
-const mockedRepo = jest.mocked(TextModerationPatternRepo)
+const mockedCache = vi.mocked(CacheService)
+const mockedRepo = vi.mocked(TextModerationPatternRepo)
 
 const TEXT_MODERATION_PATTERNS: TextModerationPatternRepo.TextModerationPattern[] =
   [
@@ -25,7 +25,7 @@ const TEXT_MODERATION_PATTERNS: TextModerationPatternRepo.TextModerationPattern[
   ]
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 describe('getTextModerationPatterns', () => {
   it('Returns patterns from cache', async () => {

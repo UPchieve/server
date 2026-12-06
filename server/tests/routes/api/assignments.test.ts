@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Test } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeAssignments } from '../../../router/api/assignments'
@@ -13,9 +13,9 @@ import {
 } from '../../mocks/generate'
 import type { BlobDocument } from '../../../services/AzureService'
 
-jest.mock('../../../services/AssignmentsService')
+vi.mock(import('../../../services/AssignmentsService'))
 
-const mockedAssignmentsService = mocked(AssignmentsService)
+const mockedAssignmentsService = vi.mocked(AssignmentsService)
 
 const router = mockRouter()
 routeAssignments(router)
@@ -41,7 +41,7 @@ async function sendDelete(path: string): Promise<Test> {
 
 describe('routeAssignments', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/assignment/:assignmentId', () => {
