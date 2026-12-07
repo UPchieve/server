@@ -1041,22 +1041,19 @@ describe('getNTHSGroupAdminsContactInfo', () => {
 })
 
 describe('getGroupMembers', () => {
-  test('leaves out closed accounts only when asked to', async () => {
+  test('includes closed accounts and departed members', async () => {
     const groupId = await createChapter(client)
     const memberId = await addMember(groupId)
     const deletedId = await addMember(groupId, { deleted: true })
+    const departedId = await addMember(groupId, {
+      deactivatedAt: '2026-10-01T00:00:00.000Z',
+    })
 
-    const memberIds = async (excludeClosedAccounts?: boolean) =>
-      (
-        await NTHSGroupsService.getGroupMembers(groupId, undefined, {
-          excludeClosedAccounts,
-        })
-      )
-        .map((member) => member.userId)
-        .sort()
+    const members = await NTHSGroupsRepo.getGroupMembers(groupId, client)
 
-    expect(await memberIds()).toEqual([memberId, deletedId].sort())
-    expect(await memberIds(true)).toEqual([memberId])
+    expect(members.map((member) => member.userId).sort()).toEqual(
+      [memberId, deletedId, departedId].sort()
+    )
   })
 })
 

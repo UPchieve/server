@@ -153,10 +153,7 @@ import type {
   AssignmentPublic,
   StudentAssignmentSubmissionPublic,
 } from '@upchieve/api-contracts/assignments'
-import type {
-  NTHSGroupMemberWithRolePublic,
-  NTHSGroupJoinPublic,
-} from '@upchieve/api-contracts/nths-groups'
+import type { NTHSGroupJoinPublic } from '@upchieve/api-contracts/nths-groups'
 import type { UserProductFlagsPublic } from '@upchieve/api-contracts/product-flags'
 import type {
   SessionReportPublic,
@@ -1590,22 +1587,6 @@ export function buildNTHSGroupMemberWithRole(
     roleName: 'member',
     deleted: false,
     ...overrides,
-  }
-}
-
-export function buildNTHSGroupMemberWithRolePublic(
-  overrides: Partial<NTHSGroupMemberWithRole> = {}
-): NTHSGroupMemberWithRolePublic {
-  const member = buildNTHSGroupMemberWithRole(overrides)
-  return {
-    nthsGroupId: member.nthsGroupId,
-    userId: member.userId,
-    title: member.title,
-    joinedAt: member.joinedAt.toISOString(),
-    firstName: member.firstName,
-    lastInitial: member.lastInitial,
-    roleName: member.roleName,
-    accountClosed: member.deleted,
   }
 }
 

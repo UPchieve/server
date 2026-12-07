@@ -193,11 +193,7 @@ FROM
     JOIN nths_group_roles roles ON roles.id = member_roles.role_id
     JOIN users ON users.id = ngm.user_id
 WHERE
-    ngm.nths_group_id = :groupId!
-    AND (:includeDeactivated IS TRUE
-        OR ngm.deactivated_at IS NULL)
-    AND (:excludeClosedAccounts IS NOT TRUE
-        OR users.deleted IS NOT TRUE);
+    ngm.nths_group_id = :groupId!;
 
 
 /* @name updateNthsGroupMemberTitle */

@@ -181,21 +181,6 @@ export type NTHSRenewalAcceptResponse = NTHSRenewalResponse & {
   groupActions: NTHSGroupActionPublic[]
 }
 
-export type NTHSGroupMemberPublic = {
-  nthsGroupId: Uuid
-  userId: Uuid
-  title: NTHSTitle
-  joinedAt: ISODateString
-  deactivatedAt?: ISODateString
-  firstName: string
-  lastInitial: string
-}
-
-export type NTHSGroupMemberWithRolePublic = NTHSGroupMemberPublic & {
-  roleName: NTHSGroupRoleName
-  accountClosed: boolean
-}
-
 export type NTHSGroupActionPublic = {
   id: number
   groupId: Uuid
@@ -225,10 +210,6 @@ export type NTHSGroupsResponse = {
   groups: NTHSGroupWithRenewalPublic[]
   candidateApplicationStatus?: NTHSCandidateApplicationStatus
   approvalExpiresAt: ISODateString | null
-}
-
-export type NTHSGroupMembersResponse = {
-  members: NTHSGroupMemberWithRolePublic[]
 }
 
 export type NTHSNewGroupResponse = {

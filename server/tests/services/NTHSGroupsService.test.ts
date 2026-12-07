@@ -510,7 +510,7 @@ describe('getChapterRoster', () => {
 describe('updateGroupMember', () => {
   const groupId = getDbUlid()
 
-  it('rejects a userId with no membership row in the group, looking up including departed members', async () => {
+  it('rejects a userId with no membership row in the group', async () => {
     mockedNTHSRepo.getGroupMembers.mockResolvedValueOnce([
       buildNTHSGroupMemberWithRole(),
     ])
@@ -518,11 +518,6 @@ describe('updateGroupMember', () => {
     await expect(
       NTHSService.updateGroupMember(getDbUlid(), groupId, { role: 'admin' })
     ).rejects.toThrow(LookupError)
-    expect(mockedNTHSRepo.getGroupMembers).toHaveBeenCalledWith(
-      groupId,
-      undefined,
-      { includeDeactivated: true }
-    )
     expect(mockedNTHSRepo.upsertNthsGroupMemberRole).not.toHaveBeenCalled()
     expect(mockedNTHSRepo.deactivateGroupMember).not.toHaveBeenCalled()
   })

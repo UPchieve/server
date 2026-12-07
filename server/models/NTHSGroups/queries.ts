@@ -366,24 +366,12 @@ export async function groupsCount(tc: TransactionClient = getClient()) {
   }
 }
 
-export type GetGroupMembersOptions = {
-  includeDeactivated?: boolean
-  excludeClosedAccounts?: boolean
-}
 export async function getGroupMembers(
   groupId: Ulid,
-  tc: TransactionClient = getRoClient(),
-  options: GetGroupMembersOptions = {}
+  tc: TransactionClient = getRoClient()
 ): Promise<NTHSGroupMemberWithRole[]> {
   try {
-    const results = await pgQueries.getGroupMembers.run(
-      {
-        groupId,
-        includeDeactivated: options.includeDeactivated,
-        excludeClosedAccounts: options.excludeClosedAccounts,
-      },
-      tc
-    )
+    const results = await pgQueries.getGroupMembers.run({ groupId }, tc)
     return results.map((row) => {
       const camelCased = makeSomeRequired(row, [
         'nthsGroupId',

@@ -6,7 +6,6 @@ import {
   buildNTHSChapterRoster,
   buildNTHSGroup,
   buildNTHSGroupMemberWithRole,
-  buildNTHSGroupMemberWithRolePublic,
   buildNTHSGroupWithMemberInfo,
   buildNTHSChapterRosterMember,
   buildUser,
@@ -232,36 +231,6 @@ describe('routeNTHSGroups', () => {
         mockedNTHSRenewalService.getRenewalsForViewer
       ).toHaveBeenCalledWith(mockUser.id, groups, expect.any(Date))
     })
-  })
-
-  describe('GET /api/nths-groups/:groupId/members', () => {
-    test.each([
-      ['member', true],
-      ['admin', false],
-    ] as const)(
-      'returns group members to a current %s, with excludeClosedAccounts %s',
-      async (roleName, excludeClosedAccounts) => {
-        mockedNTHSGroupsService.getActiveGroupMember.mockResolvedValueOnce(
-          buildNTHSGroupMemberWithRole({ roleName })
-        )
-        const members = [
-          buildNTHSGroupMemberWithRole(),
-          buildNTHSGroupMemberWithRole({ deleted: true }),
-        ]
-        mockedNTHSGroupsService.getGroupMembers.mockResolvedValueOnce(members)
-
-        const response = await sendGet(`/api/nths-groups/${groupId}/members`)
-        expect(response.status).toBe(200)
-        expect(mockedNTHSGroupsService.getGroupMembers).toHaveBeenCalledWith(
-          groupId,
-          undefined,
-          { excludeClosedAccounts }
-        )
-        expect(response.body).toEqual({
-          members: members.map(buildNTHSGroupMemberWithRolePublic),
-        })
-      }
-    )
   })
 
   describe('GET /api/nths-groups/:groupId/checklist', () => {
@@ -790,10 +759,6 @@ describe('routeNTHSGroups', () => {
   // getActiveGroupMember finds nobody for someone outside the chapter or for a
   // member who left it.
   test.each([
-    [
-      '/api/nths-groups/:groupId/members',
-      () => mockedNTHSGroupsService.getGroupMembers,
-    ],
     [
       '/api/nths-groups/:groupId/actions',
       () => mockedNTHSGroupsService.getActionsForGroup,
@@ -1348,13 +1313,6 @@ describe('routeNTHSGroups', () => {
 
   describe('the member-info gate', () => {
     test.each([
-      [
-        '/api/nths-groups/:groupId/members',
-        () => mockedNTHSGroupsService.getGroupMembers,
-        () => {
-          mockedNTHSGroupsService.getGroupMembers.mockResolvedValueOnce([])
-        },
-      ],
       [
         '/api/nths-groups/:groupId/impact',
         () => mockedNTHSGroupsService.getChapterImpact,

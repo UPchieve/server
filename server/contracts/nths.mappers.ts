@@ -2,7 +2,6 @@ import type {
   AdvisorPublic,
   NTHSActionPublic,
   NTHSGroupActionPublic,
-  NTHSGroupMemberWithRolePublic,
   NTHSGroupPublic,
   NTHSGroupJoinPublic,
   NTHSGroupWithMemberInfoPublic,
@@ -20,7 +19,6 @@ import {
   NTHSAction,
   NTHSGroup,
   NTHSGroupAction,
-  NTHSGroupMemberWithRole,
   NTHSGroupWithMemberInfo,
   NTHSUserInfo,
   NTHSChapterImpact,
@@ -86,22 +84,6 @@ export function toNTHSGroupWithRenewalPublic(
   return {
     ...toNTHSGroupWithMemberInfoPublic(group),
     renewal,
-  }
-}
-
-export function toNTHSGroupMemberWithRolePublic(
-  member: NTHSGroupMemberWithRole
-): NTHSGroupMemberWithRolePublic {
-  return {
-    nthsGroupId: member.nthsGroupId,
-    userId: member.userId,
-    title: member.title,
-    joinedAt: member.joinedAt.toISOString(),
-    deactivatedAt: member.deactivatedAt?.toISOString(),
-    firstName: member.firstName,
-    lastInitial: member.lastInitial,
-    roleName: member.roleName,
-    accountClosed: member.deleted,
   }
 }
 

@@ -11,7 +11,6 @@ import type {
   NTHSResources,
   NTHSActionsAndGroupActionsResponse,
   NTHSCreateActionResponse,
-  NTHSGroupMembersResponse,
   NTHSGroupPublicResponse,
   NTHSGroupsResponse,
   NTHSNewGroupResponse,
@@ -35,7 +34,6 @@ import {
   toNTHSActionPublic,
   toNTHSAdvisorPublic,
   toNTHSGroupActionPublic,
-  toNTHSGroupMemberWithRolePublic,
   toNTHSGroupPublic,
   toNTHSGroupWithMemberInfoPublic,
   toNTHSGroupWithRenewalPublic,
@@ -295,29 +293,6 @@ export function routeNTHSGroups(router: Router): void {
             renewal,
             outcome,
             groupActions: groupActions.map(toNTHSGroupActionPublic),
-          })
-        } catch (err) {
-          resError(res, err)
-        }
-      }
-    )
-
-  router
-    .route('/nths-groups/:groupId/members')
-    .get(
-      isActiveGroupMember,
-      requireClearedToViewMemberInfo,
-      async (req: Request, res: Response<NTHSGroupMembersResponse>) => {
-        try {
-          // Only admins get closed accounts, since they need the row to
-          // remove the member.
-          const members = await NTHSGroupsService.getGroupMembers(
-            req.params.groupId,
-            undefined,
-            { excludeClosedAccounts: !requesterIsGroupAdmin(res) }
-          )
-          return res.json({
-            members: members.map(toNTHSGroupMemberWithRolePublic),
           })
         } catch (err) {
           resError(res, err)

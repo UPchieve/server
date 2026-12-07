@@ -560,9 +560,7 @@ export const getActiveGroupMember = new PreparedQuery<IGetActiveGroupMemberParam
 
 /** 'GetGroupMembers' parameters type */
 export interface IGetGroupMembersParams {
-  excludeClosedAccounts?: boolean | null | void;
   groupId: string;
-  includeDeactivated?: boolean | null | void;
 }
 
 /** 'GetGroupMembers' return type */
@@ -593,7 +591,7 @@ export interface IGetGroupMembersQuery {
   result: IGetGroupMembersResult;
 }
 
-const getGroupMembersIR: any = {"usedParamSet":{"groupId":true,"includeDeactivated":true,"excludeClosedAccounts":true},"params":[{"name":"groupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":271,"b":279},{"a":466,"b":474}]},{"name":"includeDeactivated","required":false,"transform":{"type":"scalar"},"locs":[{"a":485,"b":503}]},{"name":"excludeClosedAccounts","required":false,"transform":{"type":"scalar"},"locs":[{"a":561,"b":582}]}],"statement":"SELECT\n    ngm.*,\n    roles.name AS role_name,\n    LEFT (users.last_name,\n        1) AS last_initial,\n    users.first_name,\n    users.deleted IS TRUE AS deleted\nFROM\n    nths_group_members ngm\n    JOIN nths_group_member_roles member_roles ON member_roles.nths_group_id = :groupId!\n        AND member_roles.user_id = ngm.user_id\n    JOIN nths_group_roles roles ON roles.id = member_roles.role_id\n    JOIN users ON users.id = ngm.user_id\nWHERE\n    ngm.nths_group_id = :groupId!\n    AND (:includeDeactivated IS TRUE\n        OR ngm.deactivated_at IS NULL)\n    AND (:excludeClosedAccounts IS NOT TRUE\n        OR users.deleted IS NOT TRUE)"};
+const getGroupMembersIR: any = {"usedParamSet":{"groupId":true},"params":[{"name":"groupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":271,"b":279},{"a":466,"b":474}]}],"statement":"SELECT\n    ngm.*,\n    roles.name AS role_name,\n    LEFT (users.last_name,\n        1) AS last_initial,\n    users.first_name,\n    users.deleted IS TRUE AS deleted\nFROM\n    nths_group_members ngm\n    JOIN nths_group_member_roles member_roles ON member_roles.nths_group_id = :groupId!\n        AND member_roles.user_id = ngm.user_id\n    JOIN nths_group_roles roles ON roles.id = member_roles.role_id\n    JOIN users ON users.id = ngm.user_id\nWHERE\n    ngm.nths_group_id = :groupId!"};
 
 /**
  * Query generated from SQL:
@@ -613,10 +611,6 @@ const getGroupMembersIR: any = {"usedParamSet":{"groupId":true,"includeDeactivat
  *     JOIN users ON users.id = ngm.user_id
  * WHERE
  *     ngm.nths_group_id = :groupId!
- *     AND (:includeDeactivated IS TRUE
- *         OR ngm.deactivated_at IS NULL)
- *     AND (:excludeClosedAccounts IS NOT TRUE
- *         OR users.deleted IS NOT TRUE)
  * ```
  */
 export const getGroupMembers = new PreparedQuery<IGetGroupMembersParams,IGetGroupMembersResult>(getGroupMembersIR);

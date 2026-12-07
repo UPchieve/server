@@ -5,7 +5,6 @@ import * as NTHSEligibilityRepo from '../models/NTHSEligibility'
 import * as UserRepo from '../models/User'
 import { sendNTHSChapterSchoolAffiliationApprovedNotification } from './MailService'
 import {
-  GetGroupMembersOptions,
   NTHS_ACTIONS_TO_SCHOOL_AFFILIATION_STATUS_MAPPING,
   NTHSAction,
   NTHSActionName,
@@ -683,11 +682,7 @@ export async function getMemberForStaff(userId: Ulid, nthsGroupId: Ulid) {
 // Departed members remain valid targets; anyone with no membership row is
 // rejected so a role can't be granted to an outsider.
 async function getMembersWithTarget(nthsGroupId: Ulid, userId: Ulid) {
-  const members = await NTHSGroupsRepo.getGroupMembers(
-    nthsGroupId,
-    getClient(),
-    { includeDeactivated: true }
-  )
+  const members = await NTHSGroupsRepo.getGroupMembers(nthsGroupId, getClient())
   const targetMember = members.find((member) => member.userId === userId)
   if (!targetMember) {
     throw new LookupError('User is not a member of this NTHS group')
@@ -779,14 +774,6 @@ export async function getActiveGroupMember(
   tc: TransactionClient = getClient()
 ): Promise<NTHSActiveGroupMember | undefined> {
   return await NTHSGroupsRepo.getActiveNthsGroupMember(userId, nthsGroupId, tc)
-}
-
-export async function getGroupMembers(
-  nthsGroupId: Ulid,
-  tc?: TransactionClient,
-  options?: GetGroupMembersOptions
-): Promise<NTHSGroupMemberWithRole[]> {
-  return await NTHSGroupsRepo.getGroupMembers(nthsGroupId, tc, options)
 }
 
 export async function getActiveMemberCounts(
