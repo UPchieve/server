@@ -1,5 +1,5 @@
 /**
- * @group database/sequential
+ * @group database/parallel
  */
 
 import {
@@ -54,11 +54,6 @@ describe('VolunteerRepo', () => {
       sessionRow,
       client
     )
-  })
-
-  beforeEach(async () => {
-    await client.query(`DELETE FROM upchieve.availabilities;`)
-    await client.query(`DELETE FROM upchieve.users_certifications;`)
   })
 
   describe('getVolunteerContactInfoById', () => {
@@ -242,20 +237,34 @@ describe('VolunteerRepo', () => {
         partner: TEST_VPO_KEY,
       })
       // Ineligible volunteers:
-      // No availability
-      await loadVolunteer({ withFullAvailability: false })
-      // Banned
-      await loadVolunteer({ banType: 'complete' })
-      // Deactivated
-      await loadVolunteer({ deactivated: true })
-      // Not approved
-      await loadVolunteer({ approved: false })
-      // No SMS consent
-      await loadVolunteer({ smsConsent: false })
-      // Deleted
-      await loadVolunteer({ deleted: true })
+      const ineligibleVolunteers = [
+        // No availability
+        await loadVolunteer({ withFullAvailability: false }),
+        // Banned
+        await loadVolunteer({ banType: 'complete' }),
+        // Deactivated
+        await loadVolunteer({ deactivated: true }),
+        // Not approved
+        await loadVolunteer({ approved: false }),
+        // No SMS consent
+        await loadVolunteer({ smsConsent: false }),
+        // Deleted
+        await loadVolunteer({ deleted: true }),
+      ]
+      // Other test files add volunteers to the same database, so look only at ours.
+      const ours = new Set(
+        [
+          eligibleVolunteer,
+          eligiblePartnerVolunteer,
+          ...ineligibleVolunteers,
+        ].map((v) => v.id)
+      )
+      const ourResults = async () =>
+        (await getVolunteersForTextNotifications()).filter((v) =>
+          ours.has(v.id)
+        )
 
-      const actual = await getVolunteersForTextNotifications()
+      const actual = await ourResults()
       // There should only be 2 volunteers returned.
       expect(actual.map((vol) => vol.id)).toEqual([
         eligibleVolunteer.id,
@@ -275,8 +284,7 @@ describe('VolunteerRepo', () => {
       await client.query('UPDATE users SET phone = NULL WHERE id = ANY ($1)', [
         [eligibleVolunteer.id, eligiblePartnerVolunteer.id],
       ])
-      const newResults = await getVolunteersForTextNotifications()
-      expect(newResults.length).toEqual(0)
+      expect(await ourResults()).toEqual([])
     })
 
     // @TODO: This test could technically be flaky if it runs on the cusp of an hour. There might be a way we could mock the time in postgres.
