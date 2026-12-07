@@ -623,7 +623,8 @@ SELECT
     max(
         CASE WHEN q.question_text = 'Overall, how supportive was your coach today?' THEN
             src.score
-        END) AS "How supportive was your coach today?"
+        END) AS "How supportive was your coach today?",
+    max(src.score) FILTER (WHERE q.question_text = 'Your goal for this session was to %s. Did UPchieve help you achieve your goal?') AS goal_score
 FROM
     upchieve.users_surveys us
     JOIN upchieve.users_surveys_submissions uss ON us.id = uss.user_survey_id
@@ -635,7 +636,7 @@ WHERE
     us.session_id = :sessionId!
     AND st.name = 'postsession'
     AND s.role_id = 1
-    AND q.question_text IN ('Overall, how supportive was your coach today?', 'Overall, how much did your coach push you to do your best work today?', 'This can be about the web app, the Academic Coach who helped you, the services UPchieve offers, etc.')
+    AND q.question_text IN ('Overall, how supportive was your coach today?', 'Overall, how much did your coach push you to do your best work today?', 'This can be about the web app, the Academic Coach who helped you, the services UPchieve offers, etc.', 'Your goal for this session was to %s. Did UPchieve help you achieve your goal?')
 GROUP BY
     us.session_id;
 

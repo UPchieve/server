@@ -622,6 +622,7 @@ export async function sendPositiveStudentFeedbackEmailToVolunteer({
   referralLink,
   subject,
   studentFirstName,
+  goalAchieved,
   response,
   howMuchDidYourCoachPushYouToDoYourBestWorkToday,
   howSupportiveWasYourCoachToday,
@@ -631,6 +632,7 @@ export async function sendPositiveStudentFeedbackEmailToVolunteer({
   referralLink: string
   subject: string
   studentFirstName: string
+  goalAchieved: boolean
   response?: string
   howMuchDidYourCoachPushYouToDoYourBestWorkToday?: number
   howSupportiveWasYourCoachToday?: number
@@ -641,6 +643,7 @@ export async function sendPositiveStudentFeedbackEmailToVolunteer({
     referralLink,
     subject,
     studentFirstName,
+    goalAchieved,
     response,
     howMuchDidYourCoachPushYouToDoYourBestWorkToday,
     howSupportiveWasYourCoachToday,

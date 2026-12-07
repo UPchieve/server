@@ -21,9 +21,10 @@ export default async (job: Job<JobData>): Promise<void> => {
     const studentFeedbackForVolunteer =
       await getStudentFeedbackForSession(sessionId)
 
-    const classifedFeedback = classifyFeedback(studentFeedbackForVolunteer)
+    const classifiedFeedback = classifyFeedback(studentFeedbackForVolunteer)
+    const goalAchieved = studentFeedbackForVolunteer?.goalScore === 5
 
-    if (classifedFeedback.isPositive) {
+    if (classifiedFeedback.isPositive || goalAchieved) {
       const session = await getSessionById(sessionId)
 
       const volunteer = await getUserReferralLink(asUlid(session.volunteerId))
@@ -42,7 +43,8 @@ export default async (job: Job<JobData>): Promise<void> => {
         referralLink,
         studentFirstName: student.firstName,
         subject: session.subjectDisplayName,
-        ...classifedFeedback.feedback,
+        ...classifiedFeedback.feedback,
+        goalAchieved,
       }
 
       await sendPositiveStudentFeedbackEmailToVolunteer(emailArgs)

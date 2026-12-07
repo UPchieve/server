@@ -595,9 +595,14 @@ export function routeSession(router: Router) {
             howMuchDidYourCoachPushYouToDoYourBestWorkToday,
             howSupportiveWasYourCoachToday,
           } = studentFeedbackForVolunteer
-          session.feedbackFromStudent = {
-            howMuchDidYourCoachPushYouToDoYourBestWorkToday,
-            howSupportiveWasYourCoachToday,
+          if (
+            howMuchDidYourCoachPushYouToDoYourBestWorkToday ||
+            howSupportiveWasYourCoachToday
+          ) {
+            session.feedbackFromStudent = {
+              howMuchDidYourCoachPushYouToDoYourBestWorkToday,
+              howSupportiveWasYourCoachToday,
+            }
           }
         }
         const isRecapDmsAvailable = await SessionService.isRecapDmsAvailable(
