@@ -1,4 +1,4 @@
-import { Uuid } from '../../types/shared'
+import { Ulid, Uuid } from '../../types/shared'
 import { USER_ROLES_TYPE } from '../../constants'
 import { SessionEditorActivity } from '../SessionEditorActivity/types'
 import { MessageForFrontend } from '../../types/session'
@@ -154,3 +154,9 @@ export type SessionActivity =
   | (SessionEditorActivity & {
       user: SessionEditorActivity['userId']
     })
+
+export type OngoingSession = {
+  id: Ulid
+  subjectDisplayName: string
+  durationMinutes: number
+}

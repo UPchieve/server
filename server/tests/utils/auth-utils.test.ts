@@ -12,6 +12,7 @@ import {
 import { InputError, NotAllowedError } from '../../models/Errors'
 import * as RecaptchaService from '../../services/RecaptchaService'
 import * as EmailDomainBlocklist from '../../models/EmailDomainBlocklist'
+import { RoleContext } from '../../services/UserRolesService'
 
 jest.mock('../../services/RecaptchaService')
 jest.mock('../../models/EmailDomainBlocklist')
@@ -240,5 +241,50 @@ describe('authPassport', () => {
       expect(nextMock).not.toHaveBeenCalled()
       expect(mockRes.status).toHaveBeenCalledWith(500)
     })
+  })
+})
+
+describe('isVolunteer', () => {
+  const buildMockRes = () => ({
+    status: jest.fn().mockReturnThis(),
+    json: jest.fn(),
+  })
+
+  it('Rejects with 403 if user is not actively in volunteer mode', () => {
+    // Has the volunteer role, but is currently acting as a student
+    const req = {
+      user: {
+        id: 'user-id',
+        roleContext: new RoleContext(
+          ['student', 'volunteer'],
+          'student',
+          'volunteer'
+        ),
+      },
+    } as any
+    const mockRes = buildMockRes()
+    const nextMock = jest.fn()
+
+    authPassport.isVolunteer(req, mockRes as any, nextMock)
+
+    expect(nextMock).not.toHaveBeenCalled()
+    expect(mockRes.status).toHaveBeenCalledWith(403)
+    expect(mockRes.json).toHaveBeenCalledWith({ err: 'Unauthorized' })
+  })
+
+  it('Calls next() if the user is in volunteer mode', () => {
+    const req = {
+      user: {
+        id: 'user-id',
+        roleContext: new RoleContext(['volunteer'], 'volunteer', 'volunteer'),
+      },
+    } as any
+    const mockRes = buildMockRes()
+    const nextMock = jest.fn()
+
+    authPassport.isVolunteer(req, mockRes as any, nextMock)
+
+    expect(nextMock).toHaveBeenCalled()
+    expect(mockRes.status).not.toHaveBeenCalled()
   })
 })

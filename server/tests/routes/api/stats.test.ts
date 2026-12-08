@@ -34,7 +34,7 @@ function sendGet(path: string): Promise<Response> {
 describe('routeStats', () => {
   beforeEach(() => {
     jest.resetAllMocks()
-    mockUser = buildUser()
+    mockUser = buildUser({ isVolunteer: true, roles: ['volunteer'] })
   })
 
   describe('GET /api/stats/volunteer/heatmap', () => {
@@ -87,6 +87,15 @@ describe('routeStats', () => {
       expect(mockedSessionService.getWaitTimeHeatMap).toHaveBeenCalledWith(
         mockUser
       )
+    })
+
+    test('returns 403 when the user is a student', async () => {
+      mockUser = buildUser()
+
+      const response = await sendGet('/api/stats/volunteer/heatmap')
+      expect(response.status).toBe(403)
+      expect(response.body).toEqual({ err: 'Unauthorized' })
+      expect(mockedSessionService.getWaitTimeHeatMap).not.toHaveBeenCalled()
     })
   })
 })

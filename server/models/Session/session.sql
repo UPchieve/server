@@ -1440,14 +1440,17 @@ RETURNING
     id;
 
 
-/* @name countOngoingMatchedSessions */
+/* @name getOngoingMatchedSessions */
 SELECT
-    count(*)::int AS total
+    sessions.id,
+    subjects.display_name AS subject_display_name,
+    (EXTRACT(EPOCH FROM NOW() - sessions.volunteer_joined_at) / 60)::int AS duration_minutes
 FROM
-    upchieve.sessions
+    sessions
+    JOIN subjects ON sessions.subject_id = subjects.id
 WHERE
-    ended_at IS NULL
-    AND volunteer_joined_at IS NOT NULL;
+    volunteer_joined_at IS NOT NULL
+    AND ended_at IS NULL;
 
 
 /* @name getPendingReviewCount */

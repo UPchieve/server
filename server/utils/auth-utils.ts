@@ -506,6 +506,19 @@ function isAdmin(req: Request, res: Response, next: NextFunction) {
   return res.status(403).json({ err: 'Unauthorized' })
 }
 
+/**
+ * Passes the request along if the user is actively in volunteer mode now.
+ * Note that this is different from checking that they have the
+ * volunteer role.
+ */
+function isVolunteer(req: Request, res: Response, next: NextFunction) {
+  const user = extractUser(req)
+  if (user.roleContext.isActiveRole('volunteer')) {
+    return next()
+  }
+  return res.status(403).json({ err: 'Unauthorized' })
+}
+
 function hasSecondFactor(req: Request, res: Response, next: NextFunction) {
   const verifiedAt = req.session.totpVerifiedAt
   if (isTotpSessionValid(verifiedAt)) {
@@ -540,6 +553,7 @@ export const authPassport = {
   isAuthenticated,
   isTeacher,
   isAdmin,
+  isVolunteer,
   isAdminOnly,
   isTotpSessionValid,
   checkRecaptcha,

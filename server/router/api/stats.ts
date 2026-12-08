@@ -7,10 +7,12 @@ import type {
   WaitTimeHeatMapResponse,
 } from '@upchieve/api-contracts/stats'
 import * as RealtimeStatsService from '../../services/RealtimeStatsService'
+import { authPassport } from '../../utils/auth-utils'
 
 export function routes(router: Router) {
   router.get(
     '/stats/volunteer/heatmap',
+    authPassport.isVolunteer,
     async function (req, res: Response<WaitTimeHeatMapResponse>) {
       try {
         const user = extractUser(req)
@@ -24,6 +26,7 @@ export function routes(router: Router) {
 
   router.get(
     '/stats/volunteer',
+    authPassport.isVolunteer,
     async function (req, res: Response<VolunteerStatsResponse>) {
       try {
         const stats = await RealtimeStatsService.getVolunteerFacingStats()

@@ -3377,35 +3377,42 @@ const openSessionToAllIR: any = {"usedParamSet":{"sessionId":true},"params":[{"n
 export const openSessionToAll = new PreparedQuery<IOpenSessionToAllParams,IOpenSessionToAllResult>(openSessionToAllIR);
 
 
-/** 'CountOngoingMatchedSessions' parameters type */
-export type ICountOngoingMatchedSessionsParams = void;
+/** 'GetOngoingMatchedSessions' parameters type */
+export type IGetOngoingMatchedSessionsParams = void;
 
-/** 'CountOngoingMatchedSessions' return type */
-export interface ICountOngoingMatchedSessionsResult {
-  total: number | null;
+/** 'GetOngoingMatchedSessions' return type */
+export interface IGetOngoingMatchedSessionsResult {
+  durationMinutes: number | null;
+  /** not_pii: Primary key */
+  id: string;
+  /** not_pii: User-facing display name */
+  subjectDisplayName: string;
 }
 
-/** 'CountOngoingMatchedSessions' query type */
-export interface ICountOngoingMatchedSessionsQuery {
-  params: ICountOngoingMatchedSessionsParams;
-  result: ICountOngoingMatchedSessionsResult;
+/** 'GetOngoingMatchedSessions' query type */
+export interface IGetOngoingMatchedSessionsQuery {
+  params: IGetOngoingMatchedSessionsParams;
+  result: IGetOngoingMatchedSessionsResult;
 }
 
-const countOngoingMatchedSessionsIR: any = {"usedParamSet":{},"params":[],"statement":"SELECT\n    count(*)::int AS total\nFROM\n    upchieve.sessions\nWHERE\n    ended_at IS NULL\n    AND volunteer_joined_at IS NOT NULL"};
+const getOngoingMatchedSessionsIR: any = {"usedParamSet":{},"params":[],"statement":"SELECT\n    sessions.id,\n    subjects.display_name AS subject_display_name,\n    (EXTRACT(EPOCH FROM NOW() - sessions.volunteer_joined_at) / 60)::int AS duration_minutes\nFROM\n    sessions\n    JOIN subjects ON sessions.subject_id = subjects.id\nWHERE\n    volunteer_joined_at IS NOT NULL\n    AND ended_at IS NULL"};
 
 /**
  * Query generated from SQL:
  * ```
  * SELECT
- *     count(*)::int AS total
+ *     sessions.id,
+ *     subjects.display_name AS subject_display_name,
+ *     (EXTRACT(EPOCH FROM NOW() - sessions.volunteer_joined_at) / 60)::int AS duration_minutes
  * FROM
- *     upchieve.sessions
+ *     sessions
+ *     JOIN subjects ON sessions.subject_id = subjects.id
  * WHERE
- *     ended_at IS NULL
- *     AND volunteer_joined_at IS NOT NULL
+ *     volunteer_joined_at IS NOT NULL
+ *     AND ended_at IS NULL
  * ```
  */
-export const countOngoingMatchedSessions = new PreparedQuery<ICountOngoingMatchedSessionsParams,ICountOngoingMatchedSessionsResult>(countOngoingMatchedSessionsIR);
+export const getOngoingMatchedSessions = new PreparedQuery<IGetOngoingMatchedSessionsParams,IGetOngoingMatchedSessionsResult>(getOngoingMatchedSessionsIR);
 
 
 /** 'GetPendingReviewCount' parameters type */

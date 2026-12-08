@@ -1,10 +1,11 @@
-import * as PresenceService from './PresenceService'
 import * as SessionRepo from '../models/Session'
 import * as Cache from '../cache'
+import { OngoingSession } from '../models/Session'
 
 export type VolunteerStats = {
-  ongoingSessions: number
+  ongoingSessions: number // @TODO: Remove me after activeSessions goes out
   studentsServedThisYear: number
+  activeSessions: OngoingSession[]
 }
 export async function getVolunteerFacingStats(): Promise<VolunteerStats> {
   const cached = await getCachedVolunteerStats()
@@ -31,12 +32,13 @@ async function saveToCache(stats: VolunteerStats) {
 }
 
 async function getVolunteerStatsFromDb(): Promise<VolunteerStats> {
-  const [studentsServedThisYear, ongoingSessions] = await Promise.all([
+  const [studentsServedThisYear, activeSessions] = await Promise.all([
     SessionRepo.countStudentsServed(new Date().getUTCFullYear()),
-    SessionRepo.countOngoingMatchedSessions(),
+    SessionRepo.getOngoingMatchedSessions(),
   ])
   return {
     studentsServedThisYear,
-    ongoingSessions,
+    ongoingSessions: activeSessions.length, // @TODO remove me in favor of activeSessions
+    activeSessions,
   }
 }

@@ -12,6 +12,7 @@ import {
   VolunteerSessionCount,
   MessageType,
   SessionActivity,
+  OngoingSession,
 } from './types'
 import 'moment-timezone'
 import {
@@ -1776,13 +1777,15 @@ export async function openSessionToAll(sessionId: Uuid): Promise<boolean> {
   }
 }
 
-export async function countOngoingMatchedSessions(): Promise<number> {
+export async function getOngoingMatchedSessions(): Promise<OngoingSession[]> {
   try {
-    const result = await pgQueries.countOngoingMatchedSessions.run(
+    const results = await pgQueries.getOngoingMatchedSessions.run(
       undefined,
       getRoClient()
     )
-    return result[0]?.total ?? 0
+    return results.map((row) =>
+      makeSomeRequired(row, ['id', 'subjectDisplayName', 'durationMinutes'])
+    )
   } catch (err) {
     throw new RepoReadError(err)
   }
