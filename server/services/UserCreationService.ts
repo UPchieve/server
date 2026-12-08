@@ -479,10 +479,13 @@ export async function registerVolunteer(
 
     await createVolunteerProfile(user.id, volunteerData, tc)
     if (partnerOrg) {
-      await createUserVolunteerPartnerOrgInstance({
-        userId: user.id,
-        vpoName: partnerOrg.partnerName,
-      })
+      await createUserVolunteerPartnerOrgInstance(
+        {
+          userId: user.id,
+          vpoName: partnerOrg.partnerName,
+        },
+        tc
+      )
     }
 
     if (data.inviteCode) {
