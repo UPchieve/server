@@ -69,9 +69,9 @@ let coaches: VolunteerSessionHoldEligibilityData[]
 let clientUUIDs: Map<Ulid, string>
 
 beforeAll(() => {
-  // what an API instance runs: the shared offline handlers (via registerListeners
+  // what an API instance runs: the shared presence handlers (via registerListeners
   // in the real app) plus the API-only expiry listeners
-  SessionOfferService.registerOfflineHandlers()
+  SessionOfferService.registerPresenceHandlers()
   SessionOfferService.listenForOfferExpiries()
 })
 
@@ -1496,5 +1496,139 @@ describe('check-in hold', () => {
 
     expect(mockedSocketService.emitCheckIn).not.toHaveBeenCalled()
     expect(await SessionOfferService.getCheckIn(coachId)).toBeNull()
+  })
+})
+
+describe('idle check-in', () => {
+  const FIFTEEN_MINUTES_MS = 15 * 60 * 1000
+
+  beforeEach(() => {
+    useFakeDate()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  async function idleTimerKey(coachId: Ulid): Promise<string | undefined> {
+    const [key] = await redisClient.keys(`*idle*${coachId}`)
+    return key
+  }
+
+  // the test Redis expires keys by the faked clock, so get the key before
+  // advancing past its TTL
+  async function makeCoachPassiveAndGetIdleTimerKey(
+    coachId: Ulid
+  ): Promise<string> {
+    await makeCoachPassive(coachId)
+    const key = await idleTimerKey(coachId)
+    expect(key).toBeDefined()
+    return key!
+  }
+
+  function advance(ms: number): void {
+    jest.setSystemTime(Date.now() + ms)
+  }
+
+  test('asks a coach who has been passive for 15 minutes to check in', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    const key = await makeCoachPassiveAndGetIdleTimerKey(coachId)
+    advance(FIFTEEN_MINUTES_MS)
+
+    await hearExpiredKey(key)
+
+    expect(mockedSocketService.emitCheckIn).toHaveBeenCalledWith(coachId, {
+      reason: 'idle',
+      expiresAt: expect.any(Date),
+    })
+    expect(AnalyticsService.captureEvent).toHaveBeenCalledWith(
+      coachId,
+      EVENTS.QUEUE_CHECK_IN_REQUIRED,
+      { reason: 'idle' }
+    )
+    expect(await SessionOfferService.getCheckIn(coachId)).toEqual({
+      reason: 'idle',
+      expiresAt: expect.any(Date),
+    })
+  })
+
+  test('holds an idle coach from offers until they check in', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    const key = await makeCoachPassiveAndGetIdleTimerKey(coachId)
+    advance(FIFTEEN_MINUTES_MS)
+    await hearExpiredKey(key)
+
+    await startAndOffer(buildWaitingCurrentSession())
+
+    expect(mockedSocketService.emitSessionOffer).not.toHaveBeenCalled()
+  })
+
+  test('does not start the timer while another of the coach’s clients is active', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    await PresenceService.trackActivity({
+      userId: coachId,
+      clientUUID: getUuid(),
+      role: 'volunteer',
+    })
+
+    await makeCoachPassive(coachId)
+
+    expect(await idleTimerKey(coachId)).toBeUndefined()
+  })
+
+  test('starts the timer when the coach’s last active client goes passive', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    const otherClientUUID = getUuid()
+    await PresenceService.trackActivity({
+      userId: coachId,
+      clientUUID: otherClientUUID,
+      role: 'volunteer',
+    })
+    await makeCoachPassive(coachId)
+
+    await PresenceService.trackPassivity({
+      userId: coachId,
+      clientUUID: otherClientUUID,
+    })
+
+    expect(await idleTimerKey(coachId)).toBeDefined()
+  })
+
+  test('starts the timer when the active key expires on the coach’s last client', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    await makeCoachActive(coachId)
+    const [activeKey] = await redisClient.keys(
+      `user-presence:active-timeout:${coachId}:*`
+    )
+    await redisClient.del(activeKey)
+
+    await hearExpiredKey(activeKey)
+
+    expect(await idleTimerKey(coachId)).toBeDefined()
+  })
+
+  test('does not ask a coach who went active again before the timer expired', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    const key = await makeCoachPassiveAndGetIdleTimerKey(coachId)
+    advance(FIFTEEN_MINUTES_MS / 2)
+    await makeCoachActive(coachId)
+    advance(FIFTEEN_MINUTES_MS / 2)
+
+    await hearExpiredKey(key)
+
+    expect(mockedSocketService.emitCheckIn).not.toHaveBeenCalled()
+    expect(await SessionOfferService.getCheckIn(coachId)).toBeNull()
+  })
+
+  test('stops the timer when the coach leaves the queue', async () => {
+    const coachId = await bringCoachOnlineAndJoinQueue()
+    const key = await makeCoachPassiveAndGetIdleTimerKey(coachId)
+
+    await SessionOfferService.leaveQueue(coachId, 'manually exited queue')
+    expect(await idleTimerKey(coachId)).toBeUndefined()
+    advance(FIFTEEN_MINUTES_MS)
+    await hearExpiredKey(key)
+
+    expect(mockedSocketService.emitCheckIn).not.toHaveBeenCalled()
   })
 })

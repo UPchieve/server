@@ -91,8 +91,40 @@ function onExpiredKeyWithPrefix(
   })
 }
 
+/*
+ * Asks a queued coach to check in once every one of
+ * their clients is PASSIVE_ON_SITE for IDLE_CHECK_IN_AFTER_SECONDS.
+ *
+ * The timer starts when the coach goes passive and restarts each time they go
+ * passive again.
+ */
+const IDLE_TIMER_KEY_PREFIX = `${QUEUE_KEY}:idle:`
+export const IDLE_CHECK_IN_AFTER_SECONDS = 15 * 60
+function getIdleTimerKey(coachId: Ulid): string {
+  return `${IDLE_TIMER_KEY_PREFIX}${coachId}`
+}
+
+export async function startIdleTimer(coachId: Ulid) {
+  await redisClient.set(
+    getIdleTimerKey(coachId),
+    1,
+    'EX',
+    IDLE_CHECK_IN_AFTER_SECONDS
+  )
+}
+
+export function onIdleTimerExpired(handler: (coachId: Ulid) => Promise<void>) {
+  onExpiredKeyWithPrefix(IDLE_TIMER_KEY_PREFIX, handler)
+}
+
 const CHECK_IN_HOLD_KEY_PREFIX = `${QUEUE_KEY}:hold:`
 const CHECK_IN_WINDOW_SECONDS = 30
+/*
+ * The coach is shown CHECK_IN_WINDOW_SECONDS to check in, but the hold lasts
+ * this much longer, so a check-in sent at the end of the countdown still
+ * counts when it arrives late.
+ */
+const CHECK_IN_GRACE_SECONDS = 5
 function getCheckInHoldKey(coachId: Ulid): string {
   return `${CHECK_IN_HOLD_KEY_PREFIX}${coachId}`
 }
@@ -106,7 +138,7 @@ export async function holdForCheckIn(
     getCheckInHoldKey(coachId),
     reason,
     'EX',
-    CHECK_IN_WINDOW_SECONDS,
+    CHECK_IN_WINDOW_SECONDS + CHECK_IN_GRACE_SECONDS,
     'NX'
   )
   if (!held) return
@@ -126,7 +158,10 @@ export async function getCheckInHold(coachId: Ulid): Promise<CheckIn | null> {
   if (reason === null || ttlMs < 0) return null
   return {
     reason: reason as CheckInReason,
-    expiresAt: new Date(Date.now() + ttlMs),
+    // the deadline the coach was shown, without the grace period
+    expiresAt: new Date(
+      Date.now() + ttlMs - secondsInMs(CHECK_IN_GRACE_SECONDS)
+    ),
   }
 }
 
@@ -170,7 +205,11 @@ export async function addToQueue(coachId: Ulid): Promise<Date | undefined> {
  */
 export async function removeFromQueue(coachId: Ulid): Promise<boolean> {
   const removed = await redisClient.zrem(QUEUE_KEY, coachId)
-  await redisClient.del(getGracePeriodKey(coachId), getCheckInHoldKey(coachId))
+  await redisClient.del(
+    getGracePeriodKey(coachId),
+    getCheckInHoldKey(coachId),
+    getIdleTimerKey(coachId)
+  )
   return removed === 1
 }
 

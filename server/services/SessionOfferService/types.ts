@@ -31,7 +31,7 @@ export type OfferHistory = {
 
 export type OfferHistoryWithPending = OfferHistory & { pending: Offer }
 
-export type CheckInReason = 'missed offer'
+export type CheckInReason = 'missed offer' | 'idle'
 
 export type CheckIn = { reason: CheckInReason; expiresAt: Date }
 

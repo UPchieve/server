@@ -40,6 +40,47 @@ export function registerOfflineHandler(
   }
 }
 
+/**
+ * Handler to be called when a user goes passive: every one of their live
+ * clients is PASSIVE_ON_SITE.
+ */
+type PassiveHandler = {
+  name: string
+  handler: (userId: Ulid) => Promise<void>
+}
+
+const passiveHandlers: PassiveHandler[] = []
+
+/**
+ * Registers a handler to run when a user goes passive, i.e. when the last of
+ * their live clients goes PASSIVE_ON_SITE. It runs for users of every role, so
+ * handlers should check the role (or e.g. queue membership) themselves.
+ *
+ * Like offline handlers, these are stored per process, and a user can go
+ * passive in any process (the presence-key expiry listener runs in the worker
+ * too), so **register from an init that every process runs (see
+ * services/listeners)!!**
+ *
+ * @param name - unique name of handler, prevents duplicative registration
+ */
+export function registerPassiveHandler(
+  name: string,
+  handler: (userId: Ulid) => Promise<void>
+) {
+  if (passiveHandlers.some((h) => h.name === name)) return
+  passiveHandlers.push({ name, handler })
+}
+
+export async function runPassiveHandlers(userId: Ulid) {
+  for (const { name, handler } of passiveHandlers) {
+    try {
+      await handler(userId)
+    } catch (err) {
+      logger.error(`Failed to run passive handler ${name}`, { err, userId })
+    }
+  }
+}
+
 export async function runOfflineHandlers(userId: Ulid, role: OnlineRole) {
   for (const { name, handler } of offlineHandlersByUserRole[role]) {
     try {

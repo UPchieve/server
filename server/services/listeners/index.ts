@@ -1,6 +1,6 @@
 import { listeners as StudentServiceListeners } from './StudentServiceListeners'
 import { listeners as UserCreationServiceListeners } from './UserCreationServiceListeners'
-import { registerOfflineHandlers as registerSessionOfferOfflineHandlers } from '../SessionOfferService'
+import { registerPresenceHandlers as registerSessionOfferPresenceHandlers } from '../SessionOfferService'
 
 /**
  * Shared init for every process: the API server (main.ts) and the worker
@@ -10,7 +10,7 @@ import { registerOfflineHandlers as registerSessionOfferOfflineHandlers } from '
 export function registerListeners() {
   StudentServiceListeners()
   UserCreationServiceListeners()
-  // Presence can mark coaches offline from any process (including the worker),
-  // so every process needs the offline handlers. See `registerOfflineHandlers`
-  registerSessionOfferOfflineHandlers()
+  // Presence can mark coaches passive or offline from any process (including the worker),
+  // so every process needs the presence handlers. See `registerPresenceHandlers`
+  registerSessionOfferPresenceHandlers()
 }

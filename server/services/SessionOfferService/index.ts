@@ -18,7 +18,10 @@ import {
 } from './types'
 import * as NotifyVolunteerService from '../NotifyVolunteerService'
 import * as PresenceService from '../PresenceService'
-import { registerOfflineHandler } from '../PresenceService/offline-handlers'
+import {
+  registerOfflineHandler,
+  registerPassiveHandler,
+} from '../PresenceService/offline-handlers'
 import * as SessionRepo from '../../models/Session'
 import { OFFERING_PERIOD_MS, OFFER_DURATION_MS } from './offer-config'
 import * as Queue from './queue'
@@ -26,6 +29,7 @@ import Logger from '../../logger'
 import * as VolunteerRepo from '../../models/Volunteer'
 import { canCoach } from '../../utils/coach-utils'
 import { EVENTS } from '../../constants'
+import { secondsInMs } from '../../utils/time-utils'
 
 function toOfferSession(session: CurrentSession): OfferSession {
   return {
@@ -257,6 +261,15 @@ async function onOfferExpired(
   await offerToNextCoach(sessionId)
 }
 
+async function requireCheckInIfStillIdle(coachId: Ulid): Promise<void> {
+  if (!(await Queue.isUserInQueue(coachId))) return
+  // the timer isn't cancelled when the coach goes active (or opens another
+  // client), so make sure they've really been passive the whole time
+  const idleSince = Date.now() - secondsInMs(Queue.IDLE_CHECK_IN_AFTER_SECONDS)
+  if (!(await PresenceService.hasBeenPassiveSince(coachId, idleSince))) return
+  await requireCheckIn(coachId, 'idle')
+}
+
 export async function checkIn(coachId: Ulid): Promise<boolean> {
   if (!(await Queue.releaseCheckInHold(coachId))) return false
   SocketService.getInstance().emitCheckedIn(coachId)
@@ -269,25 +282,25 @@ export async function getCheckIn(coachId: Ulid): Promise<CheckIn | null> {
 }
 
 /**
- * Registers what should happen when a coach goes offline.
+ * Registers what should happen when a coach goes offline or passive.
  *
- * This MUST run in every process that can mark a user offline!
+ * This MUST run in every process that can mark a user offline or passive!
  *
  * The worker also loads PresenceService, so it also runs:
  *  - PresenceService's presence-key expiry listener. Every process hears every
  *    expiry, but only the one that wins the redlock acts on it, so a worker
- *    can be the one to mark a coach offline.
+ *    can be the one to mark a coach passive or offline.
  *  - sweepOnline, through getOnlineUsers in worker jobs.
  *
- * Both remove the coach from the online set and run that process's offline
- * handlers. If the worker had no handlers registered, the grace period would
- * never start and the coach would stay in the queue indefinitely. That's
- * why this is called from the shared registerListeners() init and not from
- * listenForOfferExpiries(), which only API instances run.
+ * Those run that process's passive and offline handlers. If the worker had no
+ * handlers registered, the grace period would never start and the coach would
+ * stay in the queue indefinitely (and an idle coach would never be asked to
+ * check in). That's why this is called from the shared registerListeners()
+ * init and not from listenForOfferExpiries(), which only API instances run.
  *
- * The handler only sets a Redis key, so it's safe to run from any process.
+ * The handlers only set Redis keys, so they're safe to run from any process.
  */
-export function registerOfflineHandlers() {
+export function registerPresenceHandlers() {
   registerOfflineHandler(
     ['volunteer'],
     'Start grace period for kicking the coach out of the queue',
@@ -295,14 +308,28 @@ export function registerOfflineHandlers() {
       await Queue.startLeaveQueueGracePeriod(coachId)
     }
   )
+
+  registerPassiveHandler(
+    'Start timer for asking an idle coach in the queue to check in',
+    async (coachId: Ulid) => {
+      if (await Queue.isUserInQueue(coachId))
+        await Queue.startIdleTimer(coachId)
+    }
+  )
 }
 
 /**
- * Listens for offer timer and queue grace period key expiries.
+ * Listens for offer timer, queue grace period, idle timer and check-in hold
+ * key expiries.
  *
  * Every instance hears each expiry, so these handlers have to be safe to
  * run more than once. For the grace period, the atomic ZREM in
  * {@link Queue.removeFromQueue} makes sure only one instance emits `left queue`.
+ * For the idle timer, the NX in {@link Queue.holdForCheckIn} makes sure only
+ * one instance asks the coach to check in.
+ *
+ * Only API instances run this, because these handlers emit to the coach's
+ * socket and the worker has no socket.io server.
  */
 export function listenForOfferExpiries() {
   OfferStore.onOfferTimerExpired(async (sessionId, volunteerId) => {
@@ -328,6 +355,14 @@ export function listenForOfferExpiries() {
         err,
         coachId,
       })
+    }
+  })
+
+  Queue.onIdleTimerExpired(async (coachId: Ulid) => {
+    try {
+      await requireCheckInIfStillIdle(coachId)
+    } catch (err) {
+      logger.error('Failed to handle idle timer expiry', { err, coachId })
     }
   })
 

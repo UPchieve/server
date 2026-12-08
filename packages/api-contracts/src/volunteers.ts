@@ -4,7 +4,7 @@ export type VolunteerSubjectPresenceMap = { [subjectName: string]: number }
 
 export type DirectMessageUnavailableReason = 'NOT_ENABLED' | 'UNAVAILABLE'
 
-export type CheckInReason = 'missed offer'
+export type CheckInReason = 'missed offer' | 'idle'
 
 export type AvailabilityAggregation = {
   daysOfWeek?: Day[]

@@ -25,7 +25,7 @@ import { secondsInMs } from '../../utils/time-utils'
 import { canCoachSubject } from '../../utils/coach-utils'
 import { isPlatformBanType } from '../../utils/ban-utils'
 import { isGenerallyAvailableSession } from '../../utils/session-utils'
-import { runOfflineHandlers } from './offline-handlers'
+import { runOfflineHandlers, runPassiveHandlers } from './offline-handlers'
 import { ChainableCommander } from 'ioredis'
 
 /*
@@ -152,6 +152,7 @@ async function expiredKeyListener(channel: string, expiredKey: string) {
             'EX',
             PRESENCE_PASSIVE_TIMEOUT_IN_SECONDS
           )
+          await runPassiveHandlersIfUserIsPassive(userId)
         } else if (CacheKeys.isPassiveTimeout(keyType)) {
           const activeTimeoutKey = CacheKeys.key(
             userId,
@@ -320,6 +321,17 @@ export async function trackPassivity({
     'EX',
     PRESENCE_PASSIVE_TIMEOUT_IN_SECONDS
   )
+  await runPassiveHandlersIfUserIsPassive(userId)
+}
+
+/**
+ * Passivity is tracked per client, but the passive handlers care about the
+ * user, so they only run once the client that just went passive was the
+ * user's last non-passive one.
+ */
+async function runPassiveHandlersIfUserIsPassive(userId: Ulid) {
+  if (await hasBeenPassiveSince(userId, Date.now()))
+    await runPassiveHandlers(userId)
 }
 
 const AMERICA_COUNTS_SPONSORSHIP = 'america-counts'
@@ -358,7 +370,11 @@ async function liveClientUUIDs(userId: Ulid): Promise<string[]> {
   return redisClient.zrangebyscore(clientsKey(userId), nowInSeconds(), '+inf')
 }
 
-async function hasBeenPassiveSince(
+/**
+ * true if the user has live clients and every one of them has been
+ * PASSIVE_ON_SITE since `time` (epoch ms) or earlier
+ */
+export async function hasBeenPassiveSince(
   userId: Ulid,
   time: number
 ): Promise<boolean> {
