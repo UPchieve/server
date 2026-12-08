@@ -1,0 +1,3 @@
+# Control B: a test that mocks the module it tests (controls/b-coverage.diff). Every test still passes with the same counts,
+# and coverage shows the line the mock stopped running.
+server/utils/filter-async.ts: no longer run [20], newly run []

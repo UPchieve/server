@@ -1,0 +1,1198 @@
+diff --git a/server/__mocks__/pg.ts b/server/__mocks__/pg.ts
+index 75e61c558..730f5479a 100644
+--- a/server/__mocks__/pg.ts
++++ b/server/__mocks__/pg.ts
+@@ -1,5 +1,5 @@
+ /**
+- * Mock the pg to avoid needing to call jest.mock(pg) in every test
++ * Mock the pg to avoid needing to call vi.mock(pg) in every test
+  */
+ 
+ const client = {
+diff --git a/server/__mocks__/pino.ts b/server/__mocks__/pino.ts
+index 975cf2f82..331125226 100644
+--- a/server/__mocks__/pino.ts
++++ b/server/__mocks__/pino.ts
+@@ -1,10 +1,11 @@
+ /**
+- * Mock the pino logger to avoid needing to call jest.mock(logger) in every test
++ * Mock the pino logger to avoid needing to call vi.mock(logger) in every test
+  *
+  * TODO: redirect test logs to some local file to not clutter output
+  */
+ 
+ import { vi } from 'vitest'
++
+ export default function pino(options: unknown) {
+   return {
+     info: vi.fn(),
+diff --git a/server/tests/custom-matchers.ts b/server/tests/custom-matchers.ts
+index 60fdd2ca2..4f854730c 100644
+--- a/server/tests/custom-matchers.ts
++++ b/server/tests/custom-matchers.ts
+@@ -1,4 +1,5 @@
+ import { expect } from 'vitest'
++
+ expect.extend({
+   toBeTransactionClient(received: any) {
+     if (typeof received.query === 'function') {
+@@ -30,12 +31,9 @@ expect.extend({
+   },
+ })
+ 
+-declare global {
+-  namespace jest {
+-    interface Expect {
+-      toBeTransactionClient(): CustomMatcherResult
+-      toBeTraceClient(): CustomMatcherResult
+-    }
++declare module 'vitest' {
++  interface AsymmetricMatchersContaining {
++    toBeTransactionClient(): unknown
++    toBeTraceClient(): unknown
+   }
+ }
+-export {}
+diff --git a/server/tests/database/Assignments.test.ts b/server/tests/database/Assignments.test.ts
+index e880e473c..a73f08170 100644
+--- a/server/tests/database/Assignments.test.ts
++++ b/server/tests/database/Assignments.test.ts
+@@ -230,15 +230,20 @@ describe('getAssignmentsByClassId', () => {
+     const student = await createTestStudent()
+ 
+     // Three assignments for `teacherClass`.
+-    await createTestAssignment(teacherClass.id) // no students assigned
+-    await createTestAssignment(teacherClass.id, student.id)
++    const unassigned = await createTestAssignment(teacherClass.id)
++    const assigned = await createTestAssignment(
++      teacherClass.id,
++      student.user_id
++    )
+ 
+     const actual = await AssignmentsRepo.getAssignmentsByClassId(
+       teacherClass.id
+     )
++    const studentIdsOf = (id: Uuid) =>
++      actual.find((a) => a.id === id)?.studentIds
+     expect(actual.length).toEqual(2)
+-    expect(actual[0].studentIds).toEqual([])
+-    expect(actual[1].studentIds).toEqual([student.id])
++    expect(studentIdsOf(unassigned.id)).toEqual([])
++    expect(studentIdsOf(assigned.id)).toEqual([student.user_id])
+   })
+ })
+ 
+diff --git a/server/tests/database/NTHSChapterRenewalJob.test.ts b/server/tests/database/NTHSChapterRenewalJob.test.ts
+index 7a48953fb..1ff6370d8 100644
+--- a/server/tests/database/NTHSChapterRenewalJob.test.ts
++++ b/server/tests/database/NTHSChapterRenewalJob.test.ts
+@@ -26,6 +26,7 @@ import {
+   createChapterMember,
+   type ChapterMemberOptions,
+ } from './seed-utils'
++import { useFakeDate } from '../fake-date'
+ 
+ vi.mock(import('../../services/NTHSRenewalDatesService'))
+ vi.mock(import('../../services/MailService'))
+@@ -104,21 +105,7 @@ const normalised = (ids: string[]) =>
+   ids.map((id) => id.replace(/-/g, '').toUpperCase())
+ 
+ async function runSpawnerAt(now: Date) {
+-  vi.useFakeTimers({
+-    now,
+-    toNotFake: [
+-      'hrtime',
+-      'nextTick',
+-      'performance',
+-      'queueMicrotask',
+-      'setImmediate',
+-      'clearImmediate',
+-      'setInterval',
+-      'clearInterval',
+-      'setTimeout',
+-      'clearTimeout',
+-    ],
+-  })
++  useFakeDate(now)
+   try {
+     await spawnChapterRenewal()
+   } finally {
+diff --git a/server/tests/database/NTHSGroups.test.ts b/server/tests/database/NTHSGroups.test.ts
+index dbc080051..f9ce799a2 100644
+--- a/server/tests/database/NTHSGroups.test.ts
++++ b/server/tests/database/NTHSGroups.test.ts
+@@ -379,7 +379,7 @@ beforeAll(async () => {
+ async function closeFromOtherConnection(
+   groupId: Ulid
+ ): Promise<string | undefined> {
+-  const other = await (global as any).__TEST_DB_CLIENT__.connect()
++  const other = await client.connect()
+   try {
+     await other.query(`SET lock_timeout = '200ms'`)
+     await other.query(
+diff --git a/server/tests/database/NTHSRenewalWrites.test.ts b/server/tests/database/NTHSRenewalWrites.test.ts
+index 64307521a..3404a7db6 100644
+--- a/server/tests/database/NTHSRenewalWrites.test.ts
++++ b/server/tests/database/NTHSRenewalWrites.test.ts
+@@ -509,7 +509,7 @@ describe('chapter lock', () => {
+   const LOCK_STATEMENT = /FOR\s+(NO\s+KEY\s+)?UPDATE/i
+ 
+   async function probeChapterLock(groupId: Ulid): Promise<string | undefined> {
+-    const other = await (global as any).__TEST_DB_CLIENT__.connect()
++    const other = await client.connect()
+     try {
+       await other.query(`SET lock_timeout = '200ms'`)
+       // FOR SHARE is the join path's mode; only a stronger lock blocks it.
+diff --git a/server/tests/database/db-mocks-setup.ts b/server/tests/database/db-mocks-setup.ts
+index 1c156d0d2..d27944d23 100644
+--- a/server/tests/database/db-mocks-setup.ts
++++ b/server/tests/database/db-mocks-setup.ts
+@@ -1,15 +1,20 @@
+-import { vi } from 'vitest'
++import { Pool } from 'pg'
++import { afterAll, vi } from 'vitest'
+ import * as PgClient from '../../db'
+ 
+-vi.unmock('pg')
+ vi.mock(import('../../db'))
+-const mockedClient = vi.mocked(PgClient)
+-// @ts-ignore
+-mockedClient.getClient.mockReturnValue(global.__TEST_DB_CLIENT__)
+-// @ts-ignore
+-mockedClient.getRoClient.mockReturnValue(global.__TEST_DB_CLIENT__)
+ 
+-mockedClient.runInTransaction.mockImplementation(async (cb) => {
+-  // @ts-ignore
+-  return cb(global.__TEST_DB_CLIENT__)
++const pool = new Pool({
++  database: process.env.POSTGRES_DB || 'upchieve',
++  user: process.env.POSTGRES_USER || 'admin',
++  password: process.env.POSTGRES_PASSWORD || 'Password123',
++  port: Number(process.env.DB_PORT || (process.env.CI ? 5432 : 5502)),
++  host: process.env.CI ? 'postgres' : 'localhost',
+ })
++pool.on('connect', (client) => client.query('SET search_path TO upchieve;'))
++afterAll(() => pool.end())
++
++const mockedClient = vi.mocked(PgClient)
++mockedClient.getClient.mockReturnValue(pool)
++mockedClient.getRoClient.mockReturnValue(pool)
++mockedClient.runInTransaction.mockImplementation(async (cb) => cb(pool))
+diff --git a/server/tests/database/db-test-environment.js b/server/tests/database/db-test-environment.js
+deleted file mode 100644
+index c2d96651c..000000000
+--- a/server/tests/database/db-test-environment.js
++++ /dev/null
+@@ -1,48 +0,0 @@
+-/**
+- * TestEnvironment is sandboxed to a test suite - meaning the following setup and teardown is performed for each test suite.
+- * In the setup, we create a connection to the test database, and expose it as a global variable. In a later
+- * Jest setup step, we mock `getClient` from our db utils to return this pool connection.
+- * In the teardown, we simply end the connection.
+- */
+-const NodeEnvironment = require('jest-environment-node').TestEnvironment
+-const Pool = require('pg').Pool
+-class DbTestEnvironment extends NodeEnvironment {
+-  static POSTGRES_USER = process.env.POSTGRES_USER || 'admin'
+-  static POSTGRES_PASSWORD = process.env.POSTGRES_PASSWORD || 'Password123'
+-  static POSTGRES_HOST = process.env.CI ? 'postgres' : 'localhost'
+-  static POSTGRES_PORT = process.env.DB_PORT || (process.env.CI ? 5432 : 5502)
+-  static DEFAULT_DB = process.env.POSTGRES_DB || 'upchieve'
+-
+-  async setup() {
+-    await super.setup()
+-
+-    try {
+-      this.testPool = new Pool({
+-        database: DbTestEnvironment.DEFAULT_DB,
+-        user: DbTestEnvironment.POSTGRES_USER,
+-        password: DbTestEnvironment.POSTGRES_PASSWORD,
+-        port: DbTestEnvironment.POSTGRES_PORT,
+-        host: DbTestEnvironment.POSTGRES_HOST,
+-      })
+-
+-      this.testPool.on('connect', async (client) => {
+-        await client.query('SET search_path TO upchieve;')
+-      })
+-      this.global.__TEST_DB_CLIENT__ = this.testPool
+-    } catch (error) {
+-      console.error('Error setting up test database:', error)
+-      throw error
+-    }
+-  }
+-
+-  async teardown() {
+-    try {
+-      this.testPool?.end()
+-    } catch (error) {
+-      console.error('Error tearing down test database:', error)
+-    }
+-    await super.teardown()
+-  }
+-}
+-
+-module.exports = DbTestEnvironment
+diff --git a/server/tests/database/global-db-teardown.ts b/server/tests/database/global-db-teardown.ts
+index ea3d528da..287bca231 100644
+--- a/server/tests/database/global-db-teardown.ts
++++ b/server/tests/database/global-db-teardown.ts
+@@ -2,7 +2,7 @@ import { execSync } from 'child_process'
+ 
+ const isCI = process.env.CI
+ 
+-export default async function globalTeardown(): Promise<void> {
++export async function teardown(): Promise<void> {
+   if (!isCI) {
+     try {
+       execSync('docker compose --profile db-test rm -fsv database-ci')
+diff --git a/server/tests/database/seed-utils.ts b/server/tests/database/seed-utils.ts
+index 06ea191f1..cf0d2cd00 100644
+--- a/server/tests/database/seed-utils.ts
++++ b/server/tests/database/seed-utils.ts
+@@ -199,7 +199,7 @@ export function withRealTransaction(wrapClient?: (tc: any) => any) {
+   vi.mocked(PgClient).runInTransaction.mockImplementationOnce(
+     async (cb, existingTc?: TransactionClient) => {
+       if (existingTc) return await cb(existingTc)
+-      const tc = await (global as any).__TEST_DB_CLIENT__.connect()
++      const tc = await PgClient.getClient().connect()
+       try {
+         await tc.query('BEGIN')
+         const result = await cb(wrapClient ? wrapClient(tc) : tc)
+diff --git a/server/tests/fake-date.ts b/server/tests/fake-date.ts
+index e25fa8410..2187a5bb9 100644
+--- a/server/tests/fake-date.ts
++++ b/server/tests/fake-date.ts
+@@ -1,18 +1,5 @@
+ import { vi } from 'vitest'
++
+ export function useFakeDate(now?: Date): void {
+-  vi.useFakeTimers({
+-    now,
+-    toNotFake: [
+-      'hrtime',
+-      'nextTick',
+-      'performance',
+-      'queueMicrotask',
+-      'setImmediate',
+-      'clearImmediate',
+-      'setInterval',
+-      'clearInterval',
+-      'setTimeout',
+-      'clearTimeout',
+-    ],
+-  })
++  vi.useFakeTimers({ now, toFake: ['Date'] })
+ }
+diff --git a/server/tests/jobs/student-emails/emailStudentSessionActions.test.ts b/server/tests/jobs/student-emails/emailStudentSessionActions.test.ts
+index 42698d52d..14da6aa88 100644
+--- a/server/tests/jobs/student-emails/emailStudentSessionActions.test.ts
++++ b/server/tests/jobs/student-emails/emailStudentSessionActions.test.ts
+@@ -21,7 +21,10 @@ import emailStudentSessionActions from '../../../worker/jobs/student-emails/emai
+ 
+ vi.mock(import('../../../models/Session'))
+ vi.mock(import('../../../models/Student/queries'))
+-vi.mock(import('../../../models/Volunteer/queries'))
++// A factory: automocking loads the module, and the models' import cycle leaves it half-loaded here.
++vi.mock(import('../../../models/Volunteer/queries'), () => ({
++  getVolunteerContactInfoById: vi.fn(),
++}))
+ vi.mock(import('../../../services/NotificationService'))
+ vi.mock(import('../../../services/MailService'))
+ vi.mock(import('../../../logger'))
+diff --git a/server/tests/jobs/volunteer-emails/emailVolunteerSessionActions.test.ts b/server/tests/jobs/volunteer-emails/emailVolunteerSessionActions.test.ts
+index e2b03828e..ae105a049 100644
+--- a/server/tests/jobs/volunteer-emails/emailVolunteerSessionActions.test.ts
++++ b/server/tests/jobs/volunteer-emails/emailVolunteerSessionActions.test.ts
+@@ -20,7 +20,10 @@ import logger from '../../../logger'
+ import emailVolunteerSessionActions from '../../../worker/jobs/volunteer-emails/emailVolunteerSessionActions'
+ 
+ vi.mock(import('../../../models/Session'))
+-vi.mock(import('../../../models/Volunteer/queries'))
++// A factory: automocking loads the module, and the models' import cycle leaves it half-loaded here.
++vi.mock(import('../../../models/Volunteer/queries'), () => ({
++  getVolunteerContactInfoById: vi.fn(),
++}))
+ vi.mock(import('../../../models/Student/queries'))
+ vi.mock(import('../../../services/NotificationService'))
+ vi.mock(import('../../../services/MailService'))
+diff --git a/server/tests/middleware/add-last-activity.test.ts b/server/tests/middleware/add-last-activity.test.ts
+index 385ff5252..3d05735fe 100644
+--- a/server/tests/middleware/add-last-activity.test.ts
++++ b/server/tests/middleware/add-last-activity.test.ts
+@@ -1,11 +1,8 @@
+-import { test, expect, beforeEach, vi } from 'vitest'
+-import { Request } from 'jest-express/lib/request'
+-import { Response } from 'jest-express/lib/response'
++import { test, expect, beforeEach, afterEach, vi } from 'vitest'
+ import { addLastActivity } from '../../middleware/add-last-activity'
+ import { ONE_DAY_ELAPSED_MILLISECONDS } from '../../constants'
+ import * as UserRepo from '../../models/User/queries'
+ import { getDbUlid } from '../../models/pgUtils'
+-import { afterEach } from 'node:test'
+ 
+ vi.mock(import('../../models/User/queries'))
+ 
+@@ -20,14 +17,13 @@ beforeEach(() => {
+ 
+ afterEach(() => {
+   vi.useRealTimers()
+-  vi.setSystemTime(vi.getRealSystemTime())
+ })
+ 
+-const res: any = new Response()
++const res: any = {}
+ 
+ test('Should execute next() when given no req.user', () => {
+   // TODO: Proper type on this const
+-  const req: any = new Request()
++  const req: any = {}
+ 
+   addLastActivity(req, res, mockNextCallback)
+ 
+@@ -36,7 +32,7 @@ test('Should execute next() when given no req.user', () => {
+ 
+ test('Should execute next() when user has lastActivityAt value within one day range', () => {
+   const mockDecoration = { user: { id: USER_ID, lastActivityAt: new Date() } }
+-  const req: any = Object.assign({}, new Request(), mockDecoration)
++  const req: any = mockDecoration
+ 
+   addLastActivity(req, res, mockNextCallback)
+ 
+@@ -50,7 +46,7 @@ test('Should execute next() and update when user has lastActivityAt value has ex
+       lastActivityAt: new Date(Date.now() - ONE_DAY_ELAPSED_MILLISECONDS * 2),
+     },
+   }
+-  const req: any = Object.assign({}, new Request(), mockDecoration)
++  const req: any = mockDecoration
+ 
+   await addLastActivity(req, res, mockNextCallback)
+ 
+@@ -65,7 +61,7 @@ test('If lastActivityAt is undefined, it will update the DB', async () => {
+       lastActivityAt: undefined,
+     },
+   }
+-  const req = Object.assign({}, new Request(), mockUser)
++  const req: any = mockUser
+ 
+   await addLastActivity(req, res, mockNextCallback)
+   expect(UserRepo.updateUserLastActivityById).toHaveBeenCalledTimes(1)
+diff --git a/server/tests/mocks-setup.ts b/server/tests/mocks-setup.ts
+index 314add74e..bd405a05f 100644
+--- a/server/tests/mocks-setup.ts
++++ b/server/tests/mocks-setup.ts
+@@ -1,11 +1,11 @@
+ import { vi } from 'vitest'
++
+ const redisMockImpl = require('ioredis-mock')
+ redisMockImpl.prototype.config = vi.fn()
+-vi.mock(import('ioredis'), () => redisMockImpl)
++vi.mock(import('ioredis'), () => ({ default: redisMockImpl }))
+ vi.mock(import('yjs'))
+ vi.mock(import('posthog-node'))
+ vi.mock(import('openai'))
+-vi.mock(import('@azure/core-auth'))
+ vi.mock(import('../services/AnalyticsService'))
+ vi.mock(import('../services/FeatureFlagService'))
+ vi.mock(import('../services/QueueService'))
+@@ -25,7 +25,7 @@ const priorityMatchingSponsorOrgList =
+ const priorityMatchingSponsorOrgs = priorityMatchingSponsorOrgList.split(',')
+ 
+ vi.mock(import('../config'), () => {
+-  return {
++  const config = {
+     NODE_ENV: 'dev',
+     postgresHost: 'localhost', // will not be used in testing
+     postgresPort: 5432, // will not be used in testing
+@@ -206,30 +206,29 @@ vi.mock(import('../config'), () => {
+     totpEncryptionKey: 'test-encryption-key',
+     totpIssuer: 'upchieve-test',
+   }
++  return { default: config }
+ })
+ 
+-// TODO: have Jest automock.
+-//       Jest default mock results in error like "newrelic_1.default.noticeError is not a function" for example
++// A factory, since automocking newrelic would load the real agent.
+ vi.mock(import('newrelic'), () => {
+-  return {
+-    default: {
+-      noticeError: vi.fn().mockImplementation(() => {
+-        return
+-      }),
+-      startSegment: vi
+-        .fn()
+-        .mockImplementation(
+-          async (
+-            _name: string,
+-            _record: boolean,
+-            handler: () => Promise<unknown>
+-          ) => await handler()
+-        ),
+-      addCustomAttribute: vi.fn().mockImplementation(() => {
+-        return
+-      }),
+-    },
++  const newrelic = {
++    noticeError: vi.fn().mockImplementation(() => {
++      return
++    }),
++    startSegment: vi
++      .fn()
++      .mockImplementation(
++        async (
++          _name: string,
++          _record: boolean,
++          handler: () => Promise<unknown>
++        ) => await handler()
++      ),
++    addCustomAttribute: vi.fn().mockImplementation(() => {
++      return
++    }),
+   }
++  return { default: newrelic }
+ })
+ 
+ // initialize global postgres connection vars
+diff --git a/server/tests/mocks/redlock.ts b/server/tests/mocks/redlock.ts
+index f3078ef56..cb3d0c3f2 100644
+--- a/server/tests/mocks/redlock.ts
++++ b/server/tests/mocks/redlock.ts
+@@ -3,7 +3,7 @@
+ // scripts, so the real Redlock can never acquire a lock in tests. this
+ // stand-in runs `using` calls for the same key one at a time, in process.
+ // use with:
+-// jest.mock('@sesamecare-oss/redlock', () => jest.requireActual('<path>/mocks/redlock'))
++// vi.mock(import('@sesamecare-oss/redlock'), () => import('<path>/mocks/redlock'))
+ const queues = new Map<string, Promise<unknown>>()
+ 
+ export class Redlock {
+diff --git a/server/tests/models/SessionEditorActivity.test.ts b/server/tests/models/SessionEditorActivity.test.ts
+index a93569700..991224e7f 100644
+--- a/server/tests/models/SessionEditorActivity.test.ts
++++ b/server/tests/models/SessionEditorActivity.test.ts
+@@ -105,7 +105,7 @@ describe('SessionEditorActivity repo', () => {
+     })
+ 
+     test('Swallows and logs errors so that editor traffic is never interrupted', async () => {
+-      const loggerWarnSpy = vi.spyOn(logger, 'warn').mockImplementation()
++      const loggerWarnSpy = vi.spyOn(logger, 'warn')
+       mockedCache.exists.mockResolvedValue(false)
+       mockedInsertQuery.run.mockRejectedValue(new Error('db is down'))
+ 
+@@ -121,7 +121,7 @@ describe('SessionEditorActivity repo', () => {
+     })
+ 
+     test('Swallows and logs errors thrown by the cache', async () => {
+-      const loggerWarnSpy = vi.spyOn(logger, 'warn').mockImplementation()
++      const loggerWarnSpy = vi.spyOn(logger, 'warn')
+       mockedCache.exists.mockRejectedValue(new Error('redis is down'))
+ 
+       await expect(
+diff --git a/server/tests/routes/api/sockets.test.ts b/server/tests/routes/api/sockets.test.ts
+index 84b51bf59..72b0d98e2 100644
+--- a/server/tests/routes/api/sockets.test.ts
++++ b/server/tests/routes/api/sockets.test.ts
+@@ -18,7 +18,9 @@ import {
+ } from '../../mocks/generate'
+ import { extractSocketUser } from '../../../router/extract-user'
+ 
+-vi.mock(import('../../../router/middleware/session'), () => vi.fn())
++vi.mock(import('../../../router/middleware/session'), () => ({
++  default: vi.fn(),
++}))
+ vi.mock(import('../../../services/SessionService'))
+ vi.mock(import('../../../services/DirectMessageService'))
+ vi.mock(import('../../../services/SocketService'))
+@@ -36,7 +38,7 @@ let mockUser = buildUserContactInfo()
+ 
+ function mockIo() {
+   type BroadcastMock = {
+-    to: Mock<BroadcastMock, [string]>
++    to: Mock<(room: string) => BroadcastMock>
+     emit: Mock
+   }
+   const broadcast = { rooms: [] as string[], emit: vi.fn() }
+diff --git a/server/tests/routes/auth/auth-redirect.test.ts b/server/tests/routes/auth/auth-redirect.test.ts
+index 6c74c7584..4fd140e85 100644
+--- a/server/tests/routes/auth/auth-redirect.test.ts
++++ b/server/tests/routes/auth/auth-redirect.test.ts
+@@ -57,7 +57,8 @@ const cases: Case[] = [
+ describe.each(cases)(
+   '$name',
+   ({ build, fallbackPath, validPath, expectedParams }) => {
+-    test.each(hostilePaths)(
++    // Rows of one, so the array path's title shows it whole, not just its first element.
++    test.each(hostilePaths.map((path) => [path]))(
+       'falls back to the default path for %j and stays on the app origin',
+       (path) => {
+         const url = new URL(build(path))
+diff --git a/server/tests/routes/auth/index.test.ts b/server/tests/routes/auth/index.test.ts
+index df5bf2ad7..e1d930059 100644
+--- a/server/tests/routes/auth/index.test.ts
++++ b/server/tests/routes/auth/index.test.ts
+@@ -28,6 +28,7 @@ import { RoleContext } from '../../../services/UserRolesService'
+ import { AppUser } from '../../types'
+ import { getUuid } from '../../../models/pgUtils'
+ import logger from '../../../logger'
++import { authPassport } from '../../../utils/auth-utils'
+ 
+ vi.mock(import('../../../services/AuthService'))
+ vi.mock(import('../../../services/UserCreationService'))
+@@ -172,10 +173,7 @@ describe('AuthRouter.routes', () => {
+     })
+ 
+     test('returns authenticated admin status with totp state', async () => {
+-      const { authPassport } = await vi.importMock<
+-        typeof import('../../../utils/auth-utils')
+-      >('../../../utils/auth-utils')
+-      authPassport.isTotpSessionValid.mockReturnValueOnce(true)
++      vi.mocked(authPassport.isTotpSessionValid).mockReturnValueOnce(true)
+       mockUser = buildUser({ isAdmin: true })
+ 
+       const response = await sendGet('/status')
+diff --git a/server/tests/routes/contact/index.test.ts b/server/tests/routes/contact/index.test.ts
+index e76de87fb..38c26f93d 100644
+--- a/server/tests/routes/contact/index.test.ts
++++ b/server/tests/routes/contact/index.test.ts
+@@ -8,14 +8,6 @@ import { getUuid } from '../../../models/pgUtils'
+ 
+ vi.mock(import('../../../services/ContactFormService'))
+ vi.mock(import('../../../logger'))
+-vi.mock(import('newrelic'), () => ({
+-  default: {
+-    startSegment: vi.fn(
+-      async (_name: string, _record: boolean, handler: () => unknown) =>
+-        await handler()
+-    ),
+-  },
+-}))
+ 
+ const mockedContactFormService = vi.mocked(ContactFormService)
+ 
+diff --git a/server/tests/services/AnthropicFoundryService.test.ts b/server/tests/services/AnthropicFoundryService.test.ts
+index 50c0281ae..f56af35c4 100644
+--- a/server/tests/services/AnthropicFoundryService.test.ts
++++ b/server/tests/services/AnthropicFoundryService.test.ts
+@@ -5,12 +5,13 @@ import { AnthropicMessagePayload } from '../../types/claude'
+ 
+ const create = vi.fn()
+ 
+-vi.mock(import('../../config'))
+ vi.mock(import('@azure/identity'))
+ vi.mock(import('@anthropic-ai/foundry-sdk'), () => ({
+-  default: vi.fn(() => ({
+-    messages: { create: (...a: unknown[]) => create(...a) },
+-  })),
++  default: vi.fn(
++    class {
++      messages = { create: (...a: unknown[]) => create(...a) }
++    }
++  ),
+ }))
+ 
+ const payload: AnthropicMessagePayload = {
+diff --git a/server/tests/services/AuthService.test.ts b/server/tests/services/AuthService.test.ts
+index 7a4944b8f..72e77e985 100644
+--- a/server/tests/services/AuthService.test.ts
++++ b/server/tests/services/AuthService.test.ts
+@@ -44,9 +44,6 @@ vi.mock(import('../../services/ReferralService'))
+ vi.mock(import('../../services/VolunteerService'))
+ vi.mock(import('../../services/MailService'))
+ vi.mock(import('../../models/EmailDomainBlocklist'))
+-vi.mock(import('../../services/QueueService'), () => ({
+-  add: vi.fn(),
+-}))
+ 
+ describe('Utils tests', () => {
+   test('Check valid password', () => {
+@@ -60,9 +57,7 @@ describe('Utils tests', () => {
+     function password() {
+       return checkPassword('Pass123')
+     }
+-    expect(password).toThrow(
+-      new InputError('Password must be min 8 characters long')
+-    )
++    expect(password).toThrow(/^Password must be min 8 characters long$/)
+   })
+ 
+   test('Check invalid password via no uppercase', () => {
+@@ -142,7 +137,7 @@ describe('Registration tests', () => {
+         email: plainUser.email,
+         password: 'Ab1' + 'x'.repeat(70), // 3+70=73
+       })
+-    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
++    ).rejects.toThrow(/^Password must be at most 72 bytes long$/)
+   })
+ 
+   test('Check invalid credentials via no password', async () => {
+@@ -373,7 +368,7 @@ describe('Password reset tests', () => {
+         newpassword: password,
+         token: '0123456789abcdef0123456789abcdef',
+       })
+-    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
++    ).rejects.toThrow(/^Password must be at most 72 bytes long$/)
+     expect(mockedUserRepo.updateUserPasswordById).not.toHaveBeenCalled()
+   })
+ 
+diff --git a/server/tests/services/AwsBedrockService.test.ts b/server/tests/services/AwsBedrockService.test.ts
+index 259646c49..479aec6af 100644
+--- a/server/tests/services/AwsBedrockService.test.ts
++++ b/server/tests/services/AwsBedrockService.test.ts
+@@ -2,15 +2,18 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
+ import { provider } from '../../services/AwsBedrockService'
+ import { AnthropicMessagePayload } from '../../types/claude'
+ 
+-// Jest hoists the factory above this, so it forwards instead of capturing.
++// vi.mock is hoisted above this, so it forwards instead of capturing.
+ const send = vi.fn()
+ 
+-vi.mock(import('../../config'))
+ vi.mock(import('@aws-sdk/client-bedrock-runtime'), () => ({
+-  BedrockRuntimeClient: vi.fn(() => ({
+-    send: (...args: unknown[]) => send(...args),
+-  })),
+-  InvokeModelCommand: vi.fn((input) => input),
++  BedrockRuntimeClient: vi.fn(
++    class {
++      send = (...args: unknown[]) => send(...args)
++    }
++  ),
++  InvokeModelCommand: vi.fn(function (input) {
++    return input
++  }),
+ }))
+ 
+ const payload: AnthropicMessagePayload = {
+diff --git a/server/tests/services/ClaudeService.test.ts b/server/tests/services/ClaudeService.test.ts
+index ded28a545..ddb6d70c0 100644
+--- a/server/tests/services/ClaudeService.test.ts
++++ b/server/tests/services/ClaudeService.test.ts
+@@ -11,7 +11,6 @@ import {
+ } from '../../services/ClaudeService'
+ 
+ vi.mock(import('../../logger'))
+-vi.mock(import('../../config'))
+ vi.mock(import('../../services/AwsBedrockService'), () => ({
+   provider: {
+     name: 'bedrock',
+diff --git a/server/tests/services/EligibilityService.test.ts b/server/tests/services/EligibilityService.test.ts
+index a666670fc..b330fc03d 100644
+--- a/server/tests/services/EligibilityService.test.ts
++++ b/server/tests/services/EligibilityService.test.ts
+@@ -15,7 +15,7 @@ vi.mock(import('../../models/IneligibleStudent/queries'))
+ vi.mock(import('../../models/School/queries'))
+ vi.mock(import('../../models/User/queries'))
+ vi.mock(import('../../models/ZipCode/queries'))
+-vi.mock(import('../../services/ReferralService.ts'))
++vi.mock(import('../../services/ReferralService'))
+ 
+ const mockedUserRepo = vi.mocked(UserRepo)
+ const mockedIneligibleStudentRepo = vi.mocked(IneligibleStudentRepo)
+diff --git a/server/tests/services/ModerationService/index.test.ts b/server/tests/services/ModerationService/index.test.ts
+index b9006900f..208b1c21e 100644
+--- a/server/tests/services/ModerationService/index.test.ts
++++ b/server/tests/services/ModerationService/index.test.ts
+@@ -51,9 +51,7 @@ vi.mock(import('../../../services/OpenAIService'), async (importOriginal) => {
+ })
+ vi.mock(import('../../../services/PromptService'))
+ vi.mock(import('../../../models/ModerationInfractions'))
+-vi.mock(import('../../../services/SocketService'), () => ({
+-  getInstance: vi.fn(() => {}),
+-}))
++vi.mock(import('../../../services/SocketService'))
+ vi.mock(import('../../../clients/langfuse'), () => ({
+   client: {
+     trace: vi.fn(),
+diff --git a/server/tests/services/NTHSHomeContentService.test.ts b/server/tests/services/NTHSHomeContentService.test.ts
+index 4c4470894..396d4cebd 100644
+--- a/server/tests/services/NTHSHomeContentService.test.ts
++++ b/server/tests/services/NTHSHomeContentService.test.ts
+@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
+ import config from '../../config'
+ import {
+   getNthsHomeContent,
+-  getNthsResources,
+   LINKS_HEADERS,
+   parseHomeContent,
+   RESOURCE_GROUPS_HEADERS,
+@@ -28,6 +27,12 @@ vi.mock(import('../../utils/google-spreadsheet'), async (importOriginal) => ({
+   loadGoogleSpreadsheet: vi.fn(),
+ }))
+ 
++/** A fresh copy of the service, so no sheet read by an earlier test is cached. */
++async function freshService() {
++  vi.resetModules()
++  return import('../../services/NTHSHomeContentService')
++}
++
+ type Cells = Record<string, unknown>
+ 
+ function worksheet(title: string, headerValues: string[], rows: Cells[]) {
+@@ -141,10 +146,7 @@ describe('getNthsResources', () => {
+     mockedLoad.mockResolvedValue({
+       sheetsByIndex: [tipsTab, linksTab([link()]), ...worksheets],
+     } as never)
+-    let reader: typeof getNthsResources = getNthsResources
+-    jest.isolateModules(() => {
+-      reader = require('../../services/NTHSHomeContentService').getNthsResources
+-    })
++    const { getNthsResources: reader } = await freshService()
+     return (await reader(isAdmin)).groups
+   }
+   const titles = (result: Awaited<ReturnType<typeof read>>) =>
+@@ -275,11 +277,7 @@ describe('getNthsHomeContent', () => {
+           ),
+         ])
+       )
+-      let reader: typeof getNthsHomeContent = getNthsHomeContent
+-      jest.isolateModules(() => {
+-        reader =
+-          require('../../services/NTHSHomeContentService').getNthsHomeContent
+-      })
++      const { getNthsHomeContent: reader } = await freshService()
+       const row = {
+         title: 'Library',
+         body: 'Read',
+@@ -331,13 +329,7 @@ describe('getNthsHomeContent', () => {
+     mockedLoad.mockResolvedValue(
+       sheetsFor([tipsTab, linksTab([link()]), first, second])
+     )
+-    let service: typeof import('../../services/NTHSHomeContentService') =
+-      await vi.importActual<
+-        typeof import('../../services/NTHSHomeContentService')
+-      >('../../services/NTHSHomeContentService')
+-    jest.isolateModules(() => {
+-      service = require('../../services/NTHSHomeContentService')
+-    })
++    const service = await freshService()
+     const home = await service.getNthsHomeContent(true)
+     expect(home.tips).toEqual(['one'])
+     expect(home.links).toHaveLength(1)
+@@ -346,21 +338,13 @@ describe('getNthsHomeContent', () => {
+ 
+   it('returns empty lists when the read fails', async () => {
+     mockedLoad.mockRejectedValue(new Error('quota'))
+-    let reader: typeof getNthsHomeContent = getNthsHomeContent
+-    jest.isolateModules(() => {
+-      reader =
+-        require('../../services/NTHSHomeContentService').getNthsHomeContent
+-    })
++    const { getNthsHomeContent: reader } = await freshService()
+     await expect(reader(true)).resolves.toEqual({ tips: [], links: [] })
+   })
+ 
+   it('skips the sheet until the TTL passes after a failed read', async () => {
+     mockedLoad.mockRejectedValue(new Error('quota'))
+-    let reader: typeof getNthsHomeContent = getNthsHomeContent
+-    jest.isolateModules(() => {
+-      reader =
+-        require('../../services/NTHSHomeContentService').getNthsHomeContent
+-    })
++    const { getNthsHomeContent: reader } = await freshService()
+     const now = vi.spyOn(Date, 'now')
+     const start = 1_000_000
+     try {
+diff --git a/server/tests/services/NTHSRenewalDatesService.test.ts b/server/tests/services/NTHSRenewalDatesService.test.ts
+index f326cd4cc..c9b356165 100644
+--- a/server/tests/services/NTHSRenewalDatesService.test.ts
++++ b/server/tests/services/NTHSRenewalDatesService.test.ts
+@@ -5,7 +5,10 @@ import type {
+   RenewalSource,
+   RenewalWorksheet,
+ } from '../../services/NTHSRenewalDatesService'
+-import { parseRenewalDates } from '../../services/NTHSRenewalDatesService'
++import {
++  NTHSRenewalDatesValidationError,
++  parseRenewalDates,
++} from '../../services/NTHSRenewalDatesService'
+ import { loadGoogleSpreadsheet } from '../../utils/google-spreadsheet'
+ 
+ vi.mock(import('../../config'), () => ({
+@@ -153,7 +156,12 @@ describe('parseRenewalDates', () => {
+     ],
+     ['a missing dates tab', { worksheets: [] }, /Missing "dates" worksheet/],
+   ])('rejects %s', async (_label, source, reason) => {
+-    await expect(parseRenewalDates(source)).rejects.toThrow(reason)
++    const parsing = parseRenewalDates(source)
++    // toThrow alone passes when undefined is thrown (vitest-dev/vitest#7260).
++    await expect(parsing).rejects.toBeInstanceOf(
++      NTHSRenewalDatesValidationError
++    )
++    await expect(parsing).rejects.toThrow(reason)
+   })
+ })
+ 
+@@ -166,15 +174,12 @@ describe('getNthsChapterRenewalDates', () => {
+   }
+ 
+   // The module keeps a cache, so each test loads a fresh copy.
+-  function freshReader() {
+-    let reader: () => Promise<unknown> = async () => undefined
+-    let freshLogger: typeof logger = logger
+-    jest.isolateModules(() => {
+-      reader =
+-        require('../../services/NTHSRenewalDatesService').getNthsChapterRenewalDates
+-      freshLogger = require('../../logger').default
+-    })
+-    return { reader, freshLogger }
++  async function freshReader() {
++    vi.resetModules()
++    const { getNthsChapterRenewalDates } = await import(
++      '../../services/NTHSRenewalDatesService'
++    )
++    return getNthsChapterRenewalDates
+   }
+ 
+   function serveSheet(source: RenewalSource) {
+@@ -201,7 +206,8 @@ describe('getNthsChapterRenewalDates', () => {
+ 
+   it('returns the dates from a valid sheet', async () => {
+     serveSheet(sheet())
+-    await expect(freshReader().reader()).resolves.toEqual(DATES)
++    const reader = await freshReader()
++    await expect(reader()).resolves.toEqual(DATES)
+     expect(mockedLoad).toHaveBeenCalledWith(
+       'renewal-sheet',
+       'bot@example.com',
+@@ -211,20 +217,20 @@ describe('getNthsChapterRenewalDates', () => {
+ 
+   it('is off and logs an error for an invalid sheet with no earlier good copy', async () => {
+     serveSheet(sheet(dateRows({ successor_confirmation: [4, 1] })))
+-    const { reader, freshLogger } = freshReader()
++    const reader = await freshReader()
+     await expect(reader()).resolves.toBeNull()
+-    expect(freshLogger.error).toHaveBeenCalledTimes(1)
++    expect(logger.error).toHaveBeenCalledTimes(1)
+   })
+ 
+   it('is off when the sheet read stalls', async () => {
+     vi.useFakeTimers()
+     try {
+       mockedLoad.mockReturnValue(new Promise(() => undefined))
+-      const { reader, freshLogger } = freshReader()
++      const reader = await freshReader()
+       const result = reader()
+       await vi.advanceTimersByTimeAsync(5000)
+       await expect(result).resolves.toBeNull()
+-      expect(freshLogger.error).toHaveBeenCalledTimes(1)
++      expect(logger.error).toHaveBeenCalledTimes(1)
+     } finally {
+       vi.useRealTimers()
+     }
+@@ -232,11 +238,11 @@ describe('getNthsChapterRenewalDates', () => {
+ 
+   it('reads a broken sheet once per cache interval, not on every call', async () => {
+     serveSheet(sheet(dateRows({ successor_confirmation: [4, 1] })))
+-    const { reader, freshLogger } = freshReader()
++    const reader = await freshReader()
+     await reader()
+     await reader()
+     expect(mockedLoad).toHaveBeenCalledTimes(1)
+-    expect(freshLogger.error).toHaveBeenCalledTimes(1)
++    expect(logger.error).toHaveBeenCalledTimes(1)
+   })
+ 
+   it.each([
+@@ -250,10 +256,10 @@ describe('getNthsChapterRenewalDates', () => {
+     'is off without a Google call or an error when the %s is unset',
+     async (_label, unset) => {
+       unset()
+-      const { reader, freshLogger } = freshReader()
++      const reader = await freshReader()
+       await expect(reader()).resolves.toBeNull()
+       expect(mockedLoad).not.toHaveBeenCalled()
+-      expect(freshLogger.error).not.toHaveBeenCalled()
++      expect(logger.error).not.toHaveBeenCalled()
+     }
+   )
+ })
+diff --git a/server/tests/services/ProgressReportsService.test.ts b/server/tests/services/ProgressReportsService.test.ts
+index da091ae85..412db4f29 100644
+--- a/server/tests/services/ProgressReportsService.test.ts
++++ b/server/tests/services/ProgressReportsService.test.ts
+@@ -25,11 +25,10 @@ import { invokeModel } from '../../services/OpenAIService'
+ import * as sessionUtils from '../../utils/session-utils'
+ import type { MessageForFrontend } from '../../types/session'
+ 
+-vi.mock(import('../../services/OpenAIService'), () => {
+-  return {
+-    invokeModel: vi.fn(),
+-  }
+-})
++vi.mock(import('../../services/OpenAIService'), async (importOriginal) => ({
++  ...(await importOriginal()),
++  invokeModel: vi.fn(),
++}))
+ vi.mock(import('../../services/EditorSnapshotService'))
+ vi.mock(import('../../services/VisionService'))
+ vi.mock(import('../../models/ProgressReports'))
+diff --git a/server/tests/services/SessionSummariesService.test.ts b/server/tests/services/SessionSummariesService.test.ts
+index 055789546..c55766e0c 100644
+--- a/server/tests/services/SessionSummariesService.test.ts
++++ b/server/tests/services/SessionSummariesService.test.ts
+@@ -20,7 +20,6 @@ vi.mock(import('../../models/Session/queries'))
+ vi.mock(import('../../models/SessionSummaries/queries'))
+ vi.mock(import('../../models/Subjects'))
+ vi.mock(import('../../services/QueueService'))
+-vi.mock(import('../../config'))
+ 
+ const mockedClaude = vi.mocked(ClaudeService)
+ const mockedObservability = vi.mocked(AiObservabilityService)
+diff --git a/server/tests/services/SocketService.test.ts b/server/tests/services/SocketService.test.ts
+index 2cdbdbcd9..051b4cfb1 100644
+--- a/server/tests/services/SocketService.test.ts
++++ b/server/tests/services/SocketService.test.ts
+@@ -19,7 +19,7 @@ import { redisClient } from '../../services/RedisService'
+ import { buildCurrentSession } from '../mocks/generate'
+ 
+ vi.mock(import('../../cache'), () => ({ hgetall: vi.fn() }))
+-vi.mock(import('../../logger'), () => ({ error: vi.fn(), info: vi.fn() }))
++vi.mock(import('../../logger'))
+ vi.mock(import('../../models/Session/queries'), () => ({
+   getUnfulfilledSessions: vi.fn(),
+   getVolunteersInSessions: vi.fn(),
+@@ -49,6 +49,15 @@ const mockedSessionHolds = vi.mocked(SessionHoldsService)
+ // Keep in sync with SocketService's SESSION_LIST_DEBOUNCE_MS.
+ const DEBOUNCE_MS = 250
+ 
++/** A service from a fresh copy of the module, since getInstance keeps the first instance it builds. */
++async function freshSocketService(io: Server): Promise<SocketService> {
++  vi.resetModules()
++  const { default: FreshSocketService } = await import(
++    '../../services/SocketService'
++  )
++  return FreshSocketService.getInstance(io)
++}
++
+ describe('SocketService session list broadcasts', () => {
+   const session = buildCurrentSession()
+   const sessions: UnfulfilledSessions[] = [
+@@ -79,7 +88,7 @@ describe('SocketService session list broadcasts', () => {
+   const io = { in: vi.fn(), to: vi.fn() }
+   let service: SocketService
+ 
+-  beforeEach(() => {
++  beforeEach(async () => {
+     vi.resetAllMocks()
+     vi.useFakeTimers()
+     mockedGetCurrentSessionById.mockResolvedValue(session)
+@@ -98,11 +107,7 @@ describe('SocketService session list broadcasts', () => {
+       room === 'volunteers' ? volunteers : participants
+     )
+ 
+-    jest.isolateModules(() => {
+-      const { default: SocketService } =
+-        require('../../services/SocketService') as typeof import('../../services/SocketService')
+-      service = SocketService.getInstance(io as unknown as Server)
+-    })
++    service = await freshSocketService(io as unknown as Server)
+   })
+ 
+   afterEach(async () => {
+@@ -182,16 +187,11 @@ describe('SocketService.joinSession', () => {
+   let service: SocketService
+   let refusal: Error
+ 
+-  beforeEach(() => {
++  beforeEach(async () => {
+     vi.resetAllMocks()
+-    jest.isolateModules(() => {
+-      const { default: SocketService } =
+-        require('../../services/SocketService') as typeof import('../../services/SocketService')
+-      const { SessionJoinError } =
+-        require('../../models/Errors') as typeof import('../../models/Errors')
+-      service = SocketService.getInstance({} as Server)
+-      refusal = new SessionJoinError({ message: 'Session has ended' })
+-    })
++    service = await freshSocketService({} as Server)
++    const { SessionJoinError } = await import('../../models/Errors')
++    refusal = new SessionJoinError({ message: 'Session has ended' })
+   })
+ 
+   test.each([
+@@ -230,7 +230,7 @@ describe('SocketService coach statuses', () => {
+     return { rooms: new Set([userId]) }
+   }
+ 
+-  beforeEach(() => {
++  beforeEach(async () => {
+     vi.resetAllMocks()
+     io.to.mockReturnValue(statusRoom)
+     io.in.mockReturnValue(presence)
+@@ -239,11 +239,7 @@ describe('SocketService coach statuses', () => {
+     mockedGetVolunteersInSessions.mockResolvedValue([])
+     mockedGetVolunteersSharingOnlineStatus.mockResolvedValue([])
+ 
+-    jest.isolateModules(() => {
+-      const { default: SocketService } =
+-        require('../../services/SocketService') as typeof import('../../services/SocketService')
+-      service = SocketService.getInstance(io as unknown as Server)
+-    })
++    service = await freshSocketService(io as unknown as Server)
+   })
+ 
+   describe('getVolunteerStatuses', () => {
+diff --git a/server/tests/services/TeacherService.test.ts b/server/tests/services/TeacherService.test.ts
+index 0bbaf8c9e..29e195de9 100644
+--- a/server/tests/services/TeacherService.test.ts
++++ b/server/tests/services/TeacherService.test.ts
+@@ -339,7 +339,7 @@ describe('addStudentToTeacherClass', () => {
+ 
+   test('throws error if no class with the class code', async () => {
+     mockedTeacherRepo.getTeacherClassByClassCode.mockResolvedValue(undefined)
+-    expect(async () => {
++    await expect(async () => {
+       await TeacherService.addStudentToTeacherClassByClassCode(
+         'teacher-id',
+         'class-code'
+diff --git a/server/tests/services/TutorBotService.test.ts b/server/tests/services/TutorBotService.test.ts
+index 792990c70..a2384d45e 100644
+--- a/server/tests/services/TutorBotService.test.ts
++++ b/server/tests/services/TutorBotService.test.ts
+@@ -23,7 +23,6 @@ vi.mock(import('../../clients/langfuse'), () => ({
+   },
+ }))
+ vi.mock(import('../../utils/image-utils'))
+-vi.mock(import('../../config'))
+ vi.mock(import('../../db'), () => ({
+   getClient: vi.fn(),
+   runInTransaction: vi.fn(async (cb: any) => cb({})),
+diff --git a/server/tests/services/UserCreationService/mocks.ts b/server/tests/services/UserCreationService/mocks.ts
+index ee881cb1e..dbac4363e 100644
+--- a/server/tests/services/UserCreationService/mocks.ts
++++ b/server/tests/services/UserCreationService/mocks.ts
+@@ -1,8 +1,4 @@
+-// Auto-mock declarations for every module the SUT or tests touch in this
+-// folder. Test files import this module BEFORE any other import so the mocks
+-// register before the SUT is required. ts-jest's hoist transform only fires
+-// for files matched by testMatch, so a file with imports cannot host these
+-// calls — this file is deliberately import-free.
++// Each test here imports this first, so the service loads with these mocks.
+ import { vi } from 'vitest'
+ vi.mock(import('../../../models/User/queries'))
+ vi.mock(import('../../../models/Student/queries'))
+diff --git a/server/tests/services/UserProfileService.test.ts b/server/tests/services/UserProfileService.test.ts
+index 10267a001..39b976ce5 100644
+--- a/server/tests/services/UserProfileService.test.ts
++++ b/server/tests/services/UserProfileService.test.ts
+@@ -11,7 +11,6 @@ import QueueService from '../../services/QueueService'
+ import SocketService from '../../services/SocketService'
+ import { VolunteerPublicInfo } from '../../models/Volunteer/types'
+ 
+-vi.mock(import('../../models/User/queries'))
+ vi.mock(import('../../models/UserAction'))
+ vi.mock(import('../../services/MailService'))
+ vi.mock(import('../../services/UserCreationService'))
+@@ -20,7 +19,14 @@ vi.mock(import('../../models/UsersGradeLevels'))
+ vi.mock(import('../../services/QueueService'))
+ vi.mock(import('../../services/SocketService'))
+ vi.mock(import('../../services/VolunteerService'))
+-vi.mock(import('../../models/Volunteer/queries'))
++// Factories: automocking loads a module, and the models' import cycle leaves these two half-loaded here.
++vi.mock(import('../../models/User/queries'), () => ({
++  updateSubjectAlerts: vi.fn(),
++  updateUserProfileById: vi.fn(),
++}))
++vi.mock(import('../../models/Volunteer/queries'), () => ({
++  updateVolunteerPublicProfileInfoShared: vi.fn(),
++}))
+ 
+ const mockUserRepo = vi.mocked(UserRepo)
+ const mockedStudentService = vi.mocked(StudentService)
+diff --git a/server/tests/services/UserService.test.ts b/server/tests/services/UserService.test.ts
+index cb2621536..5134e6285 100644
+--- a/server/tests/services/UserService.test.ts
++++ b/server/tests/services/UserService.test.ts
+@@ -14,14 +14,21 @@ import * as PhotoDnaService from '../../services/PhotoDnaService'
+ import * as VolunteerModel from '../../models/Volunteer'
+ import { updateStudentPartnerOrgInstance } from '../../services/UserService'
+ 
+-vi.mock(import('../../models/User/queries'))
+ vi.mock(import('../../services/UserRolesService'))
+ vi.mock(import('../../models/Student/queries'))
+ vi.mock(import('../../models/UsersSchools/queries'))
+ vi.mock(import('../../models/UserAction'))
+ vi.mock(import('../../services/AwsService'))
+ vi.mock(import('../../services/PhotoDnaService'))
+-vi.mock(import('../../models/Volunteer'))
++// Factories: automocking loads a module, and the models' import cycle leaves these two half-loaded here.
++vi.mock(import('../../models/User/queries'), () => ({
++  deleteUserPhoneInfo: vi.fn(),
++  getUserForAdminDetail: vi.fn(),
++}))
++vi.mock(import('../../models/Volunteer'), () => ({
++  updateVolunteerForAdmin: vi.fn(),
++  updateVolunteerPhotoIdById: vi.fn(),
++}))
+ vi.mock(import('../../models/EmailDomainBlocklist'), () => ({
+   getEmailDomainBlocklistEntry: vi.fn().mockResolvedValue(undefined),
+ }))
+diff --git a/server/tests/services/VisionService.test.ts b/server/tests/services/VisionService.test.ts
+index e10f4cd5b..ca555684d 100644
+--- a/server/tests/services/VisionService.test.ts
++++ b/server/tests/services/VisionService.test.ts
+@@ -12,7 +12,6 @@ vi.mock(import('../../services/ClaudeService'))
+ vi.mock(import('../../services/AiObservabilityService'))
+ vi.mock(import('../../utils/image-utils'))
+ vi.mock(import('../../utils/environments'))
+-vi.mock(import('../../config'))
+ 
+ const mockedLogger = vi.mocked(logger)
+ const mockedAiObservabilityService = vi.mocked(AiObservabilityService)
+diff --git a/server/tests/services/VolunteerService.test.ts b/server/tests/services/VolunteerService.test.ts
+index 859865c2b..d8348f128 100644
+--- a/server/tests/services/VolunteerService.test.ts
++++ b/server/tests/services/VolunteerService.test.ts
+@@ -28,9 +28,7 @@ const mockedReferralService = vi.mocked(ReferralService)
+ vi.mock(import('../../models/Volunteer'))
+ vi.mock(import('../../models/Session'))
+ vi.mock(import('../../models/UsersSchools'))
+-vi.mock(import('../../services/QueueService'), () => ({
+-  add: vi.fn(),
+-}))
++vi.mock(import('../../services/QueueService'))
+ vi.mock(import('../../services/AnalyticsService'), () => ({
+   captureEvent: vi.fn(),
+ }))
+diff --git a/server/tests/unit-mocks-setup.ts b/server/tests/unit-mocks-setup.ts
+new file mode 100644
+index 000000000..2b3e665a8
+--- /dev/null
++++ b/server/tests/unit-mocks-setup.ts
+@@ -0,0 +1,5 @@
++import { vi } from 'vitest'
++
++// Unit tests only: the database tests run on the real pg and pino.
++vi.mock(import('pg'), () => import('../__mocks__/pg'))
++vi.mock(import('pino'), () => import('../__mocks__/pino'))
+diff --git a/server/tests/utils/auth-utils.test.ts b/server/tests/utils/auth-utils.test.ts
+index 658e5156b..c0f60fdfc 100644
+--- a/server/tests/utils/auth-utils.test.ts
++++ b/server/tests/utils/auth-utils.test.ts
+@@ -96,7 +96,7 @@ describe('password validator', () => {
+   ])('rejects a password containing %s', (_label, password) => {
+     expect(() => checkPassword(password)).toThrow(InputError)
+     expect(() => checkPassword(password)).toThrow(
+-      new InputError('Password must be at most 72 bytes long')
++      /^Password must be at most 72 bytes long$/
+     )
+   })
+ 
+@@ -104,7 +104,7 @@ describe('password validator', () => {
+     'rejects a password shorter than 8 characters (%#)',
+     (password) => {
+       expect(() => checkPassword(password)).toThrow(
+-        new InputError('Password must be min 8 characters long')
++        /^Password must be min 8 characters long$/
+       )
+     }
+   )
+@@ -178,7 +178,7 @@ describe('password hashing', () => {
+     const hash = vi.spyOn(bcrypt, 'hash')
+ 
+     await expect(hashPassword(password)).rejects.toThrow(
+-      new InputError('Password must be at most 72 bytes long')
++      /^Password must be at most 72 bytes long$/
+     )
+     expect(genSalt).not.toHaveBeenCalled()
+     expect(hash).not.toHaveBeenCalled()

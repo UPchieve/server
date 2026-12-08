@@ -1,0 +1,1 @@
+# Control B: the same counts and results as without the mock.

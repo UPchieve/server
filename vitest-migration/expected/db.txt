@@ -1,0 +1,19 @@
+# Every test-by-test difference between Jest (MR 1b) and Vitest (MR 2) in the database suite, and why.
+
+# Two todo tests: Jest counts 0, Vitest counts nothing.
+passing asserts 0 -> null: server/tests/database/Volunteer.test.ts > VolunteerRepo getVolunteersForTextNotifications Only returns volunteers with availability that includes this current hour
+passing asserts 0 -> null: server/tests/database/Volunteer.test.ts > VolunteerRepo submitVolunteerBackgroundInfo Saves all the expected fields
+
+# The same 3 tests, titled differently: in a test.each title, Jest prints an array as [ 'A', 'B' ] with %s and ["A"] with %o,
+# Vitest as A,B with %s and [ 'A' ] with %o.
+test missing after: server/tests/database/NTHSGroups.test.ts > getChapterImpact hasOfficialStatus with an OFFICIAL row then a later PENDING row is [ 'OFFICIAL', 'PENDING' ]
+test missing after: server/tests/database/NTHSGroups.test.ts > getChapterImpact hasOfficialStatus with only PENDING rows is [ 'PENDING' ]
+test missing after: server/tests/database/ImpactConstructSurveys.test.ts > Impact construct surveys getConstructsAsked after a session tutored 60001 ms, lists ["mattering"]
+test new after: server/tests/database/ImpactConstructSurveys.test.ts > Impact construct surveys getConstructsAsked after a session tutored 60001 ms, lists [ 'mattering' ]
+test new after: server/tests/database/NTHSGroups.test.ts > getChapterImpact hasOfficialStatus with an OFFICIAL row then a later PENDING row is OFFICIAL,PENDING
+test new after: server/tests/database/NTHSGroups.test.ts > getChapterImpact hasOfficialStatus with only PENDING rows is PENDING
+
+# This test asserts once per partner school its query returns, and how many there are depends on
+# what other test files have written to the shared database when it runs. Jest alone, at the same
+# commit, counted 6 in four runs and 3 in another (2026-12-07).
+~ server/tests/database/School.test.ts > getFilteredSchools gets the partner schools if isPartner is true

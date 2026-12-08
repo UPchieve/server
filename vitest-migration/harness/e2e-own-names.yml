@@ -1,0 +1,7 @@
+# Local runs only: the e2e profile's fixed container names would collide with other sessions' stacks.
+services:
+  redis-e2e:
+    container_name: vitest-2-redis-e2e
+    ports: !override []
+  graffiti-e2e:
+    container_name: vitest-2-graffiti-e2e

@@ -1,0 +1,20 @@
+# Control C: Stryker on filter-async.ts and NTHSRenewalDatesService.ts with weakened tests (controls/c-mutation.diff):
+# every toEqual in filter-async's tests made toBeDefined, and the vitest#7260 guard removed.
+# Of the test files mutation runs, only filter-async's own reach filter-async.ts, so weakening them loses
+# 15 of its 17 kills; the guard's removal loses the one NTHSRenewalDates mutant it caught.
+LOST KILL server/services/NTHSRenewalDatesService.ts:52:45-54:2 BlockStatement {}  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:11:25-11:27 ArrayDeclaration ["Stryker was here"]  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:12:36-12:38 ArrayDeclaration ["Stryker was here"]  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:13:43-22:4 BlockStatement {}  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:15:9-15:38 ConditionalExpression false  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:15:9-15:38 ConditionalExpression true  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:15:9-15:38 EqualityOperator result.status !== 'fulfilled'  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:15:27-15:38 StringLiteral ""  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:15:40-19:6 BlockStatement {}  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:16:11-16:23 ConditionalExpression true  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:16:11-16:23 ConditionalExpression false  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:16:25-18:8 BlockStatement {}  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:17:9-17:31 CallExpression ;  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:19:12-21:6 BlockStatement {}  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:20:21-20:45 ArrayDeclaration []  (Killed -> Survived)
+LOST KILL server/utils/filter-async.ts:23:10-23:32 ObjectLiteral {}  (Killed -> Survived)

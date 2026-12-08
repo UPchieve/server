@@ -1,0 +1,4 @@
+# Control A on Jest: the same planting in Jest's checkout (controls/a-counts-jest.diff): Jest's own counts move the same way.
+status passed -> pending: server/tests/utils/mask-contact.test.ts > maskContact masks an unrecognized format
+passing asserts 1 -> 0: server/tests/utils/mask-contact.test.ts > maskContact masks an unrecognized format
+passing asserts 2 -> 1: server/tests/utils/encryption.test.ts > encryption utils encrypt returns a base64 encoded string

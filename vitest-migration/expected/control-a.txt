@@ -1,0 +1,4 @@
+# Control A: Vitest's unit run with one assertion removed and one test skipped (controls/a-counts.diff), against the run without.
+passing asserts 2 -> 1: server/tests/utils/encryption.test.ts > encryption utils encrypt returns a base64 encoded string
+status passed -> skipped: server/tests/utils/mask-contact.test.ts > maskContact masks an unrecognized format
+passing asserts 1 -> null: server/tests/utils/mask-contact.test.ts > maskContact masks an unrecognized format

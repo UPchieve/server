@@ -1,0 +1,285 @@
+diff --git a/.dockerignore b/.dockerignore
+index c84460512..c2b449f55 100644
+--- a/.dockerignore
++++ b/.dockerignore
+@@ -34,7 +34,7 @@ LICENSE
+ .prettierrc.json
+ .secret-detection.toml
+ docker-compose.yml
+-jest.config.*.js
++vitest*.config.mjs
+ pgtyped.config.json
+ 
+ # Other directories
+diff --git a/jest.config.database.js b/jest.config.database.js
+deleted file mode 100644
+index 36036c8b9..000000000
+--- a/jest.config.database.js
++++ /dev/null
+@@ -1,28 +0,0 @@
+-// DB_PORT decides which database the suite writes to, so it has to be read
+-// before db-test-environment.js resolves its own default.
+-require('dotenv').config()
+-
+-const { defaults: tsjPreset } = require('ts-jest/presets')
+-
+-const transformKey = Object.keys(tsjPreset.transform)[0]
+-
+-module.exports = {
+-  setupFiles: ['<rootDir>/server/tests/mocks-setup.ts'],
+-  testEnvironment: '<rootDir>/server/tests/database/db-test-environment.js',
+-  roots: ['<rootDir>/server/tests/database'],
+-  runner: 'groups',
+-  testPathIgnorePatterns: ['/node_modules/'],
+-  setupFilesAfterEnv: ['<rootDir>/server/tests/database/db-mocks-setup.ts'],
+-  transform: {
+-    ...tsjPreset.transform,
+-    [transformKey]: [
+-      'ts-jest',
+-      {
+-        tsconfig: '<rootDir>/tsconfig.jest.json',
+-      },
+-    ],
+-  },
+-  moduleFileExtensions: ['ts', 'js'],
+-  globalSetup: '<rootDir>/server/tests/database/global-db-setup.ts',
+-  globalTeardown: '<rootDir>/server/tests/database/global-db-teardown.ts',
+-}
+diff --git a/jest.config.e2e.js b/jest.config.e2e.js
+deleted file mode 100644
+index 7bd00f0dc..000000000
+--- a/jest.config.e2e.js
++++ /dev/null
+@@ -1,10 +0,0 @@
+-const serverConfig = require('./jest.config.server.js')
+-
+-module.exports = {
+-  roots: ['<rootDir>/server/tests/e2e'],
+-  testPathIgnorePatterns: ['/node_modules/'],
+-  transform: serverConfig.transform,
+-  setupFiles: ['dotenv/config'],
+-  moduleFileExtensions: ['ts', 'js', 'json', 'node'],
+-  testTimeout: 60_000,
+-}
+diff --git a/jest.config.integration.js b/jest.config.integration.js
+deleted file mode 100644
+index 370ed4817..000000000
+--- a/jest.config.integration.js
++++ /dev/null
+@@ -1,14 +0,0 @@
+-const serverConfig = require('./jest.config.server.js')
+-
+-/**
+- * Jest config for the integration suite.
+- * @see package.json -> "test:integration:live"
+- */
+-module.exports = {
+-  roots: ['<rootDir>/server/tests/integration'],
+-  testPathIgnorePatterns: ['/node_modules/'],
+-  transform: serverConfig.transform,
+-  // newrelic, reached through the logger, resolves .json at require time.
+-  moduleFileExtensions: ['ts', 'js', 'json', 'node'],
+-  testTimeout: 60_000,
+-}
+diff --git a/jest.config.server.js b/jest.config.server.js
+deleted file mode 100644
+index 69c829001..000000000
+--- a/jest.config.server.js
++++ /dev/null
+@@ -1,33 +0,0 @@
+-const { defaults: tsjPreset } = require('ts-jest/presets')
+-
+-const transformKey = Object.keys(tsjPreset.transform)[0]
+-
+-module.exports = {
+-  setupFiles: ['<rootDir>/server/tests/mocks-setup.ts'],
+-  setupFilesAfterEnv: ['<rootDir>/server/tests/custom-matchers.ts'],
+-  watchPathIgnorePatterns: ['globalConfig'],
+-  roots: ['<rootDir>/server'],
+-  coveragePathIgnorePatterns: [
+-    '<rootDir>/server/models',
+-    '<rootDir>/database/seeds',
+-    '<rootDir>/server/constants',
+-  ],
+-  testPathIgnorePatterns: [
+-    '<rootDir>/server/tests/database',
+-    '<rootDir>/server/tests/e2e',
+-    '<rootDir>/server/tests/integration',
+-  ],
+-
+-  transform: {
+-    ...tsjPreset.transform,
+-    [transformKey]: [
+-      'ts-jest',
+-      {
+-        tsconfig: '<rootDir>/tsconfig.jest.json',
+-      },
+-    ],
+-  },
+-  runner: 'groups',
+-  // Workers keep memory from earlier test files; on Node 26 that reaches ~3 GB per worker.
+-  workerIdleMemoryLimit: '1GB',
+-}
+diff --git a/package.json b/package.json
+index 6d2f0a311..4d1061d8c 100644
+--- a/package.json
++++ b/package.json
+@@ -21,7 +21,7 @@
+     "e2e:destroy": "docker compose --env-file .env.e2e --profile e2e down -v",
+     "e2e:create": "docker compose --env-file .env.e2e --profile e2e down -v && docker compose --env-file .env.e2e --profile e2e up -d --wait",
+     "dev:test:integration": "pnpm e2e:create && pnpm test:integration; status=$?; pnpm e2e:destroy; exit $status",
+-    "test:integration": "DOTENV_CONFIG_PATH=.env.e2e jest -c jest.config.e2e.js",
++    "test:integration": "vitest run --project e2e",
+     "lint": "pnpm run lint:backend:dry",
+     "lint:backend": "prettier --write \"server/**/*.ts\" > /dev/null && pnpm run lint:eslint",
+     "lint:backend:dry": "prettier --check \"server/**/*.ts\" && pnpm run lint:eslint:dry",
+@@ -34,13 +34,12 @@
+     "lint:sql:manual": "pg-formatter --keyword-case=\"uppercase\" --inplace --placeholder=\":\\w+!\"",
+     "lint:write": "pnpm run lint:backend && pnpm run lint:sql",
+     "test": "pnpm run test:backend",
+-    "test:backend": "jest -c jest.config.server.js --group=-email --max_old_space_size=1536 --maxWorkers=3",
+-    "test:backend:coverage": "jest -c jest.config.server.js --coverage --group=-email --max_old_space_size=1536 --maxWorkers=3",
+-    "test:backend:debug": "jest -c jest.config.server.js --logHeapUsage --detectOpenHandles --group=-email",
+-    "test:backend:full": "jest -c jest.config.server.js --detectOpenHandles --silent",
+-    "test:backend:watch": "jest -c jest.config.server.js --watch --runInBand --detectOpenHandles --group=-email --group=-database",
+-    "test:database": "jest --group=database/parallel -c jest.config.database.js --max_old_space_size=1536 --maxWorkers=3",
+-    "test:integration:live": "op run --env-file=./.env.integration.op -- doppler run -- jest -c jest.config.integration.js --runInBand",
++    "test:backend": "vitest run --project unit --maxWorkers=3",
++    "test:backend:coverage": "vitest run --project unit --coverage --maxWorkers=3",
++    "test:backend:debug": "vitest run --project unit --logHeapUsage --reporter=default --reporter=hanging-process",
++    "test:backend:watch": "vitest --project unit",
++    "test:database": "vitest run --project database --maxWorkers=3",
++    "test:integration:live": "op run --env-file=./.env.integration.op -- doppler run -- vitest run --config vitest.integration-live.config.mjs --no-file-parallelism",
+     "pgtyped": "pgtyped -w -c pgtyped.config.json",
+     "pgtyped:seeds": "pgtyped --config database/seeds/pgtyped.config.json --watch",
+     "pgtyped:check": "./bin/pgtyped_check.sh",
+@@ -169,7 +168,6 @@
+     "@types/express": "^5.0.5",
+     "@types/express-session": "^1.17.3",
+     "@types/express-ws": "^3.0.6",
+-    "@types/jest": "^29.5.11",
+     "@types/lodash": "^4.17.25",
+     "@types/multer": "^1.4.7",
+     "@types/newrelic": "^9.14.8",
+@@ -184,23 +182,20 @@
+     "@types/uuid": "^8.3.1",
+     "@types/validator": "^13.6.3",
+     "@types/ws": "^8.18.1",
++    "@vitest/coverage-v8": "^5.1.1",
+     "dotenv": "^16.3.1",
+     "eslint": "^10.11.0",
+     "ioredis-mock": "^8.13.1",
+-    "jest": "^29.7.0",
+-    "jest-express": "^1.12.0",
+-    "jest-mock": "^29.7.0",
+-    "jest-runner-groups": "^2.2.0",
+     "pg-formatter": "^1.3.0",
+     "pino-pretty": "^10.3.1",
+     "prettier": "^3.5.3",
+     "supertest": "^7.3.2",
+-    "ts-jest": "^29.4.12",
+     "ts-node": "^8.9.0",
+     "ts-node-dev": "^1.1.6",
+     "type-fest": "^2.12.0",
+     "typescript": "^5.9.3",
+-    "typescript-eslint": "^8.71.0"
++    "typescript-eslint": "^8.71.0",
++    "vitest": "^5.1.1"
+   },
+   "engines": {
+     "node": "~26.13.1",
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 9cf543c92..4e1dcfcea 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -20,5 +20,4 @@ minimumReleaseAge: 10080
+ trustPolicy: no-downgrade
+ trustPolicyExclude:
+   - 'chokidar@4.0.3' # ts-node-dev and @pgtyped/cli need to fix upstream
+-  - 'semver@6.3.1' # jest needs to fix upstream. we could migrate to vitest to fix this one
+   - 'jose@4.15.9' # major bump from firebase-admin 13 to 14 will fix this one
+diff --git a/tsconfig.jest.json b/tsconfig.jest.json
+deleted file mode 100644
+index 316a8db70..000000000
+--- a/tsconfig.jest.json
++++ /dev/null
+@@ -1,6 +0,0 @@
+-{
+-  "extends": "./tsconfig.server.json",
+-  "compilerOptions": {
+-    "isolatedModules": true
+-  }
+-}
+diff --git a/vitest.config.mjs b/vitest.config.mjs
+new file mode 100644
+index 000000000..ea03a4471
+--- /dev/null
++++ b/vitest.config.mjs
+@@ -0,0 +1,52 @@
++import { defineConfig } from 'vitest/config'
++
++export default defineConfig({
++  test: {
++    // Full .each values in titles, as Jest printed them: a title is how a failing case is found.
++    taskTitleValueFormatTruncate: 0,
++    projects: [
++      {
++        extends: true,
++        test: {
++          name: 'unit',
++          include: ['server/tests/**/*.test.ts'],
++          exclude: ['server/tests/{database,e2e,integration}/**'],
++          setupFiles: [
++            'server/tests/mocks-setup.ts',
++            'server/tests/unit-mocks-setup.ts',
++            'server/tests/custom-matchers.ts',
++          ],
++        },
++      },
++      {
++        extends: true,
++        test: {
++          name: 'database',
++          include: ['server/tests/database/**/*.test.ts'],
++          setupFiles: [
++            'server/tests/mocks-setup.ts',
++            'server/tests/database/db-mocks-setup.ts',
++          ],
++          globalSetup: [
++            'server/tests/database/global-db-setup.ts',
++            'server/tests/database/global-db-teardown.ts',
++          ],
++          // .env picks the test database's port, as it does for Compose.
++          execArgv: ['--env-file-if-exists=.env'],
++        },
++      },
++      {
++        extends: true,
++        test: {
++          name: 'e2e',
++          include: ['server/tests/e2e/**/*.test.ts'],
++          execArgv: ['--env-file=.env.e2e'],
++          testTimeout: 60_000,
++        },
++      },
++    ],
++    coverage: {
++      exclude: ['server/models/**', 'database/seeds/**', 'server/constants/**'],
++    },
++  },
++})
+diff --git a/vitest.integration-live.config.mjs b/vitest.integration-live.config.mjs
+new file mode 100644
+index 000000000..5cdd20226
+--- /dev/null
++++ b/vitest.integration-live.config.mjs
+@@ -0,0 +1,9 @@
++import { defineConfig } from 'vitest/config'
++
++// Its own config, so a plain `vitest` never calls the paid AI providers.
++export default defineConfig({
++  test: {
++    include: ['server/tests/integration/**/*.test.ts'],
++    testTimeout: 60_000,
++  },
++})

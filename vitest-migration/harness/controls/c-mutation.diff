@@ -1,0 +1,73 @@
+diff --git a/server/tests/services/NTHSRenewalDatesService.test.ts b/server/tests/services/NTHSRenewalDatesService.test.ts
+index c9b356165..3ead390f7 100644
+--- a/server/tests/services/NTHSRenewalDatesService.test.ts
++++ b/server/tests/services/NTHSRenewalDatesService.test.ts
+@@ -157,10 +157,6 @@ describe('parseRenewalDates', () => {
+     ['a missing dates tab', { worksheets: [] }, /Missing "dates" worksheet/],
+   ])('rejects %s', async (_label, source, reason) => {
+     const parsing = parseRenewalDates(source)
+-    // toThrow alone passes when undefined is thrown (vitest-dev/vitest#7260).
+-    await expect(parsing).rejects.toBeInstanceOf(
+-      NTHSRenewalDatesValidationError
+-    )
+     await expect(parsing).rejects.toThrow(reason)
+   })
+ })
+diff --git a/server/tests/utils/filter-async.test.ts b/server/tests/utils/filter-async.test.ts
+index 0be76c40f..6daf17a01 100644
+--- a/server/tests/utils/filter-async.test.ts
++++ b/server/tests/utils/filter-async.test.ts
+@@ -11,7 +11,7 @@ describe('filterAsync', () => {
+ 
+     const result = await filterAsync(collection, async (n) => n % 2 === 0)
+ 
+-    expect(result).toEqual({ filtered: [2, 4], rejected: [] })
++    expect(result).toBeDefined({ filtered: [2, 4], rejected: [] })
+   })
+ 
+   it('returns an empty array when no elements match', async () => {
+@@ -19,7 +19,7 @@ describe('filterAsync', () => {
+ 
+     const result = await filterAsync(collection, async () => false)
+ 
+-    expect(result).toEqual({ filtered: [], rejected: [] })
++    expect(result).toBeDefined({ filtered: [], rejected: [] })
+   })
+ 
+   it('returns all elements when every element matches', async () => {
+@@ -27,7 +27,7 @@ describe('filterAsync', () => {
+ 
+     const result = await filterAsync(collection, async () => true)
+ 
+-    expect(result).toEqual({
++    expect(result).toBeDefined({
+       filtered: collection,
+       rejected: [],
+     })
+@@ -38,7 +38,7 @@ describe('filterAsync', () => {
+ 
+     const result = await filterAsync([], filterFunction)
+ 
+-    expect(result).toEqual({
++    expect(result).toBeDefined({
+       filtered: [],
+       rejected: [],
+     })
+@@ -65,7 +65,7 @@ describe('filterAsync', () => {
+       return n > 1
+     }
+ 
+-    await expect(filterAsync(collection, filterFunction)).resolves.toEqual({
++    await expect(filterAsync(collection, filterFunction)).resolves.toBeDefined({
+       filtered: [2, 3],
+       rejected: [],
+     })
+@@ -80,7 +80,7 @@ describe('filterAsync', () => {
+     filterFunction.mockRejectedValueOnce(testError)
+ 
+     const result = await filterAsync(collection, filterFunction)
+-    expect(result).toEqual({
++    expect(result).toBeDefined({
+       filtered: ['a', 'b'],
+       rejected: [['c', testError]],
+     })

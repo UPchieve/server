@@ -1,0 +1,43 @@
+# Every test-by-test difference between Jest (MR 1b) and Vitest (MR 2) in the unit suite, and why.
+# The recipe fails if it finds a difference not listed here, or doesn't find one that is.
+
+# Two skipped tests (on main too): Jest calls a skipped test pending and counts 0; Vitest calls it skipped and counts nothing.
+status pending -> skipped: server/tests/services/ModerationService/index.test.ts > ModerationService Regex and AI moderation together Returns the AI decision over regex
+passing asserts 0 -> null: server/tests/services/ModerationService/index.test.ts > ModerationService Regex and AI moderation together Returns the AI decision over regex
+status pending -> skipped: server/tests/services/ProgressReportsService.test.ts > getProgressReportOverviewSubjectStats Should return progress report overview subject stats
+passing asserts 0 -> null: server/tests/services/ProgressReportsService.test.ts > getProgressReportOverviewSubjectStats Should return progress report overview subject stats
+
+# A todo test: Jest counts 0, Vitest counts nothing.
+passing asserts 0 -> null: server/tests/middleware/add-last-activity.test.ts > TODO: Implement an integration test
+
+# The same 6 tests, titled differently: a test.each title's %o prints a string in double quotes under Jest, single under Vitest.
+test missing after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade "5"
+test missing after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade "13"
+test missing after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade "Kindergarten"
+test missing after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade "PostGraduate"
+test missing after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade "Ungraded"
+test missing after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade ""
+test new after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade '5'
+test new after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade '13'
+test new after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade 'Kindergarten'
+test new after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade 'PostGraduate'
+test new after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade 'Ungraded'
+test new after: server/tests/services/CleverRosterService.test.ts > cleverGradeToUpchieveGrade returns undefined for Clever grade ''
+
+# 15 tests with one more assertion: MR 2 adds rejects.toBeInstanceOf before rejects.toThrow, because Vitest's toThrow
+# passes when undefined is thrown (vitest-dev/vitest#7260) and Jest's doesn't.
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a missing step
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a duplicate step
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects an unknown step
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a step named after an object key
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a fractional month
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a text month
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a date cell
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects month 13
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects day 0
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects day 31 in a 30-day month
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects Feb 29
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects out-of-order dates
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects two steps on one day
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a dates tab without a day column
+passing asserts 1 -> 2: server/tests/services/NTHSRenewalDatesService.test.ts > parseRenewalDates rejects a missing dates tab

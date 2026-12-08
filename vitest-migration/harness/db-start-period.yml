@@ -1,0 +1,5 @@
+# Local runs only: this Mac's load makes the test database's init outlast its health window.
+services:
+  database-ci:
+    healthcheck:
+      start_period: 120s
