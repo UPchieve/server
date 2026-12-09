@@ -237,3 +237,14 @@ export async function isDirectMessagesEnabled(userId: Uuid): Promise<boolean> {
     (await isFeatureEnabled(FEATURE_FLAGS.DIRECT_MESSAGES, userId)) ?? false
   )
 }
+
+export async function isVolunteersShareOnlineStatusEnabled(
+  userId: Uuid
+): Promise<boolean> {
+  return (
+    (await isFeatureEnabled(
+      FEATURE_FLAGS.VOLUNTEERS_SHARE_ONLINE_STATUS,
+      userId
+    )) ?? false
+  )
+}

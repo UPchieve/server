@@ -19,6 +19,7 @@ import { SessionJoinError } from '../models/Errors'
 import * as StudentRepo from '../models/Student/queries'
 import * as SessionRepo from '../models/Session/queries'
 import * as VolunteerRepo from '../models/Volunteer/queries'
+import { isVolunteersShareOnlineStatusEnabled } from './FeatureFlagService'
 import type { VolunteerStatus } from '../types/users'
 import {
   SessionOfferClosedEvent,
@@ -442,9 +443,14 @@ class SocketService {
   async getVolunteerStatuses(
     volunteerIds: string[]
   ): Promise<Record<string, VolunteerStatus>> {
-    // Only coaches who opted in to sharing their status are reported at all
-    const sharingIds =
+    // Only coaches who opted in to sharing their status, and have the flag on,
+    // are reported at all
+    const optedInIds =
       await VolunteerRepo.getVolunteersSharingOnlineStatus(volunteerIds)
+    const flagEnabled = await Promise.all(
+      optedInIds.map((id) => isVolunteersShareOnlineStatusEnabled(id))
+    )
+    const sharingIds = optedInIds.filter((_, i) => flagEnabled[i])
     if (!sharingIds.length) {
       return {}
     }

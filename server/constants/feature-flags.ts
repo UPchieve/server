@@ -15,6 +15,7 @@ export enum FEATURE_FLAGS {
   DIRECT_MESSAGES = 'direct-messages',
   STUDENT_TO_VOLUNTEER_HOURS_PAGE = 'show-student-to-volunteer-hours-page',
   IMPACT_STUDY_PRE_POST = 'impact-study-pre-post',
+  VOLUNTEERS_SHARE_ONLINE_STATUS = 'volunteers-share-online-status',
   // The following flags are for gating risky features, NOT features being
   // experimented/slowly rolled out.
   // They are never to be removed as part of a "launch".

@@ -6,6 +6,7 @@ import {
   UnfulfilledSessions,
 } from '../../models/Session/queries'
 import { getVolunteersSharingOnlineStatus } from '../../models/Volunteer/queries'
+import { isVolunteersShareOnlineStatusEnabled } from '../../services/FeatureFlagService'
 import type { UserContactInfo } from '../../models/User'
 import {
   ensureCanJoinSession,
@@ -26,6 +27,9 @@ jest.mock('../../models/Session/queries', () => ({
 jest.mock('../../models/Volunteer/queries', () => ({
   getVolunteersSharingOnlineStatus: jest.fn(),
 }))
+jest.mock('../../services/FeatureFlagService', () => ({
+  isVolunteersShareOnlineStatusEnabled: jest.fn(),
+}))
 jest.mock('../../services/SessionService', () => ({
   ensureCanJoinSession: jest.fn(),
   getCurrentSessionById: jest.fn(),
@@ -41,6 +45,9 @@ const mockedGetCurrentSessionById = jest.mocked(getCurrentSessionById)
 const mockedGetVolunteersInSessions = jest.mocked(getVolunteersInSessions)
 const mockedGetVolunteersSharingOnlineStatus = jest.mocked(
   getVolunteersSharingOnlineStatus
+)
+const mockedIsVolunteersShareOnlineStatusEnabled = jest.mocked(
+  isVolunteersShareOnlineStatusEnabled
 )
 const mockedCache = jest.mocked(cache)
 const mockedSessionHolds = jest.mocked(SessionHoldsService)
@@ -237,6 +244,7 @@ describe('SocketService coach statuses', () => {
     presence.fetchSockets.mockResolvedValue([])
     mockedGetVolunteersInSessions.mockResolvedValue([])
     mockedGetVolunteersSharingOnlineStatus.mockResolvedValue([])
+    mockedIsVolunteersShareOnlineStatusEnabled.mockResolvedValue(true)
 
     jest.isolateModules(() => {
       const { default: SocketService } =
@@ -280,6 +288,27 @@ describe('SocketService coach statuses', () => {
         'busy-coach',
         'offline-coach',
       ])
+    })
+
+    test("leaves out coaches who don't have the feature flag on", async () => {
+      mockedGetVolunteersSharingOnlineStatus.mockResolvedValue([
+        'flag-on-coach',
+        'flag-off-coach',
+      ])
+      mockedIsVolunteersShareOnlineStatusEnabled.mockImplementation(
+        async (id) => id === 'flag-on-coach'
+      )
+      presence.fetchSockets.mockResolvedValue([
+        connectedSocket('flag-on-coach'),
+        connectedSocket('flag-off-coach'),
+      ])
+
+      const statuses = await service.getVolunteerStatuses([
+        'flag-on-coach',
+        'flag-off-coach',
+      ])
+
+      expect(statuses).toEqual({ 'flag-on-coach': 'online' })
     })
 
     test('reports nothing when no coach shares their online status', async () => {
