@@ -1,7 +1,7 @@
-\restrict NTS8I4Zpcjf5A19FKmaKtaGKdqgHpc5MkGjZWayIHWWmFL62luMk4QNr6bkMJ92
+\restrict dbmate
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.17 (Homebrew)
+-- Dumped by pg_dump version 15.19 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -11538,7 +11538,8 @@ CREATE TABLE upchieve.volunteer_profiles (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     total_volunteer_hours double precision,
     elapsed_availability bigint,
-    info_shared_with_students upchieve.volunteer_info_type[]
+    info_shared_with_students upchieve.volunteer_info_type[],
+    is_sharing_online_status boolean DEFAULT true NOT NULL
 );
 
 
@@ -11687,6 +11688,13 @@ COMMENT ON COLUMN upchieve.volunteer_profiles.elapsed_availability IS 'not_pii: 
 --
 
 COMMENT ON COLUMN upchieve.volunteer_profiles.info_shared_with_students IS 'not_pii: Data the volunteer has chosen to share with the student. Empty array means they chose to share nothing; null means they have not yet made a choice.';
+
+
+--
+-- Name: COLUMN volunteer_profiles.is_sharing_online_status; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.volunteer_profiles.is_sharing_online_status IS 'not_pii: Whether or not volunteer is sharing their online status';
 
 
 --
@@ -16531,7 +16539,7 @@ ALTER TABLE ONLY upchieve.volunteer_references
 -- PostgreSQL database dump complete
 --
 
-\unrestrict NTS8I4Zpcjf5A19FKmaKtaGKdqgHpc5MkGjZWayIHWWmFL62luMk4QNr6bkMJ92
+\unrestrict dbmate
 
 
 --
@@ -16861,4 +16869,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261113220026'),
     ('20261123182252'),
     ('20261130152253'),
-    ('20261130212257');
+    ('20261130212257'),
+    ('20261208152122');
