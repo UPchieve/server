@@ -181,8 +181,7 @@ CREATE TYPE upchieve.volunteer_info_type AS ENUM (
     'occupation',
     'totalVolunteerHours',
     'numStudentsHelped',
-    'numSessionsTutored',
-    'onlineStatus'
+    'numSessionsTutored'
 );
 
 
@@ -16871,4 +16870,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261130152253'),
     ('20261130212257'),
     ('20261208152122'),
-    ('20261208153000');
+    ('20261208153000'),
+    ('20261208155954');
