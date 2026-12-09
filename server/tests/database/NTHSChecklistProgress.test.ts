@@ -8,24 +8,14 @@ import {
   insertNTHSChecklistItemProgressIfMissing,
   upsertNTHSChecklistItemProgress,
 } from '../../models/NTHSChecklistProgress'
-import { getCanonicalDbUlid, Ulid } from '../../models/pgUtils'
-import { createTestUser } from './seed-utils'
+import { getCanonicalDbUlid } from '../../models/pgUtils'
+import { createChapter, createTestUser } from './seed-utils'
 
 const client = getClient()
 
-async function createChapter(): Promise<Ulid> {
-  const groupId = getCanonicalDbUlid()
-  await client.query(
-    `INSERT INTO nths_groups (id, name, key, invite_code)
-     VALUES ($1, $2, $3, $4)`,
-    [groupId, `Chapter ${groupId}`, `key-${groupId}`, groupId.slice(-6)]
-  )
-  return groupId
-}
-
 describe('NTHS checklist progress', () => {
   test('inserts progress only when the group and item have no saved status', async () => {
-    const nthsGroupId = await createChapter()
+    const nthsGroupId = await createChapter(client, null, getCanonicalDbUlid())
     const firstUser = await createTestUser(client)
     const secondUser = await createTestUser(client)
 
@@ -55,7 +45,7 @@ describe('NTHS checklist progress', () => {
   })
 
   test('stores an explicit incomplete status', async () => {
-    const nthsGroupId = await createChapter()
+    const nthsGroupId = await createChapter(client, null, getCanonicalDbUlid())
     const user = await createTestUser(client)
 
     const progress = await upsertNTHSChecklistItemProgress({
@@ -77,7 +67,7 @@ describe('NTHS checklist progress', () => {
   })
 
   test('updates an existing item status and updater', async () => {
-    const nthsGroupId = await createChapter()
+    const nthsGroupId = await createChapter(client, null, getCanonicalDbUlid())
     const firstUser = await createTestUser(client)
     const secondUser = await createTestUser(client)
     const original = await upsertNTHSChecklistItemProgress({
@@ -115,8 +105,12 @@ describe('NTHS checklist progress', () => {
   })
 
   test('keeps progress isolated by chapter', async () => {
-    const firstGroupId = await createChapter()
-    const secondGroupId = await createChapter()
+    const firstGroupId = await createChapter(client, null, getCanonicalDbUlid())
+    const secondGroupId = await createChapter(
+      client,
+      null,
+      getCanonicalDbUlid()
+    )
     const user = await createTestUser(client)
     await upsertNTHSChecklistItemProgress({
       nthsGroupId: firstGroupId,

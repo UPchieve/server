@@ -8,6 +8,7 @@ import { getDbUlid, Ulid } from '../../models/pgUtils'
 import * as UserCreationService from '../../services/UserCreationService'
 import * as AuthService from '../../services/AuthService'
 import { getIpWhoIs } from '../../services/IpAddressService'
+import * as NTHSGroupsRepo from '../../models/NTHSGroups/queries'
 import { createChapter } from './seed-utils'
 import { getPhoneNumber } from '../mocks/generate'
 
@@ -43,6 +44,7 @@ async function signUpThrough(
 ) {
   // big-telecom, the seeded partner org, requires a mailtrap.com address.
   const email = `${getDbUlid().toLowerCase()}@mailtrap.com`
+  const chapter = await NTHSGroupsRepo.getGroupById(groupId, client)
   const volunteer = await register({
     email,
     password: 'Password123!',
@@ -51,7 +53,7 @@ async function signUpThrough(
     phone: getPhoneNumber(),
     terms: true,
     ip: '127.0.0.1',
-    inviteCode: groupId.slice(-6),
+    inviteCode: chapter!.inviteCode,
   })
   const users = await client.query(`SELECT id FROM users WHERE email = $1`, [
     email,

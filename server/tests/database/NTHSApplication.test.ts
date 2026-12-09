@@ -6,6 +6,7 @@ import { getClient } from '../../db'
 import { getUuid, Ulid } from '../../models/pgUtils'
 import { getName } from '../mocks/generate'
 import {
+  createChapter,
   createTestUser,
   createTestVolunteer,
   sqlText,
@@ -1132,12 +1133,7 @@ describe('getActiveCampaignPresidents', () => {
   }
 
   async function createApplicantChapter(userId: Ulid, title?: string) {
-    const chapterId = getUuid()
-    await client.query(
-      `INSERT INTO nths_groups (id, name, key, invite_code)
-       VALUES ($1, $2, $3, $4)`,
-      [chapterId, getName(), `key-${chapterId}`, chapterId.slice(-6)]
-    )
+    const chapterId = await createChapter(client, null, getUuid())
     await client.query(
       `INSERT INTO nths_group_members (nths_group_id, user_id, title)
        VALUES ($1, $2, $3)`,

@@ -4,6 +4,7 @@ import { mocked } from 'jest-mock'
 import * as PgClient from '../../db'
 import { TransactionClient } from '../../db'
 import { getDbUlid, Ulid, Uuid } from '../../models/pgUtils'
+import generateAlphanumericOfLength from '../../utils/generate-alphanumeric'
 import { getEmail, getName } from '../mocks/generate'
 
 export async function createTestUser(
@@ -45,13 +46,26 @@ export async function createTestUser(
 
 export async function createChapter(
   client: TransactionClient,
-  closedAt: string | null = null
+  closedAt: string | null = null,
+  groupId: Ulid = getDbUlid()
 ): Promise<Ulid> {
-  const groupId = getDbUlid()
-  await client.query(
-    `INSERT INTO nths_groups (id, name, key, invite_code, closed_at) VALUES ($1, $2, $3, $4, $5)`,
-    [groupId, getName(), `key-${groupId}`, groupId.slice(-6), closedAt]
-  )
+  // Every spec file commits to one shared database, so a random code can repeat
+  // one another file already took; draw again until the insert lands.
+  let inserted = 0
+  while (!inserted) {
+    const result = await client.query(
+      `INSERT INTO nths_groups (id, name, key, invite_code, closed_at) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (invite_code) DO NOTHING`,
+      [
+        groupId,
+        getName(),
+        `key-${groupId}`,
+        generateAlphanumericOfLength(6),
+        closedAt,
+      ]
+    )
+    inserted = result.rowCount ?? 0
+  }
   return groupId
 }
 
