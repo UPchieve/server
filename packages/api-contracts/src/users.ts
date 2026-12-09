@@ -257,7 +257,6 @@ export type VolunteerPublicInfo =
   | 'totalVolunteerHours'
   | 'numStudentsHelped'
   | 'numSessionsTutored'
-  | 'onlineStatus'
 
 export type LegacyUserPublic = {
   id: Uuid
@@ -319,6 +318,7 @@ export type LegacyUserPublic = {
   trainingCourses?: TrainingCoursesPublic
   occupation?: string[]
   publicProfileKeys?: VolunteerPublicInfo[]
+  isSharingOnlineStatus?: boolean
   country?: string
   timezone?: string
   totalVolunteerHours?: number

@@ -1996,6 +1996,23 @@ export async function updateVolunteerPublicProfileInfoShared(
     throw new RepoUpdateError(err)
   }
 }
+export async function updateVolunteerIsSharingOnlineStatus(
+  userId: Ulid,
+  isSharingOnlineStatus: boolean,
+  tc: TransactionClient = getClient()
+): Promise<void> {
+  try {
+    const result = await pgQueries.updateVolunteerIsSharingOnlineStatus.run(
+      { userId, isSharingOnlineStatus },
+      tc
+    )
+    if (!(result.length && makeSomeRequired(result[0], ['ok']).ok))
+      throw new RepoUpdateError('Update did not return ok')
+  } catch (err) {
+    throw new RepoUpdateError(err)
+  }
+}
+
 export async function getVolunteersSharingOnlineStatus(
   volunteerIds: Ulid[],
   tc: TransactionClient = getRoClient()

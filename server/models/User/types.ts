@@ -131,6 +131,7 @@ export type EditUserProfilePayload = {
   college?: string
   occupation?: string[]
   publicProfileKeys?: VolunteerPublicInfo[]
+  isSharingOnlineStatus?: boolean
   country?: string
   city?: string
   state?: string

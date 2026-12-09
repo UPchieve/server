@@ -58,6 +58,7 @@ export const asEditProfilePayload = asFactory<EditUserProfilePayload>({
   college: asOptional(asString),
   occupation: asOptional(asArray(asString)),
   publicProfileKeys: asOptional(asArray(asEnum(VolunteerPublicInfo))),
+  isSharingOnlineStatus: asOptional(asBoolean),
   city: asOptional(asString),
   state: asOptional(asString),
   country: asOptional(asString),

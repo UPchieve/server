@@ -48,6 +48,13 @@ export async function updateUserProfile(
           tc
         )
       }
+      if (data.isSharingOnlineStatus !== undefined) {
+        await VolunteerRepo.updateVolunteerIsSharingOnlineStatus(
+          user.id,
+          data.isSharingOnlineStatus,
+          tc
+        )
+      }
       if (data.company || data.college || data.country) {
         await VolunteerRepo.updateVolunteerProfile(
           user.id,
@@ -94,6 +101,12 @@ export async function updateUserProfile(
         userId: user.id,
       })
     }
+  }
+
+  if (
+    data.isSharingOnlineStatus !== undefined &&
+    user.roleContext.isActiveRole('volunteer')
+  ) {
     try {
       SocketService.getInstance().emitVolunteerStatusChanged(user.id)
     } catch (err) {

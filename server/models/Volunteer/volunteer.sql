@@ -1566,6 +1566,17 @@ RETURNING
     user_id AS ok;
 
 
+/* @name updateVolunteerIsSharingOnlineStatus */
+UPDATE
+    volunteer_profiles
+SET
+    is_sharing_online_status = :isSharingOnlineStatus!
+WHERE
+    user_id = :userId!
+RETURNING
+    user_id AS ok;
+
+
 /* @name getVolunteerPublicProfileStats */
 SELECT
     volunteer_profiles.info_shared_with_students::text[] AS public_profile_keys,
@@ -1606,7 +1617,7 @@ FROM
     volunteer_profiles
 WHERE
     user_id = ANY (:volunteerIds!::uuid[])
-    AND 'onlineStatus' = ANY (info_shared_with_students);
+    AND is_sharing_online_status;
 
 
 /* @name getSubjectAndReadyToCoachInfoByUserIds */

@@ -95,6 +95,7 @@ export type LegacyUserModel = {
   trainingCourses?: TrainingCourses
   occupation?: string[]
   publicProfileKeys?: VolunteerPublicInfo[]
+  isSharingOnlineStatus?: boolean
   country?: string
   timezone?: string
   totalVolunteerHours?: number

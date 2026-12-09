@@ -3790,6 +3790,42 @@ const updateVolunteerPublicProfileInfoSharedIR: any = {"usedParamSet":{"publicPr
 export const updateVolunteerPublicProfileInfoShared = new PreparedQuery<IUpdateVolunteerPublicProfileInfoSharedParams,IUpdateVolunteerPublicProfileInfoSharedResult>(updateVolunteerPublicProfileInfoSharedIR);
 
 
+/** 'UpdateVolunteerIsSharingOnlineStatus' parameters type */
+export interface IUpdateVolunteerIsSharingOnlineStatusParams {
+  isSharingOnlineStatus: boolean;
+  userId: string;
+}
+
+/** 'UpdateVolunteerIsSharingOnlineStatus' return type */
+export interface IUpdateVolunteerIsSharingOnlineStatusResult {
+  /** not_pii: Foreign key to upchieve.users */
+  ok: string;
+}
+
+/** 'UpdateVolunteerIsSharingOnlineStatus' query type */
+export interface IUpdateVolunteerIsSharingOnlineStatusQuery {
+  params: IUpdateVolunteerIsSharingOnlineStatusParams;
+  result: IUpdateVolunteerIsSharingOnlineStatusResult;
+}
+
+const updateVolunteerIsSharingOnlineStatusIR: any = {"usedParamSet":{"isSharingOnlineStatus":true,"userId":true},"params":[{"name":"isSharingOnlineStatus","required":true,"transform":{"type":"scalar"},"locs":[{"a":65,"b":87}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":109,"b":116}]}],"statement":"UPDATE\n    volunteer_profiles\nSET\n    is_sharing_online_status = :isSharingOnlineStatus!\nWHERE\n    user_id = :userId!\nRETURNING\n    user_id AS ok"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * UPDATE
+ *     volunteer_profiles
+ * SET
+ *     is_sharing_online_status = :isSharingOnlineStatus!
+ * WHERE
+ *     user_id = :userId!
+ * RETURNING
+ *     user_id AS ok
+ * ```
+ */
+export const updateVolunteerIsSharingOnlineStatus = new PreparedQuery<IUpdateVolunteerIsSharingOnlineStatusParams,IUpdateVolunteerIsSharingOnlineStatusResult>(updateVolunteerIsSharingOnlineStatusIR);
+
+
 /** 'GetVolunteerPublicProfileStats' parameters type */
 export interface IGetVolunteerPublicProfileStatsParams {
   minSessionLength: number;
@@ -3868,7 +3904,7 @@ export interface IGetVolunteersSharingOnlineStatusQuery {
   result: IGetVolunteersSharingOnlineStatusResult;
 }
 
-const getVolunteersSharingOnlineStatusIR: any = {"usedParamSet":{"volunteerIds":true},"params":[{"name":"volunteerIds","required":true,"transform":{"type":"scalar"},"locs":[{"a":72,"b":85}]}],"statement":"SELECT\n    user_id\nFROM\n    volunteer_profiles\nWHERE\n    user_id = ANY (:volunteerIds!::uuid[])\n    AND 'onlineStatus' = ANY (info_shared_with_students)"};
+const getVolunteersSharingOnlineStatusIR: any = {"usedParamSet":{"volunteerIds":true},"params":[{"name":"volunteerIds","required":true,"transform":{"type":"scalar"},"locs":[{"a":72,"b":85}]}],"statement":"SELECT\n    user_id\nFROM\n    volunteer_profiles\nWHERE\n    user_id = ANY (:volunteerIds!::uuid[])\n    AND is_sharing_online_status"};
 
 /**
  * Query generated from SQL:
@@ -3879,7 +3915,7 @@ const getVolunteersSharingOnlineStatusIR: any = {"usedParamSet":{"volunteerIds":
  *     volunteer_profiles
  * WHERE
  *     user_id = ANY (:volunteerIds!::uuid[])
- *     AND 'onlineStatus' = ANY (info_shared_with_students)
+ *     AND is_sharing_online_status
  * ```
  */
 export const getVolunteersSharingOnlineStatus = new PreparedQuery<IGetVolunteersSharingOnlineStatusParams,IGetVolunteersSharingOnlineStatusResult>(getVolunteersSharingOnlineStatusIR);

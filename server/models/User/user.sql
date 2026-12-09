@@ -410,6 +410,7 @@ SELECT
     volunteer_profiles.city,
     volunteer_profiles.college,
     volunteer_profiles.info_shared_with_students::text[] AS public_profile_keys,
+    volunteer_profiles.is_sharing_online_status,
     (
         CASE WHEN volunteer_profiles.user_id IS NOT NULL THEN
             TRUE

@@ -196,6 +196,7 @@ export function toLegacyUserPublic(user: LegacyUserModel): LegacyUserPublic {
       : undefined,
     occupation: user.occupation,
     publicProfileKeys: user.publicProfileKeys,
+    isSharingOnlineStatus: user.isSharingOnlineStatus,
     country: user.country,
     timezone: user.timezone,
     totalVolunteerHours: user.totalVolunteerHours,

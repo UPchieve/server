@@ -19,9 +19,8 @@ import {
   getVolunteersSharingOnlineStatus,
   updateVolunteerForAdmin,
   updateVolunteerOnboarded,
-  updateVolunteerPublicProfileInfoShared,
+  updateVolunteerIsSharingOnlineStatus,
   updateVolunteerTrainingById,
-  VolunteerPublicInfo,
 } from '../../models/Volunteer'
 import moment from 'moment'
 import { getClient } from '../../db'
@@ -346,39 +345,51 @@ describe('VolunteerRepo', () => {
   })
 
   describe('getVolunteersSharingOnlineStatus', () => {
-    const createVolunteerSharing = async (shared?: VolunteerPublicInfo[]) => {
+    const createVolunteerSharing = async (isSharingOnlineStatus?: boolean) => {
       const user = await createTestUser(client)
       await createTestVolunteer(client, user.id, {})
-      if (shared)
-        await updateVolunteerPublicProfileInfoShared(user.id, shared, client)
+      if (isSharingOnlineStatus !== undefined)
+        await updateVolunteerIsSharingOnlineStatus(
+          user.id,
+          isSharingOnlineStatus,
+          client
+        )
       return user.id
     }
 
-    it('returns only the volunteers who chose to share their online status', async () => {
-      const sharingStatus = await createVolunteerSharing([
-        VolunteerPublicInfo.OCCUPATION,
-        VolunteerPublicInfo.ONLINE_STATUS,
-      ])
-      const sharingOtherInfo = await createVolunteerSharing([
-        VolunteerPublicInfo.OCCUPATION,
-      ])
-      const sharingNothing = await createVolunteerSharing([])
-      const undecided = await createVolunteerSharing()
+    it('returns only the volunteers who share their online status', async () => {
+      const sharingByDefault = await createVolunteerSharing()
+      const sharing = await createVolunteerSharing(true)
+      const notSharing = await createVolunteerSharing(false)
       // Shares their status but wasn't asked about
-      await createVolunteerSharing([VolunteerPublicInfo.ONLINE_STATUS])
+      await createVolunteerSharing(true)
 
       const result = await getVolunteersSharingOnlineStatus(
-        [sharingStatus, sharingOtherInfo, sharingNothing, undecided],
+        [sharingByDefault, sharing, notSharing],
         client
       )
 
-      expect(result).toEqual([sharingStatus])
+      expect(result.sort()).toEqual([sharingByDefault, sharing].sort())
     })
 
     it('returns nothing when given no volunteers', async () => {
-      await createVolunteerSharing([VolunteerPublicInfo.ONLINE_STATUS])
+      await createVolunteerSharing(true)
 
       expect(await getVolunteersSharingOnlineStatus([], client)).toEqual([])
+    })
+
+    it('reflects updateVolunteerIsSharingOnlineStatus', async () => {
+      const volunteerId = await createVolunteerSharing()
+
+      await updateVolunteerIsSharingOnlineStatus(volunteerId, false, client)
+      expect(
+        await getVolunteersSharingOnlineStatus([volunteerId], client)
+      ).toEqual([])
+
+      await updateVolunteerIsSharingOnlineStatus(volunteerId, true, client)
+      expect(
+        await getVolunteersSharingOnlineStatus([volunteerId], client)
+      ).toEqual([volunteerId])
     })
   })
 
