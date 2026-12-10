@@ -1,13 +1,24 @@
 import _ from 'lodash'
-import moment from 'moment'
+import moment from 'moment-timezone'
+import type { AvailabilitySharingDecision } from '@upchieve/api-contracts/calendar'
+import type { PastVolunteerAvailabilityPublic } from '@upchieve/api-contracts/students'
+import * as cache from '../cache'
+import { DAYS, HOURS } from '../constants'
+import type { Uuid } from '../types/shared'
 import {
+  type Availability,
   AvailabilityDay,
   AvailabilityHistory,
   getAvailabilityDay,
+  getAvailabilityForVolunteer,
   getAvailabilityHistoryForDatesByVolunteerId,
   getLegacyAvailabilityHistoryForDatesByVolunteerId,
 } from '../models/Availability'
 import { Ulid } from '../models/pgUtils'
+import { InputError } from '../models/Errors'
+import { getVolunteerContactInfoById } from '../models/Volunteer'
+import countAvailabilitySelected from '../utils/count-availability-selected'
+import { isCoachAvailabilityStudentEnabled } from './FeatureFlagService'
 
 export function getElapsedAvailabilityForDay(day: AvailabilityDay): number {
   let elapsedAvailability = 0
@@ -114,4 +125,115 @@ export async function getTotalElapsedAvailabilityForDateRange(
   }
 
   return totalElapsedAvailability
+}
+
+const AVAILABILITY_SHARING_COACHES =
+  'COACH_AVAILABILITY_EXPERIMENT_SHARING_COACHES'
+const AVAILABILITY_SHARING_PROMPT_PREFIX =
+  'COACH_AVAILABILITY_EXPERIMENT_PROMPT_HANDLED:'
+
+export async function getAvailabilitySharingPreference(coachId: Uuid) {
+  const [hours, sharingCoaches, hasHandledSharingPrompt] = await Promise.all([
+    getAvailabilityForVolunteer(coachId),
+    cache.smembers(AVAILABILITY_SHARING_COACHES),
+    cache.exists(AVAILABILITY_SHARING_PROMPT_PREFIX + coachId),
+  ])
+  return {
+    hasHours: countAvailabilitySelected(hours) > 0,
+    sharing: sharingCoaches.includes(coachId),
+    hasHandledSharingPrompt,
+  }
+}
+
+export async function updateAvailabilitySharingPreference(
+  coachId: Uuid,
+  decision: AvailabilitySharingDecision
+) {
+  if (decision === 'share') {
+    const hours = await getAvailabilityForVolunteer(coachId)
+    if (!countAvailabilitySelected(hours)) {
+      throw new InputError('Save availability hours before sharing them.')
+    }
+    await cache.sadd(AVAILABILITY_SHARING_COACHES, coachId)
+  } else if (decision === 'keep_private') {
+    await cache.removeFromSet(AVAILABILITY_SHARING_COACHES, coachId)
+  }
+
+  await cache.save(AVAILABILITY_SHARING_PROMPT_PREFIX + coachId, 'true')
+}
+
+// Only pass coaches from the student’s session history
+export async function getSharedAvailabilityForPastCoaches(
+  studentId: Uuid,
+  pastCoachIds: Uuid[]
+): Promise<Map<Uuid, PastVolunteerAvailabilityPublic>> {
+  const availability = new Map<Uuid, PastVolunteerAvailabilityPublic>()
+  if (!pastCoachIds.length) {
+    return availability
+  }
+
+  const consenting = new Set(await cache.smembers(AVAILABILITY_SHARING_COACHES))
+  const sharingCoachIds = pastCoachIds.filter((id) => consenting.has(id))
+  if (!sharingCoachIds.length) {
+    return availability
+  }
+
+  const isAvailabilitySharingEnabled =
+    await isCoachAvailabilityStudentEnabled(studentId)
+  if (!isAvailabilitySharingEnabled) {
+    return availability
+  }
+
+  const now = new Date()
+  await Promise.all(
+    sharingCoachIds.map(async (userId) => {
+      const coach = await getVolunteerContactInfoById(userId, {
+        banned: false,
+        deactivated: false,
+      })
+      if (!coach) return
+
+      const hours = await getAvailabilityForVolunteer(userId)
+      const windows = getUpcomingAvailabilityWindows(hours, now)
+      if (windows.length) {
+        availability.set(userId, { windows })
+      }
+    })
+  )
+  return availability
+}
+
+function getUpcomingAvailabilityWindows(hours: Availability, from: Date) {
+  const now = moment(from).tz('America/New_York')
+  const windows: { start: string; end: string }[] = []
+  // Saved hours are in Eastern time
+  const today = now.clone().startOf('day')
+  const weekFromNow = now.clone().add(7, 'days')
+  for (let offset = 0; offset <= 7; offset++) {
+    const day = today.clone().add(offset, 'days')
+    const schedule = hours[DAYS[day.day()]]
+    let startHour: number | undefined
+    // Include midnight so we can close a slot that ends there
+    for (let hour = 0; hour <= HOURS.length; hour++) {
+      if (hour < HOURS.length && schedule[HOURS[hour]]) {
+        startHour ??= hour
+        continue
+      }
+      if (startHour === undefined) {
+        continue
+      }
+
+      const start = day.clone().hour(startHour)
+      const end = day.clone().hour(hour)
+      startHour = undefined
+      if (
+        end.isAfter(now) &&
+        end.isAfter(start) &&
+        start.isBefore(weekFromNow)
+      ) {
+        windows.push({ start: start.toISOString(), end: end.toISOString() })
+      }
+    }
+  }
+  return windows
 }

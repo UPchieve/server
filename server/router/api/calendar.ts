@@ -1,9 +1,25 @@
 import { updateSchedule } from '../../controllers/CalendarCtrl'
 import { resError } from '../res-error'
+import { resSuccess } from '../res-success'
 import { InputError } from '../../models/Errors'
 import type { Router, Response } from 'express'
 import { extractUser } from '../extract-user'
-import type { SaveCalendarResponse } from '@upchieve/api-contracts/calendar'
+import type {
+  AvailabilitySharingDecision,
+  SaveCalendarResponse,
+} from '@upchieve/api-contracts/calendar'
+import {
+  getAvailabilitySharingPreference,
+  updateAvailabilitySharingPreference,
+} from '../../services/AvailabilityService'
+import { isCoachAvailabilitySharingPromptEnabled } from '../../services/FeatureFlagService'
+import { asEnum } from '../../utils/type-utils'
+
+const asAvailabilitySharingDecision = asEnum<AvailabilitySharingDecision>([
+  'share',
+  'keep_private',
+  'dismissed',
+] satisfies AvailabilitySharingDecision[])
 
 export function routeCalendar(router: Router): void {
   router.post(
@@ -26,4 +42,28 @@ export function routeCalendar(router: Router): void {
       }
     }
   )
+
+  router.get('/calendar/availability-sharing', async (req, res) => {
+    try {
+      const user = extractUser(req)
+      const preference = await getAvailabilitySharingPreference(user.id)
+      const isSharingPromptEnabled =
+        await isCoachAvailabilitySharingPromptEnabled(user.id)
+      const canOptIn = preference.hasHours && isSharingPromptEnabled
+      resSuccess(res, { ...preference, canOptIn })
+    } catch (error) {
+      return resError(res, error)
+    }
+  })
+
+  router.post('/calendar/availability-sharing', async (req, res) => {
+    try {
+      const user = extractUser(req)
+      const decision = asAvailabilitySharingDecision(req.body?.decision)
+      await updateAvailabilitySharingPreference(user.id, decision)
+      resSuccess(res, {})
+    } catch (error) {
+      return resError(res, error)
+    }
+  })
 }

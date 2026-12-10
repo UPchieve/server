@@ -4,6 +4,7 @@ import * as StudentRepo from '../../models/Student/queries'
 import { asBoolean, asNumber, asUlid, asString } from '../../utils/type-utils'
 import { extractUser } from '../extract-user'
 import { resError } from '../res-error'
+import { resSuccess } from '../res-success'
 import * as StudentService from '../../services/StudentService'
 import * as AssignmentsService from '../../services/AssignmentsService'
 import { FavoriteLimitReachedError } from '../../services/Errors'
@@ -23,6 +24,8 @@ import {
 import { toTeacherClassForStudentPublic } from '../../contracts/teachers.mappers'
 import { toStudentAssignmentPublic } from '../../contracts/assignments.mappers'
 import type { StudentAssignmentsResponse } from '@upchieve/api-contracts/assignments'
+import { getSharedAvailabilityForPastCoaches } from '../../services/AvailabilityService'
+import logger from '../../logger'
 
 export function routeStudents(router: Router): void {
   router.get(
@@ -149,7 +152,27 @@ export function routeStudents(router: Router): void {
         const user = extractUser(req)
         const pastVolunteers =
           await StudentService.getPastVolunteersByStudentId(String(user.id))
-        res.json({ pastVolunteers: pastVolunteers.map(toPastVolunteerPublic) })
+        const coaches = pastVolunteers.map(toPastVolunteerPublic)
+        if (coaches.length) {
+          try {
+            const coachIds = coaches.map(({ volunteerId }) => volunteerId)
+            const availability = await getSharedAvailabilityForPastCoaches(
+              user.id,
+              coachIds
+            )
+            for (const coach of coaches) {
+              const coachAvailability = availability.get(coach.volunteerId)
+              if (coachAvailability) {
+                coach.availability = coachAvailability
+              }
+            }
+          } catch (error) {
+            logger.warn('Could not get coach availability', {
+              err: error,
+            })
+          }
+        }
+        resSuccess(res, { pastVolunteers: coaches })
       } catch (error) {
         resError(res, error)
       }

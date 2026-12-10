@@ -248,3 +248,23 @@ export async function isVolunteersShareOnlineStatusEnabled(
     )) ?? false
   )
 }
+
+export async function isCoachAvailabilitySharingPromptEnabled(userId: Uuid) {
+  return (
+    (await isFeatureEnabled(
+      FEATURE_FLAGS.COACH_AVAILABILITY_SHARING_PROMPT,
+      userId
+    )) ?? false
+  )
+}
+
+export async function isCoachAvailabilityStudentEnabled(
+  userId: Uuid
+): Promise<boolean> {
+  return (
+    (await isFeatureEnabled(
+      FEATURE_FLAGS.COACH_AVAILABILITY_STUDENT,
+      userId
+    )) ?? false
+  )
+}

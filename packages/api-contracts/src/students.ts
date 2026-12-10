@@ -16,6 +16,10 @@ export type PastVolunteerProfileStatsPublic = {
   numSessionsTutored?: number
 }
 
+export type PastVolunteerAvailabilityPublic = {
+  windows: { start: ISODateString; end: ISODateString }[]
+}
+
 export type PastVolunteerPublic = {
   volunteerId: Uuid
   firstName: string
@@ -25,6 +29,7 @@ export type PastVolunteerPublic = {
   publicProfileStats: PastVolunteerProfileStatsPublic
   subjects: string[]
   isUnavailable: boolean
+  availability?: PastVolunteerAvailabilityPublic
 }
 
 export type PastVolunteersResponse = {
