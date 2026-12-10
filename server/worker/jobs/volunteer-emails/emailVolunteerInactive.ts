@@ -25,15 +25,14 @@ enum InactiveGroup {
 async function sendEmailToInactiveVolunteers(
   volunteers: VolunteerContactInfo[],
   currentJob: string,
-  mailHandler: Function,
+  mailHandler: (email: string, firstName: string) => Promise<void>,
   group: InactiveGroup
 ) {
+  const errors: string[] = []
   for (const volunteer of volunteers) {
     const { email, firstName, id } = volunteer
-    const errors = []
     try {
-      const contactInfo = { email, firstName }
-      await mailHandler(contactInfo)
+      await mailHandler(email, firstName)
       if (group === InactiveGroup.inactiveThirtyDays)
         await updateVolunteerSentInactive30DayEmail(id)
       if (group === InactiveGroup.inactiveSixtyDays)
@@ -47,28 +46,31 @@ async function sendEmailToInactiveVolunteers(
     } catch (error) {
       errors.push(`${currentJob} to volunteer ${id}: ${error}`)
     }
-    if (errors.length) {
-      throw errors
-    }
+  }
+  if (errors.length) {
+    throw errors
   }
 }
 
-function getStartOfDayFromDaysAgo(daysAgo: number): Date {
-  return moment().utc().subtract(daysAgo, 'days').startOf('day').toDate()
+function getStartOfDayFromDaysAgo(asOf: Date, daysAgo: number): Date {
+  return moment(asOf).utc().subtract(daysAgo, 'days').startOf('day').toDate()
 }
 
-function getEndOfDayFromDaysAgo(daysAgo: number): Date {
-  return moment().utc().subtract(daysAgo, 'days').endOf('day').toDate()
+function getEndOfDayFromDaysAgo(asOf: Date, daysAgo: number): Date {
+  return moment(asOf).utc().subtract(daysAgo, 'days').endOf('day').toDate()
 }
 
-export default async (job: Job<undefined>): Promise<void> => {
+export async function sendInactivityEmails(
+  asOf: Date,
+  jobName: string
+): Promise<void> {
   const blackoutPeriodStart = BLACKOUT_PERIOD_START.getTime()
   const blackoutPeriodEnd = BLACKOUT_PERIOD_END.getTime()
 
-  const todaysDate = new Date().getTime()
+  const todaysDate = asOf.getTime()
   if (todaysDate >= blackoutPeriodStart && todaysDate <= blackoutPeriodEnd) {
     logger.info(
-      `Skipping ${job.name} because today's date, ${new Date(
+      `Skipping ${jobName} because today's date, ${new Date(
         todaysDate
       ).toISOString()}, is within the blackout period: ${new Date(
         blackoutPeriodStart
@@ -77,12 +79,12 @@ export default async (job: Job<undefined>): Promise<void> => {
     return
   }
 
-  const thirtyDaysAgoStartOfDay = getStartOfDayFromDaysAgo(30)
-  const thirtyDaysAgoEndOfDay = getEndOfDayFromDaysAgo(30)
-  const sixtyDaysAgoStartOfDay = getStartOfDayFromDaysAgo(60)
-  const sixtyDaysAgoEndOfDay = getEndOfDayFromDaysAgo(60)
-  const ninetyDaysAgoStartOfDay = getStartOfDayFromDaysAgo(90)
-  const ninetyDaysAgoEndOfDay = getEndOfDayFromDaysAgo(90)
+  const thirtyDaysAgoStartOfDay = getStartOfDayFromDaysAgo(asOf, 30)
+  const thirtyDaysAgoEndOfDay = getEndOfDayFromDaysAgo(asOf, 30)
+  const sixtyDaysAgoStartOfDay = getStartOfDayFromDaysAgo(asOf, 60)
+  const sixtyDaysAgoEndOfDay = getEndOfDayFromDaysAgo(asOf, 60)
+  const ninetyDaysAgoStartOfDay = getStartOfDayFromDaysAgo(asOf, 90)
+  const ninetyDaysAgoEndOfDay = getEndOfDayFromDaysAgo(asOf, 90)
 
   const volunteers = await getInactiveVolunteers(
     thirtyDaysAgoStartOfDay,
@@ -131,4 +133,8 @@ export default async (job: Job<undefined>): Promise<void> => {
       throw new Error(`Failed to send inactivity emails: ${errors}`)
     }
   }
+}
+
+export default async (job: Job<undefined>): Promise<void> => {
+  await sendInactivityEmails(new Date(), job.name)
 }
