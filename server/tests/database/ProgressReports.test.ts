@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, beforeAll, beforeEach } from 'vitest'
 import { getClient } from '../../db'
 import { Ulid, getDbUlid, getUuid } from '../../models/pgUtils'
 import {

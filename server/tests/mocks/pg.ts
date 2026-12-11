@@ -1,18 +1,16 @@
-/**
- * Mock the pg to avoid needing to call jest.mock(pg) in every test
- */
+import type { PoolConfig } from 'pg'
 
 const client = {
-  async query(): Promise<any> {},
+  async query(_text: string): Promise<any> {},
   release(): void {},
 }
 
 export class Pool {
   readonly options: any
-  constructor(options: unknown) {
+  constructor(options?: PoolConfig) {
     this.options = options
   }
-  on(): void {}
+  on(_event: string, _listener: () => void): void {}
   async connect(): Promise<typeof client> {
     return client
   }

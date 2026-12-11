@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { toStudentAssignmentPublic } from '../../contracts/assignments.mappers'
 
 describe('toStudentAssignmentPublic completedSessions', () => {

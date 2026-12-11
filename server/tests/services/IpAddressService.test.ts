@@ -1,13 +1,13 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import axios, { AxiosResponse } from 'axios'
 import * as IpAddressService from '../../services/IpAddressService'
 import { NotAllowedError, InputError } from '../../models/Errors'
-jest.mock('axios')
-const mockedAxios = mocked(axios)
+vi.mock(import('axios'))
+const mockedAxios = vi.mocked(axios)
 
 beforeEach(async () => {
-  jest.clearAllMocks()
-  jest.restoreAllMocks()
+  vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
 describe('checkIpAddress', () => {

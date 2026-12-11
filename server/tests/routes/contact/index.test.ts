@@ -1,21 +1,30 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp } from '../../mock-app'
 import * as ContactRouter from '../../../router/contact'
 import * as ContactFormService from '../../../services/ContactFormService'
 import { RepoCreateError } from '../../../models/Errors'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/ContactFormService')
-jest.mock('../../../logger')
-jest.mock('newrelic', () => ({
-  startSegment: jest.fn(
-    async (_name: string, _record: boolean, handler: () => unknown) =>
-      await handler()
-  ),
-}))
+vi.mock(import('../../../services/ContactFormService'))
+vi.mock(import('../../../logger'))
+vi.mock<{
+  default: {
+    startSegment: (
+      ...args: Parameters<typeof import('newrelic').startSegment>
+    ) => unknown
+  }
+}>(import('newrelic'), () => {
+  const mod = {
+    startSegment: vi.fn(
+      async (_name: string, _record: boolean, handler: () => unknown) =>
+        await handler()
+    ),
+  }
+  return { ...mod, default: mod }
+})
 
-const mockedContactFormService = mocked(ContactFormService)
+const mockedContactFormService = vi.mocked(ContactFormService)
 
 const app = mockApp()
 ContactRouter.routes(app)
@@ -31,7 +40,7 @@ function sendPost(
 
 describe('routeContact', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('POST /api-public/contact/send', () => {

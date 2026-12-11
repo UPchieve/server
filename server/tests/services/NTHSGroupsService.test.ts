@@ -6,7 +6,7 @@ import QueueService from '../../services/QueueService'
 import * as db from '../../db'
 import logger from '../../logger'
 import { getDbUlid } from '../../models/pgUtils'
-import { beforeEach } from '@jest/globals'
+import { describe, test, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   CannotRemoveSoleNTHSAdminError,
   InputError,
@@ -19,23 +19,23 @@ import {
   buildNTHSChapterRosterMember,
 } from '../mocks/generate'
 
-jest.mock('../../db')
-jest.mock('../../models/NTHSGroups')
-jest.mock('../../models/Volunteer')
-jest.mock('../../services/MailService')
-jest.mock('../../services/QueueService')
-jest.mock('../../logger')
+vi.mock(import('../../db'))
+vi.mock(import('../../models/NTHSGroups'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../logger'))
 
-const mockedLogger = jest.mocked(logger)
-const mockedMailService = jest.mocked(MailService)
-const mockedNTHSRepo = jest.mocked(NTHSGroupsRepo)
-const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
+const mockedLogger = vi.mocked(logger)
+const mockedMailService = vi.mocked(MailService)
+const mockedNTHSRepo = vi.mocked(NTHSGroupsRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 
-  jest.mocked(db.runInTransaction).mockImplementation((callback) => {
-    return callback()
+  vi.mocked(db.runInTransaction).mockImplementation((callback) => {
+    return callback(undefined as never)
   })
 })
 describe('makeChaptersSchoolOfficial', () => {
@@ -537,7 +537,7 @@ describe('updateGroupMember', () => {
 
   it.each([
     ['demoting', { role: 'member' as const }],
-    ['deactivating', { isActive: false }],
+    ['deactivating', { isActive: false as const }],
   ])(
     'refuses %s the sole admin whose other members have all departed',
     async (_, update) => {
@@ -820,11 +820,11 @@ describe('leaveGroup', () => {
 
 describe('closeChapters', () => {
   beforeEach(() => {
-    jest.mocked(QueueService.add).mockResolvedValue(undefined as never)
+    vi.mocked(QueueService.add).mockResolvedValue(undefined as never)
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('reports statuses in input order, and keeps going after a failure', async () => {
@@ -849,7 +849,7 @@ describe('closeChapters', () => {
   })
 
   test('queues the closed email only for chapters this close closed, and a failed or stalled queue still reports closed', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     mockedNTHSRepo.closeGroup.mockImplementation(async (id) => {
       if (id === 'd') {
         throw new Error('boom')
@@ -859,20 +859,18 @@ describe('closeChapters', () => {
     mockedNTHSRepo.getGroupById.mockImplementation(async (id) =>
       id === 'b' ? ({ id } as never) : undefined
     )
-    jest
-      .mocked(QueueService.add)
-      .mockImplementation(async (_name, _o, data) => {
-        const { nthsGroupId } = data as { nthsGroupId: string }
-        if (nthsGroupId === 'a') {
-          throw new Error('redis down')
-        }
-        if (nthsGroupId === 'c') {
-          await new Promise(() => {})
-        }
-      })
+    vi.mocked(QueueService.add).mockImplementation(async (_name, _o, data) => {
+      const { nthsGroupId } = data as { nthsGroupId: string }
+      if (nthsGroupId === 'a') {
+        throw new Error('redis down')
+      }
+      if (nthsGroupId === 'c') {
+        await new Promise(() => {})
+      }
+    })
 
     const results = await NTHSService.closeChapters(['a', 'b', 'c', 'd', 'x'])
-    await jest.advanceTimersByTimeAsync(2000)
+    await vi.advanceTimersByTimeAsync(2000)
 
     expect(results.map(({ status }) => status)).toEqual([
       'closed',
@@ -882,9 +880,9 @@ describe('closeChapters', () => {
       'notFound',
     ])
     expect(
-      jest.mocked(QueueService.add).mock.calls.map(([, , data]) => data)
+      vi.mocked(QueueService.add).mock.calls.map(([, , data]) => data)
     ).toEqual([{ nthsGroupId: 'a' }, { nthsGroupId: 'c' }])
-    expect(jest.mocked(QueueService.add).mock.calls[0][1]).toEqual(
+    expect(vi.mocked(QueueService.add).mock.calls[0][1]).toEqual(
       expect.objectContaining({ attempts: 3 })
     )
     expect(mockedLogger.error).toHaveBeenCalledWith(

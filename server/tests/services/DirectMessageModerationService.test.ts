@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { LangfuseTraceClient } from 'langfuse-core'
 import { getUuid } from '../../models/pgUtils'
 import * as DirectMessageModerationService from '../../services/DirectMessageModerationService'
@@ -13,20 +13,24 @@ import {
   buildRegexModerationResult,
 } from '../mocks/generate'
 
-jest.mock('../../services/ModerationService')
-jest.mock('../../services/ModerationService/regex')
-jest.mock('../../models/DirectMessageModeration/queries')
-jest.mock('../../clients/langfuse', () => ({ client: { trace: jest.fn() } }))
+vi.mock(import('../../services/ModerationService'))
+vi.mock(import('../../services/ModerationService/regex'))
+vi.mock(import('../../models/DirectMessageModeration/queries'))
+vi.mock<{
+  client: Pick<typeof import('../../clients/langfuse').client, 'trace'>
+}>(import('../../clients/langfuse'), () => ({
+  client: { trace: vi.fn() },
+}))
 
-const mockedModerationService = mocked(ModerationService)
-const mockedRegex = mocked(Regex)
-const mockedDirectMessageModerationRepo = mocked(DirectMessageModerationRepo)
-const mockedLangfuseClient = mocked(langfuseClient)
+const mockedModerationService = vi.mocked(ModerationService)
+const mockedRegex = vi.mocked(Regex)
+const mockedDirectMessageModerationRepo = vi.mocked(DirectMessageModerationRepo)
+const mockedLangfuseClient = vi.mocked(langfuseClient)
 
 let context: DirectMessageModerationContext
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   context = buildDirectMessageModerationContext()
   mockedLangfuseClient.trace.mockReturnValue(
     new LangfuseTraceClient(langfuseClient, getUuid())
@@ -37,7 +41,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 describe('moderateMessage', () => {
@@ -155,12 +159,12 @@ describe('moderateMessage', () => {
     })
 
     test('prevents delivery when contextual moderation times out', async () => {
-      jest.useFakeTimers()
+      vi.useFakeTimers()
       mockedModerationService.moderatePendingMessage.mockReturnValue(
         new Promise(() => {})
       )
       const moderation = DirectMessageModerationService.moderateMessage(context)
-      await jest.advanceTimersByTimeAsync(10001)
+      await vi.advanceTimersByTimeAsync(10001)
       await expect(moderation).resolves.toMatchObject({
         blocked: true,
         unavailable: true,

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeStudents } from '../../../router/api/students'
@@ -16,19 +16,22 @@ import {
   buildUser,
 } from '../../mocks/generate'
 
-jest.mock('../../../models/Student/queries')
-jest.mock('../../../services/StudentService')
-jest.mock('../../../services/AssignmentsService')
-jest.mock('../../../utils/auth-utils', () => ({
-  authPassport: {
-    isAdmin(_req: unknown, _res: unknown, next: () => void): void {
-      next()
-    },
-  },
-}))
-const mockedStudentRepo = mocked(StudentRepo)
-const mockedAssignmentsService = mocked(AssignmentsService)
-const mockedStudentService = mocked(StudentService)
+vi.mock(import('../../../models/Student/queries'))
+vi.mock(import('../../../services/StudentService'))
+vi.mock(import('../../../services/AssignmentsService'))
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const { mockAuthPassport } = await import('../../mocks/auth-passport')
+  return {
+    authPassport: mockAuthPassport({
+      isAdmin(_req, _res, next) {
+        next()
+      },
+    }),
+  }
+})
+const mockedStudentRepo = vi.mocked(StudentRepo)
+const mockedAssignmentsService = vi.mocked(AssignmentsService)
+const mockedStudentService = vi.mocked(StudentService)
 
 const app = mockApp()
 
@@ -59,7 +62,7 @@ function sendPost(
 
 describe('routeStudents', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildStudent()
   })
 

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import type { Job } from 'bull'
 import emailDirectMessageReported from '../../../worker/jobs/user-emails/emailDirectMessageReported'
 import * as DirectMessageReportRepo from '../../../models/DirectMessageReport'
@@ -8,16 +8,16 @@ import { SESSION_REPORT_REASON } from '../../../constants'
 import { getUuid } from '../../../models/pgUtils'
 import { buildUserContactInfo } from '../../mocks/generate'
 
-jest.mock('../../../models/DirectMessageReport')
-jest.mock('../../../models/User')
-jest.mock('../../../services/MailService')
+vi.mock(import('../../../models/DirectMessageReport'))
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../services/MailService'))
 
-const mockedReportRepo = mocked(DirectMessageReportRepo)
-const mockedUserRepo = mocked(UserRepo)
-const mockedMailService = mocked(MailService)
+const mockedReportRepo = vi.mocked(DirectMessageReportRepo)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedMailService = vi.mocked(MailService)
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('emailDirectMessageReported', () => {
@@ -31,6 +31,7 @@ describe('emailDirectMessageReported', () => {
       const student = {
         ...buildUserContactInfo(),
         createdAt: new Date(),
+        lastName: 'Tester',
         isTestUser: false,
         isDeactivated: false,
         isVolunteer: false,
@@ -38,6 +39,7 @@ describe('emailDirectMessageReported', () => {
       const volunteer = {
         ...buildUserContactInfo(),
         createdAt: new Date(),
+        lastName: 'Tester',
         isTestUser: false,
         isDeactivated: false,
         isVolunteer: true,
@@ -106,6 +108,7 @@ describe('emailDirectMessageReported', () => {
     const student = {
       ...buildUserContactInfo(),
       createdAt: new Date(),
+      lastName: 'Tester',
       isTestUser: false,
       isDeactivated: false,
       isVolunteer: false,
@@ -113,6 +116,7 @@ describe('emailDirectMessageReported', () => {
     const volunteer = {
       ...buildUserContactInfo(),
       createdAt: new Date(),
+      lastName: 'Tester',
       isTestUser: false,
       isDeactivated: false,
       isVolunteer: true,

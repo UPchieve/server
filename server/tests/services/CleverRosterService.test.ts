@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import _ from 'lodash'
-import { mocked } from 'jest-mock'
 
 import * as CleverAPIService from '../../services/CleverAPIService'
 import * as CleverRosterService from '../../services/CleverRosterService'
@@ -15,20 +15,20 @@ import {
 } from '../mocks/generate'
 import { GRADES } from '../../constants'
 
-jest.mock('../../services/FederatedCredentialService')
+vi.mock(import('../../services/FederatedCredentialService'))
 const mockedFedCredService = FederatedCredentialService
-jest.mock('../../services/StudentService')
-const mockedStudentService = mocked(StudentService)
-jest.mock('../../services/SubjectsService')
-const mockedSubjectsService = mocked(SubjectsService)
-jest.mock('../../services/TeacherService')
-const mockedTeacherService = mocked(TeacherService)
-jest.mock('../../services/UserCreationService')
-const mockedUserCreationService = mocked(UserCreationService)
+vi.mock(import('../../services/StudentService'))
+const mockedStudentService = vi.mocked(StudentService)
+vi.mock(import('../../services/SubjectsService'))
+const mockedSubjectsService = vi.mocked(SubjectsService)
+vi.mock(import('../../services/TeacherService'))
+const mockedTeacherService = vi.mocked(TeacherService)
+vi.mock(import('../../services/UserCreationService'))
+const mockedUserCreationService = vi.mocked(UserCreationService)
 
 describe('rosterTeacherClasses', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('creates the classes to add and adds the students', async () => {
@@ -709,7 +709,7 @@ describe('cleverGradeToUpchieveGrade', () => {
     'Ungraded',
     '',
     undefined,
-  ])('returns undefined for Clever grade %p', (cleverGrade) => {
+  ])('returns undefined for Clever grade %o', (cleverGrade) => {
     expect(
       CleverRosterService.cleverGradeToUpchieveGrade(cleverGrade)
     ).toBeUndefined()

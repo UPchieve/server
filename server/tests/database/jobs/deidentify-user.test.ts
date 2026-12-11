@@ -1,9 +1,5 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, vi } from 'vitest'
 import { faker } from '@faker-js/faker'
-import { mocked } from 'jest-mock'
 import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
 import deidentifyUserJob from '../../../worker/jobs/deidentify-user'
@@ -17,9 +13,9 @@ import { Job } from 'bull'
 import config from '../../../config'
 import { getEmail } from '../../mocks/generate'
 
-jest.mock('../../../services/MailService')
-jest.mock('../../../services/AwsService')
-const mockAwsService = mocked(AwsService)
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/AwsService'))
+const mockAwsService = vi.mocked(AwsService)
 
 const client = getClient()
 

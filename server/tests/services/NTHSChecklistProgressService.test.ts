@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as db from '../../db'
 import * as NTHSChecklistProgressRepo from '../../models/NTHSChecklistProgress'
 import * as NTHSGroupsRepo from '../../models/NTHSGroups'
@@ -10,10 +10,10 @@ import {
   updateChecklistItemProgress,
 } from '../../services/NTHSChecklistProgressService'
 
-jest.mock('../../models/NTHSChecklistProgress')
-jest.mock('../../models/NTHSGroups')
-jest.mock('../../services/NTHSChecklistService')
-jest.mock('../../db')
+vi.mock(import('../../models/NTHSChecklistProgress'))
+vi.mock(import('../../models/NTHSGroups'))
+vi.mock(import('../../services/NTHSChecklistService'))
+vi.mock(import('../../db'))
 
 const transactionClient = {} as db.TransactionClient
 
@@ -57,13 +57,13 @@ const savedProgress = {
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  mocked(db.runInTransaction).mockImplementation(async (callback) =>
+  vi.resetAllMocks()
+  vi.mocked(db.runInTransaction).mockImplementation(async (callback) =>
     callback(transactionClient)
   )
-  mocked(NTHSChecklistService.getChecklist).mockResolvedValue(checklist)
-  mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([])
-  mocked(NTHSGroupsRepo.getGroupById).mockResolvedValue({
+  vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue(checklist)
+  vi.mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([])
+  vi.mocked(NTHSGroupsRepo.getGroupById).mockResolvedValue({
     id: 'group-id',
     name: 'Chapter',
     key: 'chapter',
@@ -87,7 +87,7 @@ describe('LEGACY_CHECKLIST_ACTION_TO_ITEM_KEY', () => {
 
 describe('getChecklistWithProgress', () => {
   test('loads the checklist definition and chapter progress', async () => {
-    mocked(
+    vi.mocked(
       NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
     ).mockResolvedValue([savedProgress])
 
@@ -105,7 +105,7 @@ describe('getChecklistWithProgress', () => {
   })
 
   test('backfills mapped legacy actions that still exist in the checklist', async () => {
-    mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+    vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
       ...checklist,
       sections: [
         {
@@ -124,7 +124,7 @@ describe('getChecklistWithProgress', () => {
         },
       ],
     })
-    mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([
+    vi.mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([
       {
         id: 1,
         groupId: 'group-id',
@@ -164,7 +164,7 @@ describe('getChecklistWithProgress', () => {
   })
 
   test('reads progress after backfill so the response uses the stored state', async () => {
-    mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+    vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
       ...checklist,
       sections: [
         {
@@ -178,7 +178,7 @@ describe('getChecklistWithProgress', () => {
         },
       ],
     })
-    mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([
+    vi.mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([
       {
         id: 1,
         groupId: 'group-id',
@@ -187,7 +187,7 @@ describe('getChecklistWithProgress', () => {
         createdAt: new Date('2025-01-01T00:00:00.000Z'),
       },
     ])
-    mocked(
+    vi.mocked(
       NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
     ).mockResolvedValue([{ ...savedProgress, status: 'incomplete' }])
 
@@ -202,7 +202,7 @@ describe('getChecklistWithProgress', () => {
   })
 
   test('rejects a group that no longer exists', async () => {
-    mocked(NTHSGroupsRepo.getGroupById).mockResolvedValue(undefined)
+    vi.mocked(NTHSGroupsRepo.getGroupById).mockResolvedValue(undefined)
 
     await expect(
       getChecklistWithProgress('group-id', 'user-id')
@@ -214,7 +214,7 @@ describe('updateChecklistItemProgress', () => {
   test.each(['complete', 'incomplete'] as const)(
     'stores %s for a checkable item',
     async (status) => {
-      mocked(
+      vi.mocked(
         NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
       ).mockResolvedValue({ ...savedProgress, status })
 
@@ -237,7 +237,7 @@ describe('updateChecklistItemProgress', () => {
   )
 
   test('stores skipped for a skippable item', async () => {
-    mocked(
+    vi.mocked(
       NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
     ).mockResolvedValue({
       ...savedProgress,
@@ -258,7 +258,7 @@ describe('updateChecklistItemProgress', () => {
   })
 
   test('stores incomplete for a skippable-only item', async () => {
-    mocked(
+    vi.mocked(
       NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
     ).mockResolvedValue({
       ...savedProgress,

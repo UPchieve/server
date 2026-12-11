@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as SafetyReviewService from '../../services/SafetyReviewService'
 import * as SessionRepo from '../../models/Session'
 import * as DirectMessageRepo from '../../models/DirectMessage'
@@ -9,14 +9,14 @@ import {
 } from '../mocks/generate'
 import { getUuid } from '../../models/pgUtils'
 
-jest.mock('../../models/Session')
-jest.mock('../../models/DirectMessage')
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/DirectMessage'))
 
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedDirectMessageRepo = mocked(DirectMessageRepo)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedDirectMessageRepo = vi.mocked(DirectMessageRepo)
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('SafetyReviewService', () => {
@@ -93,7 +93,22 @@ describe('SafetyReviewService', () => {
       studentName: 'Student',
       volunteerName: 'Coach',
     }
-    const flags = [{ id: getUuid(), category: 'PII', createdAt: new Date() }]
+    const flags = [
+      {
+        id: getUuid(),
+        category: 'PII',
+        createdAt: new Date(),
+        blocked: false,
+        censoredBy: 'regex' as const,
+        censoredMessage: 'censored',
+        reasons: [],
+        reportedUserId: getUuid(),
+        reportingUserId: getUuid(),
+        reportMessage: 'report message',
+        reportReason: 'reason',
+        senderId: getUuid(),
+      },
+    ]
     const newest = buildDirectMessage({ conversationId: conversation.id })
     const oldest = buildDirectMessage({ conversationId: conversation.id })
     mockedDirectMessageRepo.getConversationForReview.mockResolvedValue(

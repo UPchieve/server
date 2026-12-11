@@ -1,9 +1,9 @@
-import { mocked } from 'jest-mock'
+import { describe, it, expect, vi } from 'vitest'
 import logger from '../../logger'
 import { timeLimit } from '../../utils/time-limit'
 
-jest.mock('../../logger')
-const mockedLogger = mocked(logger)
+vi.mock(import('../../logger'))
+const mockedLogger = vi.mocked(logger)
 
 describe('timeLimit', () => {
   it('beats the time limit', async () => {

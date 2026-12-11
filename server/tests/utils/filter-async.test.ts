@@ -1,7 +1,8 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { filterAsync } from '../../utils/filter-async'
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('filterAsync', () => {
@@ -33,7 +34,7 @@ describe('filterAsync', () => {
   })
 
   it('handles an empty collection', async () => {
-    const filterFunction = jest.fn(async () => true)
+    const filterFunction = vi.fn(async () => true)
 
     const result = await filterAsync([], filterFunction)
 
@@ -46,7 +47,7 @@ describe('filterAsync', () => {
 
   it('passes each element to the filter function', async () => {
     const collection = ['a', 'b', 'c']
-    const filterFunction = jest.fn(async () => true)
+    const filterFunction = vi.fn(async () => true)
 
     await filterAsync(collection, filterFunction)
 
@@ -73,7 +74,7 @@ describe('filterAsync', () => {
   it('Returns the rejected promises', async () => {
     const collection = ['a', 'b', 'c']
     const testError = new Error('This is a test')
-    const filterFunction = jest.fn()
+    const filterFunction = vi.fn()
     filterFunction.mockResolvedValueOnce(true)
     filterFunction.mockResolvedValueOnce(true)
     filterFunction.mockRejectedValueOnce(testError)

@@ -1,13 +1,13 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { buildStudent, buildUserReward } from '../../mocks/generate'
 import { routeRewards } from '../../../router/api/rewards'
 import * as RewardsService from '../../../services/RewardsService'
 
-jest.mock('../../../services/RewardsService')
+vi.mock(import('../../../services/RewardsService'))
 
-const mockedRewardsService = mocked(RewardsService)
+const mockedRewardsService = vi.mocked(RewardsService)
 
 let mockUser = buildStudent()
 
@@ -30,7 +30,7 @@ function sendGet(path: string): Promise<Response> {
 
 describe('routeRewards', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildStudent()
   })
 

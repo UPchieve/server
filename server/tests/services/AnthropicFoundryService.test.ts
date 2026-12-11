@@ -1,17 +1,29 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import config from '../../config'
 import { provider } from '../../services/AnthropicFoundryService'
 import { AnthropicMessagePayload } from '../../types/claude'
 
-const create = jest.fn()
+const create = vi.fn()
 
-jest.mock('../../config')
-jest.mock('@azure/identity')
-jest.mock('@anthropic-ai/foundry-sdk', () => ({
+vi.mock(import('@azure/identity'))
+type FoundryClass = typeof import('@anthropic-ai/foundry-sdk').default
+
+vi.mock<{
+  default: new (...args: ConstructorParameters<FoundryClass>) => {
+    messages: {
+      create: (
+        ...args: Parameters<FoundryClass['prototype']['messages']['create']>
+      ) => unknown
+    }
+  }
+}>(import('@anthropic-ai/foundry-sdk'), () => ({
   // The SDK is a default export, which esModuleInterop only unwraps with this.
   __esModule: true,
-  default: jest.fn(() => ({
-    messages: { create: (...a: unknown[]) => create(...a) },
-  })),
+  default: vi.fn(function () {
+    return {
+      messages: { create: (...a: unknown[]) => create(...a) },
+    }
+  }),
 }))
 
 const payload: AnthropicMessagePayload = {
@@ -21,7 +33,7 @@ const payload: AnthropicMessagePayload = {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   create.mockResolvedValue({
     stop_reason: 'end_turn',
     content: [{ type: 'text', text: 'an answer' }],

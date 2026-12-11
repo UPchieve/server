@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
 import { getUuid } from '../../models/pgUtils'
 import * as ProgressReportsService from '../../services/ProgressReportsService'
@@ -7,17 +8,17 @@ import * as SessionFlagsService from '../../services/SessionFlagsService'
 import * as SessionSummariesService from '../../services/SessionSummariesService'
 import processSessionEnded from '../../worker/jobs/processSessionEnded'
 
-jest.mock('../../services/SessionService')
-jest.mock('../../services/SessionFlagsService')
-jest.mock('../../services/SessionSummariesService')
-jest.mock('../../services/ProgressReportsService')
-jest.mock('../../services/IncentiveProgramService')
+vi.mock(import('../../services/SessionService'))
+vi.mock(import('../../services/SessionFlagsService'))
+vi.mock(import('../../services/SessionSummariesService'))
+vi.mock(import('../../services/ProgressReportsService'))
+vi.mock(import('../../services/IncentiveProgramService'))
 
-const mockedSessionService = jest.mocked(SessionService)
-const mockedSessionFlagsService = jest.mocked(SessionFlagsService)
-const mockedSessionSummariesService = jest.mocked(SessionSummariesService)
-const mockedProgressReportsService = jest.mocked(ProgressReportsService)
-const mockedIncentiveProgramService = jest.mocked(IncentiveProgramService)
+const mockedSessionService = vi.mocked(SessionService)
+const mockedSessionFlagsService = vi.mocked(SessionFlagsService)
+const mockedSessionSummariesService = vi.mocked(SessionSummariesService)
+const mockedProgressReportsService = vi.mocked(ProgressReportsService)
+const mockedIncentiveProgramService = vi.mocked(IncentiveProgramService)
 
 describe('processSessionEnded', () => {
   const sessionId = getUuid()
@@ -27,7 +28,7 @@ describe('processSessionEnded', () => {
   } as Job<{ sessionId: string }>
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('should call all session processing services in correct order', async () => {

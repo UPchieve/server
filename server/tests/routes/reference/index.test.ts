@@ -1,17 +1,17 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp } from '../../mock-app'
 import * as ReferenceRouter from '../../../router/reference'
 import * as UserService from '../../../services/UserService'
 import * as VolunteerRepo from '../../../models/Volunteer/queries'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/UserService')
-jest.mock('../../../models/Volunteer/queries')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/UserService'))
+vi.mock(import('../../../models/Volunteer/queries'))
+vi.mock(import('../../../logger'))
 
-const mockedUserService = mocked(UserService)
-const mockedVolunteerRepo = mocked(VolunteerRepo)
+const mockedUserService = vi.mocked(UserService)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 const app = mockApp()
 ReferenceRouter.routes(app)
@@ -31,7 +31,7 @@ function sendPost(
 
 describe('routeReference', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('POST /api-public/reference/:referenceId/submit', () => {

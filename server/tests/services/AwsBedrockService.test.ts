@@ -1,15 +1,36 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { provider } from '../../services/AwsBedrockService'
 import { AnthropicMessagePayload } from '../../types/claude'
 
-// Jest hoists the factory above this, so it forwards instead of capturing.
-const send = jest.fn()
+// vi.mock is hoisted above this, so the factory forwards instead of capturing.
+const send = vi.fn()
 
-jest.mock('../../config')
-jest.mock('@aws-sdk/client-bedrock-runtime', () => ({
-  BedrockRuntimeClient: jest.fn(() => ({
-    send: (...args: unknown[]) => send(...args),
-  })),
-  InvokeModelCommand: jest.fn((input) => input),
+type BedrockModule = typeof import('@aws-sdk/client-bedrock-runtime')
+
+// A partial fake can't satisfy the SDK's class types, so the constructors keep
+// the real parameter types and return only what the service uses.
+vi.mock<{
+  BedrockRuntimeClient: new (
+    ...args: ConstructorParameters<BedrockModule['BedrockRuntimeClient']>
+  ) => {
+    send: (
+      ...args: Parameters<
+        BedrockModule['BedrockRuntimeClient']['prototype']['send']
+      >
+    ) => unknown
+  }
+  InvokeModelCommand: new (
+    ...args: ConstructorParameters<BedrockModule['InvokeModelCommand']>
+  ) => unknown
+}>(import('@aws-sdk/client-bedrock-runtime'), () => ({
+  BedrockRuntimeClient: vi.fn(function () {
+    return {
+      send: (...args: unknown[]) => send(...args),
+    }
+  }),
+  InvokeModelCommand: vi.fn(function (input) {
+    return input
+  }),
 }))
 
 const payload: AnthropicMessagePayload = {
@@ -19,7 +40,7 @@ const payload: AnthropicMessagePayload = {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   send.mockResolvedValue({
     body: new TextEncoder().encode(
       JSON.stringify({ content: [{ text: 'ok' }] })

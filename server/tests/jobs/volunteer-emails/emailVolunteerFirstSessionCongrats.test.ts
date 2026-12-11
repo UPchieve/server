@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
-import { mocked } from 'jest-mock'
 import { buildVolunteer } from '../../mocks/generate'
 import config from '../../../config'
 import { getUuid, Uuid } from '../../../models/pgUtils'
@@ -11,23 +11,23 @@ import logger from '../../../logger'
 import emailVolunteerFirstSessionCongrats from '../../../worker/jobs/volunteer-emails/emailVolunteerFirstSessionCongrats'
 import { asString } from '../../../utils/type-utils'
 
-jest.mock('../../../models/Session')
-jest.mock('../../../services/NotificationService')
-jest.mock('../../../services/MailService')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../services/NotificationService'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../logger'))
 
-const mockedGetVolunteerForEmailFirstSession = mocked(
+const mockedGetVolunteerForEmailFirstSession = vi.mocked(
   getVolunteerForEmailFirstSession
 )
-const mockedHasUserBeenSentEmail = mocked(hasUserBeenSentEmail)
-const mockedCreateEmailNotification = mocked(createEmailNotification)
-const mockedSendVolunteerFirstSessionCongrats = mocked(
+const mockedHasUserBeenSentEmail = vi.mocked(hasUserBeenSentEmail)
+const mockedCreateEmailNotification = vi.mocked(createEmailNotification)
+const mockedSendVolunteerFirstSessionCongrats = vi.mocked(
   MailService.sendVolunteerFirstSessionCongrats
 )
 
 describe(`EmailVolunteerFirstSessionCongrats`, () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should exit early if no volunteer is found', async () => {

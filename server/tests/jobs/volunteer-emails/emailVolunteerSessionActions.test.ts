@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
-import { mocked } from 'jest-mock'
 import moment from 'moment'
 import {
   buildSession,
@@ -9,8 +9,8 @@ import {
 import config from '../../../config'
 import { getUuid, Uuid } from '../../../models/pgUtils'
 import { getSessionById } from '../../../models/Session'
-import { getStudentContactInfoById } from '../../../models/Student'
-import { getVolunteerContactInfoById } from '../../../models/Volunteer'
+import { getStudentContactInfoById } from '../../../models/Student/queries'
+import { getVolunteerContactInfoById } from '../../../models/Volunteer/queries'
 import * as MailService from '../../../services/MailService'
 import {
   createEmailNotification,
@@ -19,28 +19,28 @@ import {
 import logger from '../../../logger'
 import emailVolunteerSessionActions from '../../../worker/jobs/volunteer-emails/emailVolunteerSessionActions'
 
-jest.mock('../../../models/Session')
-jest.mock('../../../models/Volunteer/queries')
-jest.mock('../../../models/Student/queries')
-jest.mock('../../../services/NotificationService')
-jest.mock('../../../services/MailService')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../models/Volunteer/queries'))
+vi.mock(import('../../../models/Student/queries'))
+vi.mock(import('../../../services/NotificationService'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../logger'))
 
-const mockedGetSessionById = mocked(getSessionById)
-const mockedGetVolunteerContactInfoById = mocked(getVolunteerContactInfoById)
-const mockedGetStudentContactInfoById = mocked(getStudentContactInfoById)
-const mockedHasUserBeenSentEmail = mocked(hasUserBeenSentEmail)
-const mockedCreateEmailNotification = mocked(createEmailNotification)
-const mockedSendVolunteerAbsentWarning = mocked(
+const mockedGetSessionById = vi.mocked(getSessionById)
+const mockedGetVolunteerContactInfoById = vi.mocked(getVolunteerContactInfoById)
+const mockedGetStudentContactInfoById = vi.mocked(getStudentContactInfoById)
+const mockedHasUserBeenSentEmail = vi.mocked(hasUserBeenSentEmail)
+const mockedCreateEmailNotification = vi.mocked(createEmailNotification)
+const mockedSendVolunteerAbsentWarning = vi.mocked(
   MailService.sendVolunteerAbsentWarning
 )
-const mockedSendVolunteerAbsentStudentApology = mocked(
+const mockedSendVolunteerAbsentStudentApology = vi.mocked(
   MailService.sendVolunteerAbsentStudentApology
 )
 
 describe('emailVolunteerSessionActions', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should early exit if session has no volunteer', async () => {

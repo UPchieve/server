@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import { stringToBoolean } from '../../utils/string-to-boolean'
 
 describe('stringToBoolean', () => {

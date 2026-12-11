@@ -2,24 +2,23 @@ import * as ReferralsRepo from '../../models/Referrals'
 import * as ReferralService from '../../services/ReferralService'
 import * as QueueService from '../../services/QueueService'
 import * as NotificationsService from '../../services/NotificationService'
-import { mocked } from 'jest-mock'
-import { jest, describe, beforeEach, expect, it } from '@jest/globals'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-jest.mock('../../models/Referrals')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/NotificationService')
+vi.mock(import('../../models/Referrals'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/NotificationService'))
 
-const mockedReferralsRepo = mocked(ReferralsRepo)
-const mockedNotificationService = mocked(NotificationsService)
+const mockedReferralsRepo = vi.mocked(ReferralsRepo)
+const mockedNotificationService = vi.mocked(NotificationsService)
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('queueReferredByEmailsForVolunteer', () => {
   function buildReferredUser(overrides = {}) {
     return {
-      userId: 'some-user-id',
+      id: 'some-user-id',
       roles: ['student', 'volunteer'],
       ...overrides,
     }

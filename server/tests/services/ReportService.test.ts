@@ -1,5 +1,13 @@
-import { mocked } from 'jest-mock'
-import * as VolunteerRepo from '../../models/Volunteer'
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest'
+import * as VolunteerRepo from '../../models/Volunteer/queries'
 import * as AssociatedPartnerRepo from '../../models/AssociatedPartner'
 import * as VolunteerService from '../../services/VolunteerService'
 import { generatePartnerAnalyticsReport } from '../../services/ReportService'
@@ -8,25 +16,25 @@ import logger from '../../logger'
 import { buildTestVolunteerForAnalyticsReport } from '../mocks/generate'
 import { RepoReadError } from '../../models/Errors'
 
-jest.mock('../../models/Volunteer/queries')
-jest.mock('../../models/AssociatedPartner')
-jest.mock('../../services/VolunteerService')
-jest.mock('../../logger')
-const mockedLogger = mocked(logger)
+vi.mock(import('../../models/Volunteer/queries'))
+vi.mock(import('../../models/AssociatedPartner'))
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../logger'))
+const mockedLogger = vi.mocked(logger)
 
 describe('ReportService', () => {
-  let mockGetVolunteersForAnalyticsReport: jest.Mock
-  let mockGetAssociatedPartnersAndSchools: jest.Mock
-  let mockGetHourSummaryStats: jest.Mock
+  let mockGetVolunteersForAnalyticsReport: Mock
+  let mockGetAssociatedPartnersAndSchools: Mock
+  let mockGetHourSummaryStats: Mock
 
   beforeEach(() => {
     mockGetAssociatedPartnersAndSchools =
-      AssociatedPartnerRepo.getAssociatedPartnersAndSchools as jest.Mock
+      AssociatedPartnerRepo.getAssociatedPartnersAndSchools as Mock
     mockGetAssociatedPartnersAndSchools.mockResolvedValue({
       associatedPartnerSchools: ['1'],
       associatedStudentPartnerOrgs: ['2'],
     })
-    mockGetHourSummaryStats = VolunteerService.getHourSummaryStats as jest.Mock
+    mockGetHourSummaryStats = VolunteerService.getHourSummaryStats as Mock
     mockGetHourSummaryStats.mockResolvedValue({
       totalCoachingHours: 10,
       totalQuizzesPassed: 10,
@@ -34,11 +42,11 @@ describe('ReportService', () => {
       totalVolunteerHours: 10,
     })
     mockGetVolunteersForAnalyticsReport =
-      VolunteerRepo.getVolunteersForAnalyticsReport as jest.Mock
+      VolunteerRepo.getVolunteersForAnalyticsReport as Mock
   })
 
   afterEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('generatePartnerAnalyticsReport', () => {

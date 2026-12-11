@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import {
@@ -13,9 +13,9 @@ import * as ProgressReportsService from '../../../services/ProgressReportsServic
 import { ProgressReportNotFoundError } from '../../../services/Errors'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/ProgressReportsService')
+vi.mock(import('../../../services/ProgressReportsService'))
 
-const mockedProgressReportsService = mocked(ProgressReportsService)
+const mockedProgressReportsService = vi.mocked(ProgressReportsService)
 
 let mockUser = buildVolunteer()
 
@@ -44,7 +44,7 @@ function sendPost(path: string, payload?: object): Promise<Response> {
 
 describe('routeProgressReports', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
   })
 

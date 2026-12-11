@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as cache from '../../cache'
 import * as db from '../../db'
 import logger from '../../logger'
@@ -7,13 +8,13 @@ import { getUuid } from '../../models/pgUtils'
 import { RepoCreateError } from '../../models/Errors'
 import { logThrottledEditorActivity } from '../../services/SessionEditorActivityService'
 
-jest.mock('../../cache')
-jest.mock('../../db')
-jest.mock('../../models/SessionEditorActivity/pg.queries')
+vi.mock(import('../../cache'))
+vi.mock(import('../../db'))
+vi.mock(import('../../models/SessionEditorActivity/pg.queries'))
 
-const mockedCache = jest.mocked(cache)
-const mockedDb = jest.mocked(db)
-const mockedInsertQuery = jest.mocked(pgQueries.insertSessionEditorActivity)
+const mockedCache = vi.mocked(cache)
+const mockedDb = vi.mocked(db)
+const mockedInsertQuery = vi.mocked(pgQueries.insertSessionEditorActivity)
 
 const THROTTLE_SECONDS = 60 * 5
 const dbClient = {} as ReturnType<typeof db.getClient>
@@ -23,7 +24,7 @@ describe('SessionEditorActivity repo', () => {
   const userId = getUuid()
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockedDb.getClient.mockReturnValue(dbClient)
     mockedInsertQuery.run.mockResolvedValue([{ id: getUuid() }])
   })
@@ -104,7 +105,9 @@ describe('SessionEditorActivity repo', () => {
     })
 
     test('Swallows and logs errors so that editor traffic is never interrupted', async () => {
-      const loggerWarnSpy = jest.spyOn(logger, 'warn').mockImplementation()
+      const loggerWarnSpy = vi
+        .spyOn(logger, 'warn')
+        .mockImplementation(() => undefined)
       mockedCache.exists.mockResolvedValue(false)
       mockedInsertQuery.run.mockRejectedValue(new Error('db is down'))
 
@@ -120,7 +123,9 @@ describe('SessionEditorActivity repo', () => {
     })
 
     test('Swallows and logs errors thrown by the cache', async () => {
-      const loggerWarnSpy = jest.spyOn(logger, 'warn').mockImplementation()
+      const loggerWarnSpy = vi
+        .spyOn(logger, 'warn')
+        .mockImplementation(() => undefined)
       mockedCache.exists.mockRejectedValue(new Error('redis is down'))
 
       await expect(

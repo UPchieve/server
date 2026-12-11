@@ -1,6 +1,6 @@
-import './mocks'
+// The vi.mock list lives in index.test.ts and rosterDeactivation.test.ts (vitest hoists it per test file); keep the two in sync.
+import { vi } from 'vitest'
 import { faker } from '@faker-js/faker'
-import { mocked } from 'jest-mock'
 import * as UserRepo from '../../../models/User'
 import * as StudentRepo from '../../../models/Student'
 import * as TeacherRepo from '../../../models/Teacher'
@@ -19,22 +19,22 @@ import * as TeacherService from '../../../services/TeacherService'
 import * as AuthUtils from '../../../utils/auth-utils'
 import type { RosterStudentPayload } from '../../../services/UserCreationService'
 
-export const mockedUserRepo = mocked(UserRepo)
-export const mockedStudentRepo = mocked(StudentRepo)
-export const mockedTeacherRepo = mocked(TeacherRepo)
-export const mockedStudentPartnerOrgRepo = mocked(StudentPartnerOrgRepo)
-export const mockedSignUpSourceRepo = mocked(SignUpSourceRepo)
-export const mockedUPFRepo = mocked(UPFRepo)
-export const mockedUserActionRepo = mocked(UserActionRepo)
-export const mockedFedCredRepo = mocked(FedCredRepo)
-export const mockedUsersSchoolsRepo = mocked(UsersSchoolsRepo)
-export const mockedUsersGradeLevelsRepo = mocked(UsersGradeLevelsRepo)
-export const mockedAuthService = mocked(AuthService)
-export const mockedEligibilityService = mocked(EligibilityService)
-export const mockedMailService = mocked(MailService)
-export const mockedReferralService = mocked(ReferralService)
-export const mockedTeacherService = mocked(TeacherService)
-export const mockedAuthUtils = mocked(AuthUtils)
+export const mockedUserRepo = vi.mocked(UserRepo)
+export const mockedStudentRepo = vi.mocked(StudentRepo)
+export const mockedTeacherRepo = vi.mocked(TeacherRepo)
+export const mockedStudentPartnerOrgRepo = vi.mocked(StudentPartnerOrgRepo)
+export const mockedSignUpSourceRepo = vi.mocked(SignUpSourceRepo)
+export const mockedUPFRepo = vi.mocked(UPFRepo)
+export const mockedUserActionRepo = vi.mocked(UserActionRepo)
+export const mockedFedCredRepo = vi.mocked(FedCredRepo)
+export const mockedUsersSchoolsRepo = vi.mocked(UsersSchoolsRepo)
+export const mockedUsersGradeLevelsRepo = vi.mocked(UsersGradeLevelsRepo)
+export const mockedAuthService = vi.mocked(AuthService)
+export const mockedEligibilityService = vi.mocked(EligibilityService)
+export const mockedMailService = vi.mocked(MailService)
+export const mockedReferralService = vi.mocked(ReferralService)
+export const mockedTeacherService = vi.mocked(TeacherService)
+export const mockedAuthUtils = vi.mocked(AuthUtils)
 
 export const ROSTER_SIGNUP_SOURCE_ID = 7
 export const OTHER_SIGNUP_SOURCE_ID = 6

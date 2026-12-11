@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as NTHSGroupsRepo from '../../models/NTHSGroups'
 import * as VolunteerRepo from '../../models/Volunteer'
 import * as NTHSService from '../../services/NTHSGroupsService'
@@ -8,22 +9,22 @@ import type { NTHSGroupMemberWithRole } from '../../models/NTHSGroups'
 import { NTHS_TITLES, NTHSTitle } from '../../constants/nths-titles'
 import { buildNTHSGroupMemberWithRole } from '../mocks/generate'
 
-jest.mock('../../models/NTHSGroups')
-jest.mock('../../db')
-jest.mock('../../models/Volunteer')
-jest.mock('../../services/MailService')
-jest.mock('../../logger')
+vi.mock(import('../../models/NTHSGroups'))
+vi.mock(import('../../db'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../logger'))
 
-const mockedNTHSRepo = jest.mocked(NTHSGroupsRepo)
-const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
+const mockedNTHSRepo = vi.mocked(NTHSGroupsRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 const groupId = getUuid()
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  jest
-    .mocked(db.runInTransaction)
-    .mockImplementation(async (callback) => callback())
+  vi.resetAllMocks()
+  vi.mocked(db.runInTransaction).mockImplementation(async (callback) =>
+    callback(undefined as never)
+  )
 })
 
 function inChapter(...members: NTHSGroupMemberWithRole[]) {

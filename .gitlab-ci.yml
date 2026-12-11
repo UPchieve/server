@@ -350,6 +350,8 @@ lint:
   extends: .node_setup
   script:
     - pnpm run lint
+    - pnpm run build:api-contracts
+    - pnpm run typecheck:tests
   rules:
     - if: '$TEST_DISABLED'
       when: never

@@ -1,32 +1,28 @@
-import { Request } from 'jest-express/lib/request'
-import { Response } from 'jest-express/lib/response'
+import { test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { addLastActivity } from '../../middleware/add-last-activity'
 import { ONE_DAY_ELAPSED_MILLISECONDS } from '../../constants'
 import * as UserRepo from '../../models/User/queries'
 import { getDbUlid } from '../../models/pgUtils'
-import { afterEach } from 'node:test'
 
-jest.mock('../../models/User/queries')
+vi.mock(import('../../models/User/queries'))
 
 const USER_ID = getDbUlid()
-const mockNextCallback = jest.fn()
+const mockNextCallback = vi.fn()
 const TEST_TIME = new Date()
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  jest.useFakeTimers().setSystemTime(TEST_TIME)
+  vi.resetAllMocks()
+  vi.useFakeTimers().setSystemTime(TEST_TIME)
 })
 
 afterEach(() => {
-  jest.useRealTimers()
-  jest.setSystemTime(jest.getRealSystemTime())
+  vi.useRealTimers()
 })
 
-const res: any = new Response()
+const res: any = {}
 
 test('Should execute next() when given no req.user', () => {
-  // TODO: Proper type on this const
-  const req: any = new Request()
+  const req: any = {}
 
   addLastActivity(req, res, mockNextCallback)
 
@@ -34,8 +30,7 @@ test('Should execute next() when given no req.user', () => {
 })
 
 test('Should execute next() when user has lastActivityAt value within one day range', () => {
-  const mockDecoration = { user: { id: USER_ID, lastActivityAt: new Date() } }
-  const req: any = Object.assign({}, new Request(), mockDecoration)
+  const req: any = { user: { id: USER_ID, lastActivityAt: new Date() } }
 
   addLastActivity(req, res, mockNextCallback)
 
@@ -43,13 +38,12 @@ test('Should execute next() when user has lastActivityAt value within one day ra
 })
 
 test('Should execute next() and update when user has lastActivityAt value has exceeded one day range', async () => {
-  const mockDecoration = {
+  const req: any = {
     user: {
       id: USER_ID,
       lastActivityAt: new Date(Date.now() - ONE_DAY_ELAPSED_MILLISECONDS * 2),
     },
   }
-  const req: any = Object.assign({}, new Request(), mockDecoration)
 
   await addLastActivity(req, res, mockNextCallback)
 
@@ -58,13 +52,12 @@ test('Should execute next() and update when user has lastActivityAt value has ex
 })
 
 test('If lastActivityAt is undefined, it will update the DB', async () => {
-  const mockUser = {
+  const req: any = {
     user: {
       id: USER_ID,
       lastActivityAt: undefined,
     },
   }
-  const req = Object.assign({}, new Request(), mockUser)
 
   await addLastActivity(req, res, mockNextCallback)
   expect(UserRepo.updateUserLastActivityById).toHaveBeenCalledTimes(1)

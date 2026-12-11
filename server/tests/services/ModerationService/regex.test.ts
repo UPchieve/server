@@ -1,16 +1,16 @@
-import { beforeEach, describe, expect, test } from '@jest/globals'
+import { describe, test, it, expect, beforeEach, vi } from 'vitest'
 import * as Regex from '../../../services/ModerationService/regex'
 import { repeat } from 'lodash'
 import * as TextModerationPatternService from '../../../services/TextModerationPatternService'
 import { TextModerationPattern } from '../../../models/TextModerationPatterns'
 
-jest.mock('../../../services/TextModerationPatternService')
+vi.mock(import('../../../services/TextModerationPatternService'))
 
-const mockedTextModerationPatternsService = jest.mocked(
+const mockedTextModerationPatternsService = vi.mocked(
   TextModerationPatternService
 )
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   mockedTextModerationPatternsService.getTextModerationPatterns.mockResolvedValue(
     [
       {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as NTHSRenewalDatesService from '../../services/NTHSRenewalDatesService'
 import * as NTHSRenewalRepo from '../../models/NTHSRenewal'
@@ -8,15 +9,15 @@ import { getRenewalsForViewer } from '../../services/NTHSRenewalService'
 import { getDbUlid } from '../../models/pgUtils'
 import { buildNTHSGroupWithMemberInfo } from '../mocks/generate'
 
-jest.mock('../../db')
-jest.mock('../../models/NTHSRenewal')
-jest.mock('../../models/Volunteer')
-jest.mock('../../services/NTHSRenewalDatesService')
+vi.mock(import('../../db'))
+vi.mock(import('../../models/NTHSRenewal'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../services/NTHSRenewalDatesService'))
 
-const mockedFlags = jest.mocked(FeatureFlagService)
-const mockedDatesService = jest.mocked(NTHSRenewalDatesService)
-const mockedRenewalRepo = jest.mocked(NTHSRenewalRepo)
-const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
+const mockedFlags = vi.mocked(FeatureFlagService)
+const mockedDatesService = vi.mocked(NTHSRenewalDatesService)
+const mockedRenewalRepo = vi.mocked(NTHSRenewalRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 const DATES = {
   nominationsOpen: '05-01',
@@ -33,7 +34,7 @@ function mockViewer(
   chapter: Partial<NTHSRenewalState> = {}
 ) {
   mockedVolunteerRepo.getVolunteersReadyToCoachStatus.mockResolvedValue([
-    { id: userId, isOnboarded, isApproved: true },
+    { id: userId, isOnboarded, isApproved: true, banType: undefined },
   ])
   mockedVolunteerRepo.getVolunteerOccupations.mockResolvedValue([
     VolunteerOccupations.HIGH_SCHOOL_STUDENT,
@@ -54,7 +55,7 @@ const president = buildNTHSGroupWithMemberInfo({
 
 describe('getRenewalsForViewer', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockedFlags.isNthsChapterRenewalEnabled.mockResolvedValue(true)
   })
 
@@ -75,7 +76,7 @@ describe('getRenewalsForViewer', () => {
     mockedDatesService.getNthsChapterRenewalDates.mockResolvedValue(DATES)
     mockViewer(true, { hasManager: false })
     const member = buildNTHSGroupWithMemberInfo({
-      memberInfo: { joinedAt: new Date(), roleName: 'member' },
+      memberInfo: { title: 'Member', joinedAt: new Date(), roleName: 'member' },
     })
 
     const [renewal] = await getRenewalsForViewer(
@@ -129,8 +130,8 @@ describe('getRenewalsForViewer', () => {
   })
 
   it.each([
-    ['President', 'confirm-return'],
-    ['Vice President', 'confirm-reminder'],
+    ['President' as const, 'confirm-return'],
+    ['Vice President' as const, 'confirm-reminder'],
   ])('gives an admin with the %s title %s in August', async (title, prompt) => {
     mockedDatesService.getNthsChapterRenewalDates.mockResolvedValue(DATES)
     mockViewer()
@@ -152,7 +153,11 @@ describe('getRenewalsForViewer', () => {
     [
       'plain member',
       buildNTHSGroupWithMemberInfo({
-        memberInfo: { joinedAt: new Date(), roleName: 'member' },
+        memberInfo: {
+          title: 'Member',
+          joinedAt: new Date(),
+          roleName: 'member',
+        },
       }),
       inLateSeptember,
       'member-not-cleared',

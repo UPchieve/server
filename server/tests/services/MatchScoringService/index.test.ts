@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { DEFAULT_SCORECARD } from '../../../services/MatchScoringService/scorecard'
 import { rank } from '../../../services/MatchScoringService'
 import { ScoringCandidate } from '../../../services/MatchScoringService/metrics'

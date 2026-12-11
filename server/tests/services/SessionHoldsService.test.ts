@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as SessionHoldsService from '../../services/SessionHoldsService'
 import * as PresenceService from '../../services/PresenceService'
 import * as FeatureFlagsService from '../../services/FeatureFlagService'
@@ -13,16 +14,16 @@ import {
   HOLD_PARAMETERS,
 } from '../../services/SessionHoldsService'
 
-jest.mock('../../cache')
-jest.mock('../../services/PresenceService')
-jest.mock('../../models/Session')
-jest.mock('../../models/Volunteer')
+vi.mock(import('../../cache'))
+vi.mock(import('../../services/PresenceService'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/Volunteer'))
 
-const mockedCache = jest.mocked(Cache)
-const mockedFeatureFlagsService = jest.mocked(FeatureFlagsService)
-const mockedPresenceService = jest.mocked(PresenceService)
-const mockedSessionRepo = jest.mocked(SessionRepo)
-const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
+const mockedCache = vi.mocked(Cache)
+const mockedFeatureFlagsService = vi.mocked(FeatureFlagsService)
+const mockedPresenceService = vi.mocked(PresenceService)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 const TEST_TIME = new Date()
 const coachIds: any[] = ['coach-1', 'coach-2', 'coach-3']
 const COACH_DATA = [
@@ -32,13 +33,13 @@ const COACH_DATA = [
 ]
 
 beforeEach(() => {
-  jest.useFakeTimers()
-  jest.setSystemTime(TEST_TIME)
-  jest.resetAllMocks()
+  vi.useFakeTimers()
+  vi.setSystemTime(TEST_TIME)
+  vi.resetAllMocks()
 })
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 describe('saveSessionHoldToCache', () => {
@@ -260,7 +261,7 @@ describe('getOrCreateSessionHolds', () => {
     )
     const actual = await SessionHoldsService.getOrCreateSessionHolds(
       SESSION_DATA,
-      ['coach-123']
+      [buildVolunteerSessionHoldEligibilityData({ userId: 'coach-123' })]
     )
     expect(actual).toEqual([])
     expect(
@@ -288,7 +289,7 @@ describe('getOrCreateSessionHolds', () => {
     )
     const actual = await SessionHoldsService.getOrCreateSessionHolds(
       SESSION_DATA,
-      ['coach-123']
+      [buildVolunteerSessionHoldEligibilityData({ userId: 'coach-123' })]
     )
     expect(actual).toEqual([])
     expect(
@@ -482,7 +483,7 @@ describe('getEligibleOnlineCoaches', () => {
     // Coaches #1 and #3 are free, but coach #2 has an upcoming hold.
     mockedCache.getFromSortedSetByRange.mockResolvedValueOnce([])
     mockedCache.getFromSortedSetByRange.mockResolvedValueOnce([
-      TEST_TIME.getTime(),
+      String(TEST_TIME.getTime()),
     ])
     mockedCache.getFromSortedSetByRange.mockResolvedValueOnce([])
     const actual = await getEligibleOnlineCoaches()

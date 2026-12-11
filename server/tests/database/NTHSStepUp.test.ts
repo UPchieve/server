@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { getClient } from '../../db'
 import { Ulid } from '../../models/pgUtils'
 import { USER_BAN_TYPES } from '../../constants'
@@ -27,8 +24,8 @@ import {
 } from '../../services/NTHSRenewalService'
 import { createChapter, createChapterMember } from './seed-utils'
 
-jest.mock('../../services/NTHSRenewalDatesService')
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/NTHSRenewalDatesService'))
+vi.mock(import('../../services/MailService'))
 
 const client = getClient()
 
@@ -144,19 +141,19 @@ async function changesNothing(groupId: Ulid, act: () => Promise<unknown>) {
   const before = await snapshot(groupId)
   const error = await act().then(
     () => undefined,
-    (e) => e
+    (e: unknown) => e
   )
   expect(await snapshot(groupId)).toEqual(before)
   return error
 }
 
 beforeEach(() => {
-  jest
-    .mocked(FeatureFlagService.isNthsChapterRenewalEnabled)
-    .mockResolvedValue(true)
-  jest
-    .mocked(NTHSRenewalDatesService.getNthsChapterRenewalDates)
-    .mockResolvedValue(DATES)
+  vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockResolvedValue(
+    true
+  )
+  vi.mocked(
+    NTHSRenewalDatesService.getNthsChapterRenewalDates
+  ).mockResolvedValue(DATES)
 })
 
 describe('step-up prompt', () => {
@@ -347,9 +344,9 @@ describe('step-up across renewal dates', () => {
   })
 
   test('offers step-up and confirms the chapter when renewal is off for the viewer', async () => {
-    jest
-      .mocked(FeatureFlagService.isNthsChapterRenewalEnabled)
-      .mockResolvedValue(false)
+    vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockResolvedValue(
+      false
+    )
     const groupId = await chapter()
     const stepper = await addMember(groupId)
 
@@ -364,9 +361,9 @@ describe('step-up across renewal dates', () => {
   })
 
   test('offers no step-up and refuses it when the renewal dates can’t be read', async () => {
-    jest
-      .mocked(NTHSRenewalDatesService.getNthsChapterRenewalDates)
-      .mockResolvedValue(null)
+    vi.mocked(
+      NTHSRenewalDatesService.getNthsChapterRenewalDates
+    ).mockResolvedValue(null)
     const groupId = await chapter()
     const stepper = await addMember(groupId)
 

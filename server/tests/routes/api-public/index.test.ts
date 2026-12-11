@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp, mockPassportMiddleware } from '../../mock-app'
 import { routes as routeApiPublic } from '../../../router/api-public'
 import * as StudentService from '../../../services/StudentService'
@@ -23,16 +23,16 @@ import {
 import { AppUser } from '../../types'
 import { NthsStudentInviteConversionRequiredError } from '../../../services/NTHSEligibilityService'
 
-jest.mock('../../../services/StudentService')
-jest.mock('../../../services/VolunteerService')
-jest.mock('../../../services/TeacherService')
-jest.mock('../../../services/NTHSGroupsService')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/StudentService'))
+vi.mock(import('../../../services/VolunteerService'))
+vi.mock(import('../../../services/TeacherService'))
+vi.mock(import('../../../services/NTHSGroupsService'))
+vi.mock(import('../../../logger'))
 
-const mockedStudentService = mocked(StudentService)
-const mockedVolunteerService = mocked(VolunteerService)
-const mockedTeacherService = mocked(TeacherService)
-const mockedNTHSGroupsService = mocked(NTHSGroupsService)
+const mockedStudentService = vi.mocked(StudentService)
+const mockedVolunteerService = vi.mocked(VolunteerService)
+const mockedTeacherService = vi.mocked(TeacherService)
+const mockedNTHSGroupsService = vi.mocked(NTHSGroupsService)
 
 let mockUser = buildUser()
 
@@ -76,7 +76,7 @@ function serializeNTHSGroupWithMemberInfo(
 
 describe('routeApiPublic', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
   })
 

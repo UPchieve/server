@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, afterEach } from 'vitest'
 import { faker } from '@faker-js/faker'
 import moment from 'moment'
 import { getClient } from '../../db'
@@ -232,16 +229,20 @@ describe('getAssignmentsByClassId', () => {
     const teacherClass = await createTestTeacherClass()
     const student = await createTestStudent()
 
-    // Three assignments for `teacherClass`.
-    await createTestAssignment(teacherClass.id) // no students assigned
-    await createTestAssignment(teacherClass.id, student.id)
+    const unassigned = await createTestAssignment(teacherClass.id)
+    const assigned = await createTestAssignment(
+      teacherClass.id,
+      student.user_id
+    )
 
     const actual = await AssignmentsRepo.getAssignmentsByClassId(
       teacherClass.id
     )
+    const studentIdsOf = (id: Uuid) =>
+      actual.find((a) => a.id === id)?.studentIds
     expect(actual.length).toEqual(2)
-    expect(actual[0].studentIds).toEqual([])
-    expect(actual[1].studentIds).toEqual([student.id])
+    expect(studentIdsOf(unassigned.id)).toEqual([])
+    expect(studentIdsOf(assigned.id)).toEqual([student.user_id])
   })
 })
 

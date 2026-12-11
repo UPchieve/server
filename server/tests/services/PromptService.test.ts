@@ -1,13 +1,14 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as PromptService from '../../services/PromptService'
 import { timeLimit } from '../../utils/time-limit'
 
-jest.mock('langfuse-node')
-jest.mock('../../utils/time-limit')
-const mockTimeLimit = jest.mocked(timeLimit)
+vi.mock(import('langfuse-node'))
+vi.mock(import('../../utils/time-limit'))
+const mockTimeLimit = vi.mocked(timeLimit)
 
 describe('PromptService', () => {
   const mockLangfuseClient = {
-    getPrompt: jest.fn(),
+    getPrompt: vi.fn(),
   } as any
 
   const mockTextPrompt = {
@@ -15,7 +16,7 @@ describe('PromptService', () => {
   } as any
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('getPromptWithFallback', () => {

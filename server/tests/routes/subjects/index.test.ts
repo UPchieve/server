@@ -1,13 +1,13 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp } from '../../mock-app'
 import * as SubjectsRouter from '../../../router/subjects'
 import * as SubjectsModel from '../../../models/Subjects'
 
-jest.mock('../../../models/Subjects')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/Subjects'))
+vi.mock(import('../../../logger'))
 
-const mockedSubjectsModel = mocked(SubjectsModel)
+const mockedSubjectsModel = vi.mocked(SubjectsModel)
 
 const app = mockApp()
 SubjectsRouter.routes(app)
@@ -20,7 +20,7 @@ function sendGet(path: string): Promise<Response> {
 
 describe('routeSubjects', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('GET /api-public/subjects', () => {

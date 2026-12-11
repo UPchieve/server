@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect } from 'vitest'
 import { getClient } from '../../db'
 import { Ulid } from '../../models/pgUtils'
 import { createChapter, createChapterMember } from './seed-utils'

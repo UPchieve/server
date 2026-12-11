@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { getQuestions, getQuizScore } from '../../controllers/TrainingCtrl'
 import { buildVolunteer } from '../mocks/generate'
 import {
@@ -25,19 +25,19 @@ import {
 } from '../mocks/repos/question-repo.mock'
 import { buildVolunteerQuizMap } from '../mocks/repos/volunteer-repo.mock'
 import config from '../../config'
-jest.mock('../../services/VolunteerService')
-jest.mock('../../models/Question')
-jest.mock('../../models/Subjects')
-jest.mock('../../models/Volunteer')
-jest.mock('../../models/UserAction')
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../models/Question'))
+vi.mock(import('../../models/Subjects'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../models/UserAction'))
 
-const mockedQuestionRepo = mocked(QuestionRepo)
-const mockedSubjectsRepo = mocked(SubjectsRepo)
-const mockedVolunteerRepo = mocked(VolunteerRepo)
-const mockedVolunteerService = mocked(VolunteerService)
+const mockedQuestionRepo = vi.mocked(QuestionRepo)
+const mockedSubjectsRepo = vi.mocked(SubjectsRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
+const mockedVolunteerService = vi.mocked(VolunteerService)
 
 beforeEach(async () => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 })
 
 describe('getQuestions', () => {

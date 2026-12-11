@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi, type Mock } from 'vitest'
 import * as ProgressReportsService from '../../services/ProgressReportsService'
 import { Ulid, getDbUlid, getUuid } from '../../models/pgUtils'
 import * as AnalyticsService from '../../services/AnalyticsService'
@@ -25,27 +25,26 @@ import { invokeModel } from '../../services/OpenAIService'
 import * as sessionUtils from '../../utils/session-utils'
 import type { MessageForFrontend } from '../../types/session'
 
-jest.mock('../../services/OpenAIService', () => {
-  return {
-    invokeModel: jest.fn(),
-  }
-})
-jest.mock('../../services/EditorSnapshotService')
-jest.mock('../../services/VisionService')
-jest.mock('../../models/ProgressReports')
-jest.mock('../../models/Session')
-jest.mock('../../models/Student')
-jest.mock('../../models/Subjects')
-jest.mock('../../logger')
-jest.mock('../../utils/session-utils')
+vi.mock(import('../../services/OpenAIService'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  invokeModel: vi.fn(),
+}))
+vi.mock(import('../../services/EditorSnapshotService'))
+vi.mock(import('../../services/VisionService'))
+vi.mock(import('../../models/ProgressReports'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/Student'))
+vi.mock(import('../../models/Subjects'))
+vi.mock(import('../../logger'))
+vi.mock(import('../../utils/session-utils'))
 
-const mockedProgressReportsRepo = mocked(ProgressReportsRepo)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedStudentRepo = mocked(StudentRepo)
-const mockedSubjectRepo = mocked(SubjectsRepo)
-const mockedEditorSnapshotService = mocked(EditorSnapshotService)
-const mockedVisionService = mocked(VisionService)
-const mockedSessionUtils = mocked(sessionUtils)
+const mockedProgressReportsRepo = vi.mocked(ProgressReportsRepo)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedStudentRepo = vi.mocked(StudentRepo)
+const mockedSubjectRepo = vi.mocked(SubjectsRepo)
+const mockedEditorSnapshotService = vi.mocked(EditorSnapshotService)
+const mockedVisionService = vi.mocked(VisionService)
+const mockedSessionUtils = vi.mocked(sessionUtils)
 
 const userId: Ulid = getDbUlid()
 const session = buildUserSession({
@@ -58,7 +57,7 @@ const base64Image =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII='
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 })
 
 function createSessionsWithMessages(sessions: SessionRepo.UserSessions[]) {
@@ -367,7 +366,7 @@ describe('generateProgressReportForUser', () => {
       concepts,
     })
 
-    ;(invokeModel as jest.Mock).mockResolvedValue({
+    ;(invokeModel as Mock).mockResolvedValue({
       results: progressReport,
       modelId: '',
     })
@@ -551,7 +550,7 @@ describe('hasActiveSubjectPrompt', () => {
       concepts,
     })
 
-    ;(invokeModel as jest.Mock).mockResolvedValue({
+    ;(invokeModel as Mock).mockResolvedValue({
       results: progressReport,
       modelId: '',
     })
@@ -634,7 +633,7 @@ describe('hasActiveSubjectPrompt', () => {
       concepts,
     })
 
-    ;(invokeModel as jest.Mock).mockResolvedValue({
+    ;(invokeModel as Mock).mockResolvedValue({
       results: progressReport,
       modelId: '',
     })

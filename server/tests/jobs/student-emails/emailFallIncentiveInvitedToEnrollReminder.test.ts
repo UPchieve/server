@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import emailFallIncentiveInvitedToEnrollReminder, {
   EmailFallIncentiveInvitedToEnrollReminderJobData,
 } from '../../../worker/jobs/student-emails/emailFallIncentiveInvitedToEnrollReminder'
@@ -8,16 +8,16 @@ import { Job } from 'bull'
 import { buildUser } from '../../mocks/generate'
 import logger from '../../../logger'
 
-jest.mock('../../../services/MailService')
-jest.mock('../../../logger')
-jest.mock('../../../services/UserService')
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../services/UserService'))
 
-const mockedUserService = mocked(UserService)
-const mockedMailService = mocked(MailService)
+const mockedUserService = vi.mocked(UserService)
+const mockedMailService = vi.mocked(MailService)
 
 describe('emailFallIncentiveInvitedToEnrollReminder', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('Should return without sending email if no user is found', async () => {

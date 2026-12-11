@@ -1,13 +1,18 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import config from '../../config'
 import logger from '../../logger'
 import type {
   RenewalSource,
   RenewalWorksheet,
 } from '../../services/NTHSRenewalDatesService'
-import { parseRenewalDates } from '../../services/NTHSRenewalDatesService'
+import {
+  NTHSRenewalDatesValidationError,
+  parseRenewalDates,
+} from '../../services/NTHSRenewalDatesService'
 import { loadGoogleSpreadsheet } from '../../utils/google-spreadsheet'
+import { overrideConfig, type MockedConfigModule } from '../mocks/config'
 
-jest.mock('../../config', () => ({
+vi.mock<MockedConfigModule>(import('../../config'), () => ({
   __esModule: true,
   default: {
     nthsRenewal: { spreadsheetId: '' },
@@ -18,10 +23,10 @@ jest.mock('../../config', () => ({
     },
   },
 }))
-jest.mock('../../logger')
-jest.mock('../../utils/google-spreadsheet', () => ({
-  ...jest.requireActual('../../utils/google-spreadsheet'),
-  loadGoogleSpreadsheet: jest.fn(),
+vi.mock(import('../../logger'))
+vi.mock(import('../../utils/google-spreadsheet'), async () => ({
+  ...(await vi.importActual('../../utils/google-spreadsheet')),
+  loadGoogleSpreadsheet: vi.fn(),
 }))
 
 type Cells = Record<string, unknown>
@@ -153,27 +158,26 @@ describe('parseRenewalDates', () => {
     ],
     ['a missing dates tab', { worksheets: [] }, /Missing "dates" worksheet/],
   ])('rejects %s', async (_label, source, reason) => {
-    await expect(parseRenewalDates(source)).rejects.toThrow(reason)
+    const parsing = parseRenewalDates(source)
+    // toThrow with a message passes when undefined is thrown (vitest-dev/vitest#7260).
+    await expect(parsing).rejects.toBeInstanceOf(
+      NTHSRenewalDatesValidationError
+    )
+    await expect(parsing).rejects.toThrow(reason)
   })
 })
 
 describe('getNthsChapterRenewalDates', () => {
-  const mockedLoad = jest.mocked(loadGoogleSpreadsheet)
-  const original = {
-    id: config.nthsRenewal.spreadsheetId,
-    email: config.nthsChecklist.serviceAccountEmail,
-    key: config.nthsChecklist.privateKey,
-  }
+  const mockedLoad = vi.mocked(loadGoogleSpreadsheet)
+  let restoreConfig: Array<() => void> = []
 
   // The module keeps a cache, so each test loads a fresh copy.
-  function freshReader() {
-    let reader: () => Promise<unknown> = async () => undefined
-    let freshLogger: typeof logger = logger
-    jest.isolateModules(() => {
-      reader =
-        require('../../services/NTHSRenewalDatesService').getNthsChapterRenewalDates
-      freshLogger = require('../../logger').default
-    })
+  async function freshReader() {
+    vi.resetModules()
+    const reader: () => Promise<unknown> = (
+      await import('../../services/NTHSRenewalDatesService')
+    ).getNthsChapterRenewalDates
+    const freshLogger: typeof logger = (await import('../../logger')).default
     return { reader, freshLogger }
   }
 
@@ -187,21 +191,23 @@ describe('getNthsChapterRenewalDates', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    config.nthsRenewal.spreadsheetId = 'renewal-sheet'
-    config.nthsChecklist.serviceAccountEmail = 'bot@example.com'
-    config.nthsChecklist.privateKey = 'key'
+    vi.clearAllMocks()
+    restoreConfig = [
+      overrideConfig(config.nthsRenewal, { spreadsheetId: 'renewal-sheet' }),
+      overrideConfig(config.nthsChecklist, {
+        serviceAccountEmail: 'bot@example.com',
+        privateKey: 'key',
+      }),
+    ]
   })
 
-  afterAll(() => {
-    config.nthsRenewal.spreadsheetId = original.id
-    config.nthsChecklist.serviceAccountEmail = original.email
-    config.nthsChecklist.privateKey = original.key
+  afterEach(() => {
+    restoreConfig.forEach((restore) => restore())
   })
 
   it('returns the dates from a valid sheet', async () => {
     serveSheet(sheet())
-    await expect(freshReader().reader()).resolves.toEqual(DATES)
+    await expect((await freshReader()).reader()).resolves.toEqual(DATES)
     expect(mockedLoad).toHaveBeenCalledWith(
       'renewal-sheet',
       'bot@example.com',
@@ -211,28 +217,28 @@ describe('getNthsChapterRenewalDates', () => {
 
   it('is off and logs an error for an invalid sheet with no earlier good copy', async () => {
     serveSheet(sheet(dateRows({ successor_confirmation: [4, 1] })))
-    const { reader, freshLogger } = freshReader()
+    const { reader, freshLogger } = await freshReader()
     await expect(reader()).resolves.toBeNull()
     expect(freshLogger.error).toHaveBeenCalledTimes(1)
   })
 
   it('is off when the sheet read stalls', async () => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     try {
       mockedLoad.mockReturnValue(new Promise(() => undefined))
-      const { reader, freshLogger } = freshReader()
+      const { reader, freshLogger } = await freshReader()
       const result = reader()
-      await jest.advanceTimersByTimeAsync(5000)
+      await vi.advanceTimersByTimeAsync(5000)
       await expect(result).resolves.toBeNull()
       expect(freshLogger.error).toHaveBeenCalledTimes(1)
     } finally {
-      jest.useRealTimers()
+      vi.useRealTimers()
     }
   })
 
   it('reads a broken sheet once per cache interval, not on every call', async () => {
     serveSheet(sheet(dateRows({ successor_confirmation: [4, 1] })))
-    const { reader, freshLogger } = freshReader()
+    const { reader, freshLogger } = await freshReader()
     await reader()
     await reader()
     expect(mockedLoad).toHaveBeenCalledTimes(1)
@@ -240,17 +246,23 @@ describe('getNthsChapterRenewalDates', () => {
   })
 
   it.each([
-    ['spreadsheet id', () => (config.nthsRenewal.spreadsheetId = '')],
+    [
+      'spreadsheet id',
+      () => overrideConfig(config.nthsRenewal, { spreadsheetId: '' }),
+    ],
     [
       'service account email',
-      () => (config.nthsChecklist.serviceAccountEmail = ''),
+      () => overrideConfig(config.nthsChecklist, { serviceAccountEmail: '' }),
     ],
-    ['private key', () => (config.nthsChecklist.privateKey = '')],
+    [
+      'private key',
+      () => overrideConfig(config.nthsChecklist, { privateKey: '' }),
+    ],
   ])(
     'is off without a Google call or an error when the %s is unset',
     async (_label, unset) => {
       unset()
-      const { reader, freshLogger } = freshReader()
+      const { reader, freshLogger } = await freshReader()
       await expect(reader()).resolves.toBeNull()
       expect(mockedLoad).not.toHaveBeenCalled()
       expect(freshLogger.error).not.toHaveBeenCalled()

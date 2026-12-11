@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { toNTHSChecklistPublic } from '../../contracts/nths-checklist.mappers'
 import type { NTHSChecklist } from '../../contracts/nths-checklist'
 import type { NTHSChecklistItemProgress } from '../../models/NTHSChecklistProgress'

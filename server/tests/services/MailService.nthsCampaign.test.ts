@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import sgMail from '@sendgrid/mail'
 import config from '../../config'
 import {
@@ -9,26 +10,28 @@ import {
   NTHSCampaignEmail,
 } from '../../constants/nths-campaign'
 
-jest.mock('@sendgrid/mail', () => ({
+vi.mock<{
+  default: Pick<typeof sgMail, 'setApiKey' | 'send'>
+}>(import('@sendgrid/mail'), () => ({
   __esModule: true,
   default: {
-    setApiKey: jest.fn(),
-    send: jest.fn(),
+    setApiKey: vi.fn(),
+    send: vi.fn(),
   },
 }))
 
-jest.mock('../../utils/emailDomain-utils', () => ({
-  ...jest.requireActual('../../utils/emailDomain-utils'),
-  isBlockedEmailDomain: jest.fn().mockResolvedValue(false),
+vi.mock(import('../../utils/emailDomain-utils'), async () => ({
+  ...(await vi.importActual('../../utils/emailDomain-utils')),
+  isBlockedEmailDomain: vi.fn().mockResolvedValue(false),
 }))
 
-jest.mock('../../utils/environments', () => ({
-  ...jest.requireActual('../../utils/environments'),
+vi.mock(import('../../utils/environments'), async () => ({
+  ...(await vi.importActual('../../utils/environments')),
   isDevEnvironment: () => false,
   isE2eEnvironment: () => false,
 }))
 
-const mockedSend = jest.mocked(sgMail.send)
+const mockedSend = vi.mocked(sgMail.send)
 
 beforeEach(() => {
   mockedSend.mockReset()

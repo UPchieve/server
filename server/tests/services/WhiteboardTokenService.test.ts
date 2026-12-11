@@ -1,32 +1,37 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createVerifier } from 'fast-jwt'
 import { generateKeyPairSync } from 'node:crypto'
 import config from '../../config'
+import { overrideConfig } from '../mocks/config'
 import { NotAllowedError } from '../../models/Errors'
 import * as SessionService from '../../services/SessionService'
 import * as WhiteboardTokenService from '../../services/WhiteboardTokenService'
 import { buildCurrentSession } from '../mocks/generate'
 import { getDbUlid } from '../../models/pgUtils'
-import { mocked } from 'jest-mock'
 
-jest.mock('../../services/SessionService')
+vi.mock(import('../../services/SessionService'))
 
 describe('WhiteboardTokenService', () => {
-  const mockedSessionService = mocked(SessionService)
+  const mockedSessionService = vi.mocked(SessionService)
+
+  let restoreConfig: (() => void) | undefined
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   afterEach(() => {
-    jest.restoreAllMocks()
+    vi.restoreAllMocks()
+    restoreConfig?.()
+    restoreConfig = undefined
   })
 
   function setWhiteboardTokenPrivateKey(): string {
     const { privateKey, publicKey } = generateKeyPairSync('ed25519')
     const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' })
-    ;(
-      config as unknown as { whiteboardTokenPrivateKey: string }
-    ).whiteboardTokenPrivateKey = privateKeyPem.toString()
+    restoreConfig = overrideConfig(config, {
+      whiteboardTokenPrivateKey: privateKeyPem.toString(),
+    })
     return publicKey.export({ type: 'spki', format: 'pem' }).toString()
   }
 
@@ -48,12 +53,12 @@ describe('WhiteboardTokenService', () => {
     })
     mockedSessionService.getCurrentSessionById.mockResolvedValue(session)
 
-    const err = await WhiteboardTokenService.ensureUserCanJoinWhiteboard(
+    const join = WhiteboardTokenService.ensureUserCanJoinWhiteboard(
       userId,
       session.id
-    ).catch((e) => e)
-    expect(err).toBeInstanceOf(NotAllowedError)
-    expect(err.context).toEqual({
+    )
+    await expect(join).rejects.toThrow(NotAllowedError)
+    await expect(join).rejects.toHaveProperty('context', {
       userId,
       sessionId: session.id,
       reason: 'not_session_participant',
@@ -68,12 +73,12 @@ describe('WhiteboardTokenService', () => {
     })
     mockedSessionService.getCurrentSessionById.mockResolvedValue(session)
 
-    const err = await WhiteboardTokenService.ensureUserCanJoinWhiteboard(
+    const join = WhiteboardTokenService.ensureUserCanJoinWhiteboard(
       userId,
       session.id
-    ).catch((e) => e)
-    expect(err).toBeInstanceOf(NotAllowedError)
-    expect(err.context).toEqual({
+    )
+    await expect(join).rejects.toThrow(NotAllowedError)
+    await expect(join).rejects.toHaveProperty('context', {
       userId,
       sessionId: session.id,
       reason: 'ended_session',
@@ -85,9 +90,9 @@ describe('WhiteboardTokenService', () => {
     const session = buildCurrentSession({ studentId: userId })
     mockedSessionService.getCurrentSessionById.mockResolvedValue(session)
     const publicKey = setWhiteboardTokenPrivateKey()
-    jest
-      .spyOn(Date, 'now')
-      .mockReturnValue(new Date('2026-01-01T12:00:00.000Z').getTime())
+    vi.spyOn(Date, 'now').mockReturnValue(
+      new Date('2026-01-01T12:00:00.000Z').getTime()
+    )
 
     const { token, expiresAt } =
       await WhiteboardTokenService.getWhiteboardToken(userId, session.id)

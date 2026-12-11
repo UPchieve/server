@@ -1,15 +1,15 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp } from '../../mock-app'
 import * as ReferralRouter from '../../../router/referral'
 import * as UserService from '../../../services/UserService'
 import { buildUserByReferralCode } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/UserService')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/UserService'))
+vi.mock(import('../../../logger'))
 
-const mockedUserService = mocked(UserService)
+const mockedUserService = vi.mocked(UserService)
 
 const app = mockApp()
 ReferralRouter.routes(app)
@@ -22,7 +22,7 @@ function sendGet(path: string): Promise<Response> {
 
 describe('routeReferral', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('GET /api-public/referral/:referralCode', () => {

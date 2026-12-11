@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as SessionRepo from '../../models/Session'
 import * as UserService from '../../services/UserService'
 import * as UserProductFlagsRepo from '../../models/UserProductFlags'
@@ -19,20 +19,20 @@ import { getDbUlid } from '../../models/pgUtils'
 import * as FeatureFlagsService from '../../services/FeatureFlagService'
 import { hoursInMs } from '../../utils/time-utils'
 
-jest.mock('../../services/UserService')
-jest.mock('../../models/Session')
-jest.mock('../../models/UserProductFlags')
-jest.mock('../../services/QueueService')
+vi.mock(import('../../services/UserService'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/UserProductFlags'))
+vi.mock(import('../../services/QueueService'))
 
-const mockedUserService = mocked(UserService)
-const mockedUserProductFlagsRepo = mocked(UserProductFlagsRepo)
-const mockedFeatureFlagsService = mocked(FeatureFlagsService)
-const mockedSessionRepo = mocked(SessionRepo)
-const mockedQueueService = mocked(QueueService)
+const mockedUserService = vi.mocked(UserService)
+const mockedUserProductFlagsRepo = vi.mocked(UserProductFlagsRepo)
+const mockedFeatureFlagsService = vi.mocked(FeatureFlagsService)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedQueueService = vi.mocked(QueueService)
 
 describe('isUserInIncentiveProgram', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should return true if user is already enrolled in the incentive program', async () => {
@@ -68,7 +68,7 @@ describe('isUserInIncentiveProgram', () => {
 
 describe('queueIncentiveProgramEnrollmentWelcomeJob', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should queue the EmailFallIncentiveEnrollmentWelcome job', async () => {
@@ -85,7 +85,7 @@ describe('queueIncentiveProgramEnrollmentWelcomeJob', () => {
 
 describe('queueIncentiveInvitedToEnrollReminderJob', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should queue the EmailFallIncentiveInvitedToEnrollmentReminder job', async () => {
@@ -102,7 +102,7 @@ describe('queueIncentiveInvitedToEnrollReminderJob', () => {
 
 describe('queueFallIncentiveSessionQualificationJob', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should not queue the EmailFallIncentiveSessionQualification job if not a matched session', async () => {
@@ -136,7 +136,7 @@ describe('queueFallIncentiveSessionQualificationJob', () => {
 
 describe('getUserFallIncentiveData', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('Should return undefined if no user is found', async () => {

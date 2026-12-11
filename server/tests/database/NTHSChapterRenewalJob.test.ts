@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Job } from 'bull'
 import { getClient } from '../../db'
 import config from '../../config'
@@ -30,8 +27,8 @@ import {
   type ChapterMemberOptions,
 } from './seed-utils'
 
-jest.mock('../../services/NTHSRenewalDatesService')
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/NTHSRenewalDatesService'))
+vi.mock(import('../../services/MailService'))
 
 const client = getClient()
 
@@ -87,53 +84,40 @@ beforeEach(() => {
   ourUsers.clear()
   emailToUser.clear()
   flagOff.clear()
-  jest
-    .mocked(FeatureFlagService.isNthsChapterRenewalEnabled)
-    .mockImplementation(
-      // Scoped to this test's people so a run leaves other tests' chapters alone.
-      async (userId: Ulid) => ourUsers.has(userId) && !flagOff.has(userId)
-    )
-  jest
-    .mocked(NTHSRenewalDatesService.getNthsChapterRenewalDates)
-    .mockResolvedValue(DATES)
-  jest.mocked(MailService.sendNthsRenewalEmail).mockReset()
-  jest.mocked(MailService.sendNthsRenewalEmail).mockResolvedValue(undefined)
-  jest.mocked(QueueService.add).mockClear()
+  vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockImplementation(
+    // Scoped to this test's people so a run leaves other tests' chapters alone.
+    async (userId: Ulid) => ourUsers.has(userId) && !flagOff.has(userId)
+  )
+  vi.mocked(
+    NTHSRenewalDatesService.getNthsChapterRenewalDates
+  ).mockResolvedValue(DATES)
+  vi.mocked(MailService.sendNthsRenewalEmail).mockReset()
+  vi.mocked(MailService.sendNthsRenewalEmail).mockResolvedValue(undefined)
+  vi.mocked(QueueService.add).mockClear()
 })
 
 afterEach(() => {
-  jest.restoreAllMocks()
+  vi.restoreAllMocks()
 })
 
 const normalised = (ids: string[]) =>
   ids.map((id) => id.replace(/-/g, '').toUpperCase())
 
 async function runSpawnerAt(now: Date) {
-  jest.useFakeTimers({
+  vi.useFakeTimers({
     now,
-    doNotFake: [
-      'hrtime',
-      'nextTick',
-      'performance',
-      'queueMicrotask',
-      'setImmediate',
-      'clearImmediate',
-      'setInterval',
-      'clearInterval',
-      'setTimeout',
-      'clearTimeout',
-    ],
+    toFake: ['Date'],
   })
   try {
     await spawnChapterRenewal()
   } finally {
-    jest.useRealTimers()
+    vi.useRealTimers()
   }
 }
 
 // Runs every chapter job even after one fails, as Bull would.
 async function runChapterRenewal(now: Date) {
-  const add = jest.mocked(QueueService.add)
+  const add = vi.mocked(QueueService.add)
   const queuedBefore = add.mock.calls.length
   await runSpawnerAt(now)
   const spawned = add.mock.calls
@@ -235,7 +219,7 @@ async function recordSent(userId: Ulid, templateId: string, sentAt: Date) {
 }
 
 function sends(templateId?: string): Send[] {
-  return jest
+  return vi
     .mocked(MailService.sendNthsRenewalEmail)
     .mock.calls.filter(([email]) => emailToUser.has(email))
     .map(([email, sentTemplateId, data]) => ({
@@ -247,7 +231,7 @@ function sends(templateId?: string): Send[] {
 }
 
 function syncedUsers(): Ulid[] {
-  return jest
+  return vi
     .mocked(QueueService.add)
     .mock.calls.filter(([name]) => name === 'SyncSendGridContact')
     .map(([, , data]) => (data as { userId: Ulid }).userId)
@@ -330,7 +314,7 @@ describe('chapter job spawner', () => {
     await runSpawnerAt(now)
 
     expect(
-      jest
+      vi
         .mocked(QueueService.add)
         .mock.calls.filter(([name]) => name === 'NTHSChapterRenewal')
     ).toEqual([])
@@ -604,9 +588,9 @@ describe('renewal flag and dates', () => {
   })
 
   test('sends and closes nothing when there are no renewal dates', async () => {
-    jest
-      .mocked(NTHSRenewalDatesService.getNthsChapterRenewalDates)
-      .mockResolvedValue(null)
+    vi.mocked(
+      NTHSRenewalDatesService.getNthsChapterRenewalDates
+    ).mockResolvedValue(null)
     const { groupId } = await unconfirmedChapter()
 
     await runChapterRenewal(OCT_1_1300)
@@ -629,21 +613,21 @@ describe('failed sends', () => {
         `SELECT email FROM users WHERE id = $1`,
         [member]
       )
-      jest
-        .mocked(MailService.sendNthsRenewalEmail)
-        .mockImplementation(async (email) => {
+      vi.mocked(MailService.sendNthsRenewalEmail).mockImplementation(
+        async (email) => {
           if (email === rows[0].email) {
             throw new Error('SendGrid is down')
           }
-        })
+        }
+      )
 
-      const failure = await runChapterRenewal(firstRun).catch((err) => err)
-      expect(failure.message).toContain(`to user ${member}`)
-      expect(failure.message).not.toContain(rows[0].email)
+      const renewal = runChapterRenewal(firstRun)
+      await expect(renewal).rejects.toThrow(`to user ${member}`)
+      await expect(renewal).rejects.not.toThrow(rows[0].email)
       expect(await recorded(admin)).toEqual([templateId])
       expect(await recorded(member)).toEqual([])
 
-      jest.mocked(MailService.sendNthsRenewalEmail).mockResolvedValue(undefined)
+      vi.mocked(MailService.sendNthsRenewalEmail).mockResolvedValue(undefined)
       await runChapterRenewal(nextRun)
 
       expect(await recorded(member)).toEqual([templateId])
@@ -657,9 +641,10 @@ describe('failed sends', () => {
 describe('unrecorded sends', () => {
   test('fails the job when an email went out but its record was not saved', async () => {
     await unconfirmedChapter()
-    jest
-      .spyOn(NotificationService, 'createEmailNotification')
-      .mockRejectedValueOnce(new Error('write failed'))
+    vi.spyOn(
+      NotificationService,
+      'createEmailNotification'
+    ).mockRejectedValueOnce(new Error('write failed'))
 
     await expect(runChapterRenewal(SEPT_16)).rejects.toThrow(
       `record ${TEMPLATES.memberStage}`
@@ -716,7 +701,7 @@ describe('closing unconfirmed chapters', () => {
 
     expect(await closedAtOf(groupId)).not.toBeNull()
     expect(
-      jest.mocked(MailService.sendNthsRenewalEmail)
+      vi.mocked(MailService.sendNthsRenewalEmail)
     ).not.toHaveBeenCalledWith(
       expect.anything(),
       TEMPLATES.chapterClosed,
@@ -813,9 +798,9 @@ describe('closing unconfirmed chapters', () => {
   })
 
   test('closes in the window after a close date moved earlier', async () => {
-    jest
-      .mocked(NTHSRenewalDatesService.getNthsChapterRenewalDates)
-      .mockResolvedValue({ ...DATES, closeDate: '09-24' })
+    vi.mocked(
+      NTHSRenewalDatesService.getNthsChapterRenewalDates
+    ).mockResolvedValue({ ...DATES, closeDate: '09-24' })
     const { groupId, member } = await unconfirmedChapter()
 
     await runChapterRenewal(at('2026-09-25T14:00:00.000Z'))
@@ -839,15 +824,15 @@ describe('closing under concurrent changes', () => {
     const { groupId, admin } = await unconfirmedChapter()
     const [targetId] = normalised([groupId])
     const readDue = NTHSRenewalRepo.getChapterDueToRenewalClose
-    jest
-      .spyOn(NTHSRenewalRepo, 'getChapterDueToRenewalClose')
-      .mockImplementation(async (...args) => {
+    vi.spyOn(NTHSRenewalRepo, 'getChapterDueToRenewalClose').mockImplementation(
+      async (...args) => {
         const due = await readDue(...args)
         if (!args[3] && normalised([args[0]])[0] === targetId) {
           await confirmPresident(groupId, admin)
         }
         return due
-      })
+      }
+    )
 
     await runChapterRenewal(OCT_1_1300)
 
@@ -860,14 +845,14 @@ describe('closing under concurrent changes', () => {
     const { groupId, admin } = await unconfirmedChapter()
     const [targetId] = normalised([groupId])
     const lock = NTHSGroupsRepo.lockGroupForMemberChange
-    jest
-      .spyOn(NTHSGroupsRepo, 'lockGroupForMemberChange')
-      .mockImplementation(async (lockedId, tc) => {
+    vi.spyOn(NTHSGroupsRepo, 'lockGroupForMemberChange').mockImplementation(
+      async (lockedId, tc) => {
         if (normalised([lockedId])[0] === targetId) {
           await confirmPresident(groupId, admin)
         }
         return lock(lockedId, tc)
-      })
+      }
+    )
 
     await runChapterRenewal(OCT_1_1300)
 
@@ -890,7 +875,7 @@ describe('closing: sync, end-of-window log', () => {
 
   test('keeps the close and still sends the closed email when a sync fails, then fails the job', async () => {
     const { groupId, admin, member } = await unconfirmedChapter()
-    const queue = jest.mocked(QueueService.add)
+    const queue = vi.mocked(QueueService.add)
     queue.mockImplementation(async (name) => {
       if (name === 'SyncSendGridContact') {
         throw new Error('queue down')
@@ -906,10 +891,11 @@ describe('closing: sync, end-of-window log', () => {
 
   test('logs the chapter and fails the job when a read outside the send and close steps throws', async () => {
     const { groupId } = await unconfirmedChapter()
-    jest
-      .spyOn(NTHSRenewalRepo, 'getRenewalClosedEmailRecipients')
-      .mockRejectedValueOnce(new Error('read failed'))
-    const error = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+    vi.spyOn(
+      NTHSRenewalRepo,
+      'getRenewalClosedEmailRecipients'
+    ).mockRejectedValueOnce(new Error('read failed'))
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => logger)
 
     await expect(runJob(groupId, OCT_1_1300)).rejects.toThrow('read failed')
 
@@ -923,15 +909,15 @@ describe('closing: sync, end-of-window log', () => {
     const failing = await unconfirmedChapter()
     const lock = NTHSGroupsRepo.lockGroupForMemberChange
     const [failingId] = normalised([failing.groupId])
-    jest
-      .spyOn(NTHSGroupsRepo, 'lockGroupForMemberChange')
-      .mockImplementation(async (groupId, tc) => {
+    vi.spyOn(NTHSGroupsRepo, 'lockGroupForMemberChange').mockImplementation(
+      async (groupId, tc) => {
         if (normalised([groupId])[0] === failingId) {
           throw new Error('lock failed')
         }
         return lock(groupId, tc)
-      })
-    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => logger)
+      }
+    )
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => logger)
 
     await expect(
       runChapterRenewal(at('2026-10-02T10:00:00.000Z'))
@@ -1146,7 +1132,7 @@ describe('staff close email', () => {
   test('a retry after a partial failure emails only who is left', async () => {
     const { groupId, admin, member } = await staffClosedChapter()
     await closeChapter(groupId)
-    const send = jest.mocked(MailService.sendNthsRenewalEmail)
+    const send = vi.mocked(MailService.sendNthsRenewalEmail)
     send.mockImplementation(async (email) => {
       if (emailToUser.get(email) === member) {
         throw new Error('sendgrid down')

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import config from '../../config'
 import logger from '../../logger'
 import { getUuid } from '../../models/pgUtils'
@@ -6,16 +6,16 @@ import * as AzureService from '../../services/AzureService'
 import * as EditorSnapshotService from '../../services/EditorSnapshotService'
 import * as WhiteboardService from '../../services/WhiteboardService'
 
-jest.mock('../../logger')
-jest.mock('../../services/AzureService')
-jest.mock('../../services/WhiteboardService')
+vi.mock(import('../../logger'))
+vi.mock(import('../../services/AzureService'))
+vi.mock(import('../../services/WhiteboardService'))
 
-const mockedAzureService = mocked(AzureService)
-const mockedWhiteboardService = mocked(WhiteboardService)
+const mockedAzureService = vi.mocked(AzureService)
+const mockedWhiteboardService = vi.mocked(WhiteboardService)
 
 beforeEach(() => {
-  jest.clearAllMocks()
-  jest.resetAllMocks()
+  vi.clearAllMocks()
+  vi.resetAllMocks()
 })
 
 const whiteboardDocMock = `B0:Vg1:mja7b7ag;Clpl2v9;0:2/Vg11;20;{"$type":"PageNode"};`
@@ -31,7 +31,7 @@ describe('generateWhiteboardSnapshot', () => {
 
   test('Should render a snapshot buffer when zwibbler saves successfully', async () => {
     mockedWhiteboardService.loadZwibbler.mockResolvedValueOnce({
-      save: jest.fn().mockResolvedValueOnce('raw-binary'),
+      save: vi.fn().mockResolvedValueOnce('raw-binary'),
     })
 
     const result =
@@ -43,7 +43,7 @@ describe('generateWhiteboardSnapshot', () => {
   test('Should log and return undefined if zwibbler.save() throws', async () => {
     const error = new Error('save failed')
     mockedWhiteboardService.loadZwibbler.mockResolvedValueOnce({
-      save: jest.fn().mockRejectedValueOnce(error),
+      save: vi.fn().mockRejectedValueOnce(error),
     })
 
     const result =
@@ -95,7 +95,7 @@ describe('getWhiteboardSnapshot', () => {
     )
 
     mockedWhiteboardService.loadZwibbler.mockResolvedValueOnce({
-      save: jest.fn().mockRejectedValueOnce(new Error('save failed')),
+      save: vi.fn().mockRejectedValueOnce(new Error('save failed')),
     })
 
     const result = await EditorSnapshotService.getWhiteboardSnapshot(sessionId)
@@ -112,7 +112,7 @@ describe('getWhiteboardSnapshot', () => {
       whiteboardDocMock
     )
     mockedWhiteboardService.loadZwibbler.mockResolvedValueOnce({
-      save: jest.fn().mockResolvedValueOnce(rawBinary),
+      save: vi.fn().mockResolvedValueOnce(rawBinary),
     })
 
     const result = await EditorSnapshotService.getWhiteboardSnapshot(sessionId)

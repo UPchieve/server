@@ -1,38 +1,44 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
-import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
+import {
+  NextFunction,
+  Request as ExpressRequest,
+  Response as ExpressResponse,
+} from 'express'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeVerify } from '../../../router/api/verify'
 import * as VerificationService from '../../../services/VerificationService'
 import { AlreadyInUseError, TwilioError } from '../../../models/Errors'
 import { buildUser, getPhoneNumber } from '../../mocks/generate'
 
-const addCustomAttribute = jest.fn()
+const addCustomAttribute = vi.fn()
 
-function checkRecaptcha(
-  _req: ExpressRequest<string, unknown>,
+async function checkRecaptcha(
+  _req: ExpressRequest,
   _res: ExpressResponse,
-  next: () => void
-): void {
+  next: NextFunction
+): Promise<void> {
   next()
 }
 
-jest.mock('../../../services/VerificationService')
-jest.mock('../../../utils/auth-utils', () => ({
-  authPassport: {
-    checkRecaptcha,
-  },
-}))
-jest.mock('newrelic', () => ({
-  __esModule: true,
-  default: {
-    addCustomAttribute: (...args: unknown[]) => addCustomAttribute(...args),
-  },
-}))
-jest.mock('../../../logger')
+vi.mock(import('../../../services/VerificationService'))
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const { mockAuthPassport } = await import('../../mocks/auth-passport')
+  return { authPassport: mockAuthPassport({ checkRecaptcha }) }
+})
+vi.mock<{ default: Partial<typeof import('newrelic')> }>(
+  import('newrelic'),
+  () => ({
+    __esModule: true,
+    default: {
+      addCustomAttribute: (...args: unknown[]) => addCustomAttribute(...args),
+    },
+  })
+)
+vi.mock(import('../../../logger'))
 
-const mockedVerificationService = mocked(VerificationService)
-const actualVerificationService = jest.requireActual<
+const mockedVerificationService = vi.mocked(VerificationService)
+const actualVerificationService = await vi.importActual<
   typeof VerificationService
 >('../../../services/VerificationService')
 
@@ -64,7 +70,7 @@ const smsVerificationMethod = 'sms'
 
 describe('routeVerify', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
     mockedVerificationService.asInitiateVerificationData.mockImplementation(
       actualVerificationService.asInitiateVerificationData

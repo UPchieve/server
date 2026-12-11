@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 
 import * as UserRepo from '../../models/User/queries'
 import * as VolunteerPartnerOrgRepo from '../../models/VolunteerPartnerOrg/queries'
@@ -28,26 +28,31 @@ import {
 import { getDbUlid } from '../../models/pgUtils'
 
 // Mocks
-jest.mock('../../models/User/queries')
-const mockedUserRepo = mocked(UserRepo)
-jest.mock('../../models/School/queries')
-jest.mock('../../models/ZipCode/queries')
-jest.mock('../../models/StudentPartnerOrg/queries')
-const mockedVolunteerPartnerOrgRepo = mocked(VolunteerPartnerOrgRepo)
-jest.mock('../../models/VolunteerPartnerOrg/queries')
-const mockedUserCtrl = mocked(UserCtrl)
-jest.mock('../../controllers/UserCtrl')
-const mockedNotificationsRepo = mocked(NotificationsRepo)
-jest.mock('../../models/Notification/queries')
-const mockedReferralService = mocked(ReferralService)
-jest.mock('../../services/ReferralService')
+vi.mock(import('../../models/User/queries'))
+const mockedUserRepo = vi.mocked(UserRepo)
+vi.mock(import('../../models/School/queries'))
+vi.mock(import('../../models/ZipCode/queries'))
+vi.mock(import('../../models/StudentPartnerOrg/queries'))
+const mockedVolunteerPartnerOrgRepo = vi.mocked(VolunteerPartnerOrgRepo)
+vi.mock(import('../../models/VolunteerPartnerOrg/queries'))
+const mockedUserCtrl = vi.mocked(UserCtrl)
+vi.mock(import('../../controllers/UserCtrl'))
+const mockedNotificationsRepo = vi.mocked(NotificationsRepo)
+vi.mock(import('../../models/Notification/queries'))
+const mockedReferralService = vi.mocked(ReferralService)
+vi.mock(import('../../services/ReferralService'))
 
-jest.mock('../../services/VolunteerService')
-jest.mock('../../services/MailService')
-jest.mock('../../models/EmailDomainBlocklist')
-jest.mock('../../services/QueueService', () => ({
-  add: jest.fn(),
-}))
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../models/EmailDomainBlocklist'))
+vi.mock<{
+  default: Pick<typeof import('../../services/QueueService').default, 'add'>
+}>(import('../../services/QueueService'), () => {
+  const mod = {
+    add: vi.fn(),
+  }
+  return { ...mod, default: mod }
+})
 
 describe('Utils tests', () => {
   test('Check valid password', () => {
@@ -62,7 +67,10 @@ describe('Utils tests', () => {
       return checkPassword('Pass123')
     }
     expect(password).toThrow(
-      new InputError('Password must be min 8 characters long')
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'Password must be min 8 characters long',
+      })
     )
   })
 
@@ -71,9 +79,10 @@ describe('Utils tests', () => {
       return checkPassword('password123')
     }
     expect(password).toThrow(
-      new RegistrationError(
-        'Password must contain at least one uppercase letter'
-      )
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Password must contain at least one uppercase letter',
+      })
     )
   })
 
@@ -82,9 +91,10 @@ describe('Utils tests', () => {
       return checkPassword('PASSWORD123')
     }
     expect(password).toThrow(
-      new RegistrationError(
-        'Password must contain at least one lowercase letter'
-      )
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Password must contain at least one lowercase letter',
+      })
     )
   })
 
@@ -93,14 +103,17 @@ describe('Utils tests', () => {
       return checkPassword('PasswordABC')
     }
     expect(password).toThrow(
-      new RegistrationError('Password must contain at least one number')
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Password must contain at least one number',
+      })
     )
   })
 })
 
 describe('Registration tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   // Test objects
@@ -133,7 +146,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.checkCredential(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new InputError('Must supply an email and password for registration')
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'Must supply an email and password for registration',
+      })
     )
   })
 
@@ -143,7 +159,12 @@ describe('Registration tests', () => {
         email: plainUser.email,
         password: 'Ab1' + 'x'.repeat(70), // 3+70=73
       })
-    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
+    ).rejects.toThrow(
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'Password must be at most 72 bytes long',
+      })
+    )
   })
 
   test('Check invalid credentials via no password', async () => {
@@ -155,7 +176,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.checkCredential(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new InputError('Must supply an email and password for registration')
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'Must supply an email and password for registration',
+      })
     )
   })
 
@@ -168,7 +192,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.checkCredential(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new RegistrationError('Must supply a valid email address')
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Must supply a valid email address',
+      })
     )
   })
 
@@ -216,7 +243,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.registerVolunteer(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new LookupError('The phone number you entered is already in use')
+      expect.objectContaining({
+        constructor: LookupError,
+        message: 'The phone number you entered is already in use',
+      })
     )
   })
 
@@ -236,7 +266,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.registerPartnerVolunteer(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new RegistrationError('Invalid volunteer partner organization')
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Invalid volunteer partner organization',
+      })
     )
   })
 
@@ -255,9 +288,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.registerPartnerVolunteer(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new RegistrationError(
-        'Invalid email domain for volunteer partner organization'
-      )
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Invalid email domain for volunteer partner organization',
+      })
     )
   })
 
@@ -271,7 +305,10 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.registerVolunteer(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new RegistrationError('Must accept the user agreement')
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Must accept the user agreement',
+      })
     )
   })
 
@@ -312,14 +349,17 @@ describe('Registration tests', () => {
     const t = async <T>(p: T) => await AuthService.registerPartnerVolunteer(p)
 
     await expect(t(payload)).rejects.toThrow(
-      new RegistrationError('Must accept the user agreement')
+      expect.objectContaining({
+        constructor: RegistrationError,
+        message: 'Must accept the user agreement',
+      })
     )
   })
 })
 
 describe('Password reset tests', () => {
   beforeEach(async () => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   // test objects
@@ -374,7 +414,12 @@ describe('Password reset tests', () => {
         newpassword: password,
         token: '0123456789abcdef0123456789abcdef',
       })
-    ).rejects.toThrow(new InputError('Password must be at most 72 bytes long'))
+    ).rejects.toThrow(
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'Password must be at most 72 bytes long',
+      })
+    )
     expect(mockedUserRepo.updateUserPasswordById).not.toHaveBeenCalled()
   })
 
@@ -385,7 +430,10 @@ describe('Password reset tests', () => {
     const t = async <T>(p: T) => await AuthService.sendReset(p)
 
     await expect(t(badEmail)).rejects.toThrow(
-      new LookupError(`No account with ${badEmail} found`)
+      expect.objectContaining({
+        constructor: LookupError,
+        message: `No account with ${badEmail} found`,
+      })
     )
   })
 
@@ -411,9 +459,11 @@ describe('Password reset tests', () => {
     }
 
     await expect(AuthService.confirmReset(payload)).rejects.toThrow(
-      new ResetError(
-        'Invalid password reset token. Please use the link provided in the latest password reset email you received from UPchieve.'
-      )
+      expect.objectContaining({
+        constructor: ResetError,
+        message:
+          'Invalid password reset token. Please use the link provided in the latest password reset email you received from UPchieve.',
+      })
     )
   })
 
@@ -428,9 +478,11 @@ describe('Password reset tests', () => {
     }
 
     await expect(AuthService.confirmReset(payload)).rejects.toThrow(
-      new LookupError(
-        'No account found with provided password reset token. Please use the link provided in the latest password reset email you received from UPchieve.'
-      )
+      expect.objectContaining({
+        constructor: LookupError,
+        message:
+          'No account found with provided password reset token. Please use the link provided in the latest password reset email you received from UPchieve.',
+      })
     )
   })
 
@@ -445,7 +497,10 @@ describe('Password reset tests', () => {
     }
 
     await expect(AuthService.confirmReset(payload)).rejects.toThrow(
-      new ResetError('Email did not match the password reset token.')
+      expect.objectContaining({
+        constructor: ResetError,
+        message: 'Email did not match the password reset token.',
+      })
     )
   })
 
@@ -460,7 +515,10 @@ describe('Password reset tests', () => {
     }
 
     await expect(AuthService.confirmReset(payload)).rejects.toThrow(
-      new ResetError('The passwords you entered do not match.')
+      expect.objectContaining({
+        constructor: ResetError,
+        message: 'The passwords you entered do not match.',
+      })
     )
   })
 })

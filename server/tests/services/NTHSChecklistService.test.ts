@@ -1,3 +1,4 @@
+import { describe, test, expect, vi, type MockedFunction } from 'vitest'
 import {
   ChecklistSource,
   ChecklistWorksheet,
@@ -141,7 +142,7 @@ describe('NTHSChecklistService', () => {
   })
 
   test('ignores the README worksheet without validating or reading it', async () => {
-    const readReadmeRows = jest.fn()
+    const readReadmeRows = vi.fn()
     const checklist = await parseChecklist({
       spreadsheetId: 'spreadsheet-id',
       worksheets: [
@@ -309,7 +310,7 @@ describe('NTHSChecklistService', () => {
 
   test('caches a valid result and serves it for a full TTL when refresh fails', async () => {
     let now = 0
-    const source: jest.MockedFunction<ChecklistSource> = jest
+    const source: MockedFunction<ChecklistSource> = vi
       .fn()
       .mockResolvedValueOnce({
         spreadsheetId: 'spreadsheet-id',
@@ -330,7 +331,7 @@ describe('NTHSChecklistService', () => {
   })
 
   test('does not cache an invalid initial result', async () => {
-    const source = jest.fn().mockResolvedValue({
+    const source = vi.fn().mockResolvedValue({
       spreadsheetId: 'spreadsheet-id',
       worksheets: [worksheet([{ ...validRow, active: 'sometimes' }])],
     })

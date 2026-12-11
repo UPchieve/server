@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import sgMail from '@sendgrid/mail'
 import {
   sendVerification,
@@ -5,18 +6,20 @@ import {
 } from '../../services/MailService'
 import { getEmailDomainBlocklistEntry } from '../../models/EmailDomainBlocklist'
 
-jest.mock('@sendgrid/mail', () => ({
+vi.mock<{
+  default: Pick<typeof sgMail, 'setApiKey' | 'send'>
+}>(import('@sendgrid/mail'), () => ({
   __esModule: true,
   default: {
-    setApiKey: jest.fn(),
-    send: jest.fn(),
+    setApiKey: vi.fn(),
+    send: vi.fn(),
   },
 }))
-jest.mock('../../models/EmailDomainBlocklist')
-jest.mock('../../utils/environments')
+vi.mock(import('../../models/EmailDomainBlocklist'))
+vi.mock(import('../../utils/environments'))
 
-const mockedSend = jest.mocked(sgMail.send)
-const mockedGetBlocklistEntry = jest.mocked(getEmailDomainBlocklistEntry)
+const mockedSend = vi.mocked(sgMail.send)
+const mockedGetBlocklistEntry = vi.mocked(getEmailDomainBlocklistEntry)
 
 function sendBulk(addresses: string[]) {
   return sendNTHSCandidateApplicationDenied(
@@ -25,7 +28,7 @@ function sendBulk(addresses: string[]) {
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   mockedGetBlocklistEntry.mockImplementation(async (domain) =>
     domain === 'blocked.com' ? { id: 1, domain } : undefined
   )

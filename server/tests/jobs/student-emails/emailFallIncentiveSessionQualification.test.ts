@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import emailFallIncentiveSessionQualification, {
   EmailFallIncentiveSessionQualificationJobData,
 } from '../../../worker/jobs/student-emails/emailFallIncentiveSessionQualification'
@@ -14,20 +14,20 @@ import logger from '../../../logger'
 import config from '../../../config'
 import { EVENTS } from '../../../constants'
 
-jest.mock('../../../logger')
-jest.mock('../../../services/MailService')
-jest.mock('../../../services/SessionService')
-jest.mock('../../../services/NotificationService')
-jest.mock('../../../services/IncentiveProgramService')
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/SessionService'))
+vi.mock(import('../../../services/NotificationService'))
+vi.mock(import('../../../services/IncentiveProgramService'))
 
-const mockedSessionService = mocked(SessionService)
-const mockedMailService = mocked(MailService)
-const mockedNotificationService = mocked(NotificationService)
-const mockedIncentiveProgramService = mocked(IncentiveProgramService)
+const mockedSessionService = vi.mocked(SessionService)
+const mockedMailService = vi.mocked(MailService)
+const mockedNotificationService = vi.mocked(NotificationService)
+const mockedIncentiveProgramService = vi.mocked(IncentiveProgramService)
 
 describe('emailFallIncentiveSessionQualification', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('Should do nothing if no fall incentive data is available', async () => {

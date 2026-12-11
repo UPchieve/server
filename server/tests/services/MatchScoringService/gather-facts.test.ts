@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import * as SessionRepo from '../../../models/Session'
 import { getDbUlid } from '../../../models/pgUtils'
 import { rankCoaches } from '../../../services/MatchScoringService'
@@ -9,11 +10,11 @@ import { minutesInMs } from '../../../utils/time-utils'
 import config from '../../../config'
 import logger from '../../../logger'
 
-jest.mock('../../../models/Session')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/Session'))
+vi.mock(import('../../../logger'))
 
-const mockedSessionRepo = jest.mocked(SessionRepo)
-const mockedLogger = jest.mocked(logger)
+const mockedSessionRepo = vi.mocked(SessionRepo)
+const mockedLogger = vi.mocked(logger)
 const NOW = new Date('2026-01-01T12:00:00Z')
 
 function minutesAgo(minutes: number) {
@@ -22,14 +23,14 @@ function minutesAgo(minutes: number) {
 
 describe('rankCoaches', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ now: NOW })
-    jest.clearAllMocks()
+    vi.useFakeTimers({ now: NOW })
+    vi.clearAllMocks()
     mockedSessionRepo.getLastSessionEndedAtByVolunteerIds.mockResolvedValue([])
     mockedSessionRepo.getSessionCountsSinceByVolunteerIds.mockResolvedValue([])
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   test('loads each fact the scorecard needs for every coach', async () => {

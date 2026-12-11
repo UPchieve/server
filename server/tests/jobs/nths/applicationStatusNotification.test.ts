@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
 import config from '../../../config'
 import * as NthsApplicationRepo from '../../../models/NTHSApplication'
@@ -7,13 +8,13 @@ import notifyApplicants, {
   JobData,
 } from '../../../worker/jobs/nths/applicationStatusNotification'
 
-jest.mock('../../../models/NTHSApplication')
-jest.mock('../../../services/MailService')
-jest.mock('../../../services/NotificationService')
+vi.mock(import('../../../models/NTHSApplication'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/NotificationService'))
 
-const mockedApplications = jest.mocked(NthsApplicationRepo)
-const mockedMail = jest.mocked(MailService)
-const mockedNotifications = jest.mocked(NotificationService)
+const mockedApplications = vi.mocked(NthsApplicationRepo)
+const mockedMail = vi.mocked(MailService)
+const mockedNotifications = vi.mocked(NotificationService)
 
 const JOB = {
   data: {
@@ -22,7 +23,7 @@ const JOB = {
 } as Job<JobData>
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   mockedApplications.needsDenialEmail.mockResolvedValue([])
   mockedApplications.needsApprovalEmail.mockResolvedValue([])
   mockedMail.sendNTHSCandidateApplicationApproved.mockResolvedValue()

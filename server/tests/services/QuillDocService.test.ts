@@ -1,13 +1,14 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as QuillDocService from '../../services/QuillDocService'
 import logger from '../../logger'
 
-jest.mock('../../logger')
+vi.mock(import('../../logger'))
 
 const base64Image =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII='
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 })
 
 describe('removeImageInsertsFromQuillDoc', () => {

@@ -1,15 +1,30 @@
-import { mocked } from 'jest-mock'
+// The pool is built at import time, not in beforeAll: test files call getClient()
+// at module top level, which runs before any hook.
+import { afterAll, vi } from 'vitest'
+import { Pool } from 'pg'
 import * as PgClient from '../../db'
 
-jest.unmock('pg')
-jest.mock('../../db')
-const mockedClient = mocked(PgClient)
-// @ts-ignore
-mockedClient.getClient.mockReturnValue(global.__TEST_DB_CLIENT__)
-// @ts-ignore
-mockedClient.getRoClient.mockReturnValue(global.__TEST_DB_CLIENT__)
+vi.mock(import('../../db'))
 
+const pool = new Pool({
+  database: process.env.POSTGRES_DB || 'upchieve',
+  user: process.env.POSTGRES_USER || 'admin',
+  password: process.env.POSTGRES_PASSWORD || 'Password123',
+  port: Number(process.env.DB_PORT || (process.env.CI ? 5432 : 5502)),
+  host: process.env.CI ? 'postgres' : 'localhost',
+})
+pool.on('connect', async (client) => {
+  await client.query('SET search_path TO upchieve;')
+})
+globalThis.__TEST_DB_CLIENT__ = pool
+
+const mockedClient = vi.mocked(PgClient)
+mockedClient.getClient.mockReturnValue(pool)
+mockedClient.getRoClient.mockReturnValue(pool)
 mockedClient.runInTransaction.mockImplementation(async (cb) => {
-  // @ts-ignore
-  return cb(global.__TEST_DB_CLIENT__)
+  return cb(pool)
+})
+
+afterAll(async () => {
+  await pool.end()
 })

@@ -1,4 +1,4 @@
-import './mocks'
+import { describe, test, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { faker } from '@faker-js/faker'
 import {
   registerStudent,
@@ -37,9 +37,27 @@ import {
 } from './fixtures'
 import { Issuer } from '../../../services/FederatedCredentialService'
 
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../models/Student/queries'))
+vi.mock(import('../../../models/Teacher/queries'))
+vi.mock(import('../../../models/StudentPartnerOrg/queries'))
+vi.mock(import('../../../models/SignUpSource/queries'))
+vi.mock(import('../../../models/UserSessionMetrics/queries'))
+vi.mock(import('../../../models/UserProductFlags/queries'))
+vi.mock(import('../../../models/UserAction/queries'))
+vi.mock(import('../../../models/FederatedCredential/queries'))
+vi.mock(import('../../../models/UsersSchools'))
+vi.mock(import('../../../models/UsersGradeLevels'))
+vi.mock(import('../../../services/AuthService'))
+vi.mock(import('../../../services/EligibilityService'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/ReferralService'))
+vi.mock(import('../../../services/TeacherService'))
+vi.mock(import('../../../utils/auth-utils'))
+
 describe('rosterPartnerStudents', () => {
   beforeAll(() => installAuthAndSignupMocks('Roster'))
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test('validates input', async () => {
     const data = buildRosterStudent({ proxyEmail: faker.internet.email() })
@@ -163,7 +181,7 @@ describe('rosterPartnerStudents', () => {
 
 describe('registerStudent', () => {
   beforeAll(() => installAuthAndSignupMocks('Roster'))
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test('adds user, student_profile, and other user-related rows', async () => {
     const USER_ID = 'registerStudentAll'
@@ -291,7 +309,12 @@ describe('registerStudent', () => {
           issuer: 'https://accounts.google.com',
         })
       )
-    ).rejects.toThrow(new InputError('No authentication method provided.'))
+    ).rejects.toThrow(
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'No authentication method provided.',
+      })
+    )
     expect(mockedUserRepo.createUser).not.toHaveBeenCalled()
   })
 
@@ -474,12 +497,17 @@ describe('registerStudent', () => {
   test('throws if no authentication method provided', async () => {
     await expect(
       registerStudent(buildStudent({ password: undefined }))
-    ).rejects.toThrow(new InputError('No authentication method provided.'))
+    ).rejects.toThrow(
+      expect.objectContaining({
+        constructor: InputError,
+        message: 'No authentication method provided.',
+      })
+    )
   })
 })
 
 describe('upsertStudent', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test('upserts the student with the correct params', async () => {
     const data = {
@@ -760,7 +788,7 @@ describe('upsertStudent', () => {
 
 describe('registerTeacher', () => {
   beforeAll(() => installAuthAndSignupMocks('Other'))
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => vi.clearAllMocks())
 
   test.each([Issuer.CLEVER, Issuer.CLASSLINK])(
     'accepts a dotted teacher surname from %s',

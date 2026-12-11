@@ -1,3 +1,4 @@
+import { test, expect } from 'vitest'
 import createNewAvailability from '../../utils/create-new-availability'
 import { noHoursSelected } from '../mocks/volunteer-availability'
 

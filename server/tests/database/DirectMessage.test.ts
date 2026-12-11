@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect } from 'vitest'
 import { getClient } from '../../db'
 import config from '../../config'
 import * as DirectMessageRepo from '../../models/DirectMessage'

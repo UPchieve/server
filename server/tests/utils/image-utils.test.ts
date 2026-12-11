@@ -1,12 +1,13 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import sharp from 'sharp'
 import * as ImageUtils from '../../utils/image-utils'
 import { parse } from 'file-type-mime'
 
-jest.mock('file-type-mime')
+vi.mock(import('file-type-mime'))
 
-const mockedParse = jest.mocked(parse)
+const mockedParse = vi.mocked(parse)
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 it('isPdf', () => {
   mockedParse.mockReturnValueOnce({

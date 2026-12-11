@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect, beforeAll, afterEach } from 'vitest'
 import { getClient } from '../../db'
 import * as ModerationInfractionsRepo from '../../models/ModerationInfractions'
 import { buildSessionRow } from '../mocks/generate'

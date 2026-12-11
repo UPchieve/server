@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp } from '../../mock-app'
 import { routes } from '../../../router/api'
@@ -7,114 +8,121 @@ import config from '../../../config'
 import { buildVolunteer } from '../../mocks/generate'
 import { AppVolunteer } from '../../types'
 
-jest.mock('../../../router/api/volunteers', () => ({
-  routeVolunteers: jest.fn(),
+vi.mock(import('../../../router/api/volunteers'), () => ({
+  routeVolunteers: vi.fn(),
 }))
-jest.mock('../../../router/api/verify', () => ({
-  routeVerify: jest.fn(),
+vi.mock(import('../../../router/api/verify'), () => ({
+  routeVerify: vi.fn(),
 }))
-jest.mock('../../../router/api/session', () => ({
-  routeSession: jest.fn(),
+vi.mock(import('../../../router/api/session'), () => ({
+  routeSession: vi.fn(),
 }))
-jest.mock('../../../router/api/calendar', () => ({
-  routeCalendar: jest.fn(),
+vi.mock(import('../../../router/api/calendar'), () => ({
+  routeCalendar: vi.fn(),
 }))
-jest.mock('../../../router/api/sockets', () => ({
-  routeSockets: jest.fn(),
+vi.mock(import('../../../router/api/sockets'), () => ({
+  routeSockets: vi.fn(),
 }))
-jest.mock('../../../router/api/moderate', () => ({
-  routeModeration: jest.fn(),
+vi.mock(import('../../../router/api/moderate'), () => ({
+  routeModeration: vi.fn(),
 }))
-jest.mock('../../../router/api/push-token', () => ({
-  routePushToken: jest.fn(),
+vi.mock(import('../../../router/api/push-token'), () => ({
+  routePushToken: vi.fn(),
 }))
-jest.mock('../../../router/api/reports', () => ({
-  routeReports: jest.fn(),
+vi.mock(import('../../../router/api/reports'), () => ({
+  routeReports: vi.fn(),
 }))
-jest.mock('../../../router/api/survey', () => ({
-  routeSurvey: jest.fn(),
+vi.mock(import('../../../router/api/survey'), () => ({
+  routeSurvey: vi.fn(),
 }))
-jest.mock('../../../router/api/stats', () => ({
-  routes: jest.fn(),
+vi.mock(import('../../../router/api/stats'), () => ({
+  routes: vi.fn(),
 }))
-jest.mock('../../../router/api/training', () => ({
-  routeTraining: jest.fn(),
+vi.mock(import('../../../router/api/training'), () => ({
+  routeTraining: vi.fn(),
 }))
-jest.mock('../../../router/api/user', () => ({
-  routeUser: jest.fn(),
+vi.mock(import('../../../router/api/user'), () => ({
+  routeUser: vi.fn(),
 }))
-jest.mock('../../../router/api/product-flags', () => ({
-  routeProductFlags: jest.fn(),
+vi.mock(import('../../../router/api/product-flags'), () => ({
+  routeProductFlags: vi.fn(),
 }))
-jest.mock('../../../router/api/students', () => ({
-  routeStudents: jest.fn(),
+vi.mock(import('../../../router/api/students'), () => ({
+  routeStudents: vi.fn(),
 }))
-jest.mock('../../../router/api/subjects', () => ({
-  routeSubjects: jest.fn(),
+vi.mock(import('../../../router/api/subjects'), () => ({
+  routeSubjects: vi.fn(),
 }))
-jest.mock('../../../router/api/progress-reports', () => ({
-  routeProgressReports: jest.fn(),
+vi.mock(import('../../../router/api/progress-reports'), () => ({
+  routeProgressReports: vi.fn(),
 }))
-jest.mock('../../../router/api/teachers', () => ({
-  routeTeachers: jest.fn(),
+vi.mock(import('../../../router/api/teachers'), () => ({
+  routeTeachers: vi.fn(),
 }))
-jest.mock('../../../router/api/admin', () => ({
-  routeAdmin: jest.fn(),
+vi.mock(import('../../../router/api/admin'), () => ({
+  routeAdmin: vi.fn(),
 }))
-jest.mock('../../../router/api/voice-messages', () => ({
-  routeVoiceMessages: jest.fn(),
+vi.mock(import('../../../router/api/voice-messages'), () => ({
+  routeVoiceMessages: vi.fn(),
 }))
-jest.mock('../../../router/api/tutor-bot', () => ({
-  routeTutorBot: jest.fn(),
+vi.mock(import('../../../router/api/tutor-bot'), () => ({
+  routeTutorBot: vi.fn(),
 }))
-jest.mock('../../../router/api/assignments', () => ({
-  routeAssignments: jest.fn(),
+vi.mock(import('../../../router/api/assignments'), () => ({
+  routeAssignments: vi.fn(),
 }))
-jest.mock('../../../router/api/rewards', () => ({
-  routeRewards: jest.fn(),
+vi.mock(import('../../../router/api/rewards'), () => ({
+  routeRewards: vi.fn(),
 }))
-jest.mock('../../../router/api/nths-groups', () => ({
-  routeNTHSGroups: jest.fn(),
+vi.mock(import('../../../router/api/nths-groups'), () => ({
+  routeNTHSGroups: vi.fn(),
 }))
 
-jest.mock('../../../middleware/add-last-activity', () => ({
-  addLastActivity(req: unknown, res: unknown, next: () => void): void {
+vi.mock(import('../../../middleware/add-last-activity'), () => ({
+  async addLastActivity(
+    req: unknown,
+    res: unknown,
+    next: () => void
+  ): Promise<void> {
     next()
   },
 }))
 
-jest.mock('../../../middleware/add-user-action', () => ({
-  addUserAction(req: unknown, res: unknown, next: () => void): void {
+vi.mock(import('../../../middleware/add-user-action'), () => ({
+  async addUserAction(
+    req: unknown,
+    res: unknown,
+    next: () => void
+  ): Promise<void> {
     next()
   },
 }))
 
 let mockUser: AppVolunteer | undefined = buildVolunteer()
 
-jest.mock('../../../utils/auth-utils', () => ({
-  authPassport: {
-    isAuthenticated(
-      req: { user?: { id: string } },
-      _res: Response,
-      next: () => void
-    ): void {
-      req.user = mockUser
-      next()
-    },
-    isAdminOnly(_req: unknown, _res: unknown, next: () => void): void {
-      next()
-    },
-    isAdmin(_req: unknown, _res: unknown, next: () => void): void {
-      next()
-    },
-  },
-}))
-jest.mock('../../../models/User')
-jest.mock('../../../services/MailService')
-jest.mock('../../../clients/twilio')
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const { mockAuthPassport } = await import('../../mocks/auth-passport')
+  return {
+    authPassport: mockAuthPassport({
+      isAuthenticated(req, _res, next) {
+        req.user = mockUser
+        next()
+      },
+      isAdminOnly(_req, _res, next) {
+        next()
+      },
+      isAdmin(_req, _res, next) {
+        next()
+      },
+    }),
+  }
+})
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../clients/twilio'))
 
-const mockedUserModel = jest.mocked(UserModel)
-const mockedTwilioClient = jest.mocked(TwilioClient)
+const mockedUserModel = vi.mocked(UserModel)
+const mockedTwilioClient = vi.mocked(TwilioClient)
 
 const app = mockApp()
 routes(app, {} as never)
@@ -130,7 +138,7 @@ function buildReferralLink(referralCode: string) {
 
 describe('routes defined in router/api/index', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
   })
 

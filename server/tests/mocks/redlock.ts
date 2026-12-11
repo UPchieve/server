@@ -3,7 +3,7 @@
 // scripts, so the real Redlock can never acquire a lock in tests. this
 // stand-in runs `using` calls for the same key one at a time, in process.
 // use with:
-// jest.mock('@sesamecare-oss/redlock', () => jest.requireActual('<path>/mocks/redlock'))
+// vi.mock(import('@sesamecare-oss/redlock'), () => vi.importActual('<path>/mocks/redlock'))
 const queues = new Map<string, Promise<unknown>>()
 
 export class Redlock {

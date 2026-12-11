@@ -1,3 +1,4 @@
+import { describe, test, it, expect, beforeEach, vi } from 'vitest'
 import type { UserTrainingCourseProgress } from '../../types/training'
 import * as VolunteerService from '../../services/VolunteerService'
 import * as VolunteerRepo from '../../models/Volunteer'
@@ -14,7 +15,6 @@ import {
   TRAINING_QUIZZES,
   USER_BAN_TYPES,
 } from '../../constants'
-import { mocked } from 'jest-mock'
 import { VolunteerOccupations } from '../../models/Volunteer'
 import { hasCompletedVolunteerTraining } from '../../services/VolunteerService'
 import { buildVolunteerContactInfo } from '../mocks/generate'
@@ -23,24 +23,29 @@ import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as UsersGradeLevelRepo from '../../models/UsersGradeLevels'
 import { getDbUlid } from '../../models/pgUtils'
 
-jest.mock('../../services/ReferralService')
-const mockedReferralService = mocked(ReferralService)
-jest.mock('../../models/Volunteer')
-jest.mock('../../models/Session')
-jest.mock('../../models/UsersSchools')
-jest.mock('../../services/QueueService', () => ({
-  add: jest.fn(),
+vi.mock(import('../../services/ReferralService'))
+const mockedReferralService = vi.mocked(ReferralService)
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../models/UsersSchools'))
+vi.mock<{
+  default: Pick<typeof import('../../services/QueueService').default, 'add'>
+}>(import('../../services/QueueService'), () => {
+  const mod = {
+    add: vi.fn(),
+  }
+  return { ...mod, default: mod }
+})
+vi.mock(import('../../services/AnalyticsService'), () => ({
+  captureEvent: vi.fn(),
 }))
-jest.mock('../../services/AnalyticsService', () => ({
-  captureEvent: jest.fn(),
-}))
-jest.mock('../../models/UserAction')
-jest.mock('../../models/UsersGradeLevels')
+vi.mock(import('../../models/UserAction'))
+vi.mock(import('../../models/UsersGradeLevels'))
 
-const mockedVolunteerRepo = mocked(VolunteerRepo)
-const mockedUsersGradeLevelRepo = mocked(UsersGradeLevelRepo)
-const mockedUsersSchoolsRepo = mocked(UsersSchoolsRepo)
-const mockedUserActionsRepo = mocked(UserActionRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
+const mockedUsersGradeLevelRepo = vi.mocked(UsersGradeLevelRepo)
+const mockedUsersSchoolsRepo = vi.mocked(UsersSchoolsRepo)
+const mockedUserActionsRepo = vi.mocked(UserActionRepo)
 const mockVolunteer = {
   id: 'volunteer123',
   firstName: 'Volunteer',
@@ -64,7 +69,7 @@ const mockIp = 'mock-ip'
 const tc = {} as TransactionClient
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 
   mockedVolunteerRepo.getVolunteerTrainingCourses.mockResolvedValue({
     [TRAINING.UPCHIEVE_101]: {
@@ -185,7 +190,7 @@ describe('hasCompletedVolunteerTraining', () => {
     })
     const actual = await hasCompletedVolunteerTraining(mockVolunteer.id)
     expect(actual).toEqual(false)
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('Is true if they have all the required certifications', async () => {
@@ -341,7 +346,7 @@ describe('submitBackgroundInfo', () => {
     signupSourceId: undefined,
     otherSignupSource: undefined,
     highSchoolId: null,
-    gradeLevel: '9th',
+    gradeLevel: GRADES.NINTH,
   }
 
   describe('User action', () => {
@@ -396,7 +401,7 @@ describe('submitBackgroundInfo', () => {
 
     it.each([GRADES.COLLEGE, GRADES.NINTH])(
       'Records grade level',
-      async (gradeLevel: string) => {
+      async (gradeLevel: GRADES) => {
         const volunteer = buildVolunteerContactInfo()
         mockedVolunteerRepo.getVolunteerContactInfoById.mockResolvedValue(
           volunteer
@@ -564,9 +569,9 @@ describe('getPastStudentsByVolunteerId', () => {
   })
 
   beforeEach(() => {
-    jest
-      .spyOn(FeatureFlagService, 'isDirectMessagesEnabled')
-      .mockResolvedValue(true)
+    vi.spyOn(FeatureFlagService, 'isDirectMessagesEnabled').mockResolvedValue(
+      true
+    )
   })
 
   test.each([USER_BAN_TYPES.SHADOW, USER_BAN_TYPES.COMPLETE])(

@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import { mockApp } from '../../mock-app'
 import * as EligiblityRouter from '../../../router/eligibility'
@@ -28,20 +28,22 @@ function isAdmin(
   next()
 }
 
-jest.mock('../../../services/SchoolService')
-jest.mock('../../../services/EligibilityService')
-jest.mock('../../../services/IpAddressService')
-jest.mock('../../../services/StudentService')
-jest.mock('../../../models/ZipCode/queries')
-jest.mock('../../../models/IneligibleStudent/queries')
-jest.mock('../../../cache', () => ({
-  rpush: jest.fn(),
+vi.mock(import('../../../services/SchoolService'))
+vi.mock(import('../../../services/EligibilityService'))
+vi.mock(import('../../../services/IpAddressService'))
+vi.mock(import('../../../services/StudentService'))
+vi.mock(import('../../../models/ZipCode/queries'))
+vi.mock(import('../../../models/IneligibleStudent/queries'))
+vi.mock(import('../../../cache'), () => ({
+  rpush: vi.fn(),
 }))
-jest.mock('@sentry/node', () => ({
-  captureException: jest.fn(),
+vi.mock(import('@sentry/node'), () => ({
+  captureException: vi.fn(),
 }))
-jest.mock('../../../utils/auth-utils', () => {
-  const actual = jest.requireActual('../../../utils/auth-utils')
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const actual = await vi.importActual<
+    typeof import('../../../utils/auth-utils')
+  >('../../../utils/auth-utils')
   return {
     ...actual,
     authPassport: {
@@ -50,15 +52,15 @@ jest.mock('../../../utils/auth-utils', () => {
     },
   }
 })
-jest.mock('../../../logger')
+vi.mock(import('../../../logger'))
 
-const mockedSchoolService = mocked(SchoolService)
-const mockedEligibilityService = mocked(EligibilityService)
-const mockedIpAddressService = mocked(IpAddressService)
-const mockedStudentService = mocked(StudentService)
-const mockedZipCodeRepo = mocked(ZipCodeRepo)
-const mockedIneligibleStudentRepo = mocked(IneligibleStudentRepo)
-const mockedCache = mocked(cache)
+const mockedSchoolService = vi.mocked(SchoolService)
+const mockedEligibilityService = vi.mocked(EligibilityService)
+const mockedIpAddressService = vi.mocked(IpAddressService)
+const mockedStudentService = vi.mocked(StudentService)
+const mockedZipCodeRepo = vi.mocked(ZipCodeRepo)
+const mockedIneligibleStudentRepo = vi.mocked(IneligibleStudentRepo)
+const mockedCache = vi.mocked(cache)
 
 const app = mockApp()
 EligiblityRouter.routes(app)
@@ -105,7 +107,7 @@ function buildPartnerSchool(overrides = {}) {
 
 describe('routeSchool', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   describe('POST /check', () => {

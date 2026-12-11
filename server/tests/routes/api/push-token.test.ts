@@ -1,31 +1,34 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockRouter } from '../../mock-app'
 import { routePushToken } from '../../../router/api/push-token'
 import * as PushTokenModel from '../../../models/PushToken'
 import { buildVolunteer } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
-import { Response as ExpressResponse } from 'express'
+import {
+  NextFunction,
+  Request as ExpressRequest,
+  Response as ExpressResponse,
+} from 'express'
 
 let mockUser = buildVolunteer()
 
 function isAuthenticated(
-  req: { user?: typeof mockUser },
+  req: ExpressRequest,
   _res: ExpressResponse,
-  next: () => void
+  next: NextFunction
 ): void {
   req.user = mockUser
   next()
 }
 
-jest.mock('../../../utils/auth-utils', () => ({
-  authPassport: {
-    isAuthenticated,
-  },
-}))
-jest.mock('../../../models/PushToken')
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const { mockAuthPassport } = await import('../../mocks/auth-passport')
+  return { authPassport: mockAuthPassport({ isAuthenticated }) }
+})
+vi.mock(import('../../../models/PushToken'))
 
-const mockedPushTokenModel = mocked(PushTokenModel)
+const mockedPushTokenModel = vi.mocked(PushTokenModel)
 
 const router = mockRouter()
 routePushToken(router)
@@ -41,7 +44,7 @@ function sendPost(path: string, payload?: object): Promise<Response> {
 
 describe('routePushToken', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildVolunteer()
   })
 

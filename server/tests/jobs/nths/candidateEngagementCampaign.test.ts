@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { Job } from 'bull'
 import config from '../../../config'
 import * as NthsApplicationRepo from '../../../models/NTHSApplication'
@@ -7,15 +8,15 @@ import * as NotificationService from '../../../services/NotificationService'
 import * as NTHSGroupsService from '../../../services/NTHSGroupsService'
 import candidateEngagementCampaign from '../../../worker/jobs/nths/candidateEngagementCampaign'
 
-jest.mock('../../../models/NTHSApplication')
-jest.mock('../../../services/MailService')
-jest.mock('../../../services/NotificationService')
-jest.mock('../../../services/NTHSGroupsService')
+vi.mock(import('../../../models/NTHSApplication'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/NotificationService'))
+vi.mock(import('../../../services/NTHSGroupsService'))
 
-const mockedApplications = jest.mocked(NthsApplicationRepo)
-const mockedMail = jest.mocked(MailService)
-const mockedNotifications = jest.mocked(NotificationService)
-const mockedGroups = jest.mocked(NTHSGroupsService)
+const mockedApplications = vi.mocked(NthsApplicationRepo)
+const mockedMail = vi.mocked(MailService)
+const mockedNotifications = vi.mocked(NotificationService)
+const mockedGroups = vi.mocked(NTHSGroupsService)
 
 const NOW = new Date('2026-10-15T14:00:00.000Z')
 const JOB = {
@@ -38,8 +39,8 @@ function president(
 }
 
 beforeEach(() => {
-  jest.useFakeTimers().setSystemTime(NOW)
-  jest.clearAllMocks()
+  vi.useFakeTimers().setSystemTime(NOW)
+  vi.clearAllMocks()
   mockedNotifications.getLatestEmailNotifications.mockResolvedValue([])
   mockedGroups.getActiveMemberCounts.mockResolvedValue([])
   mockedGroups.getTutoringMemberCounts.mockResolvedValue([])
@@ -48,7 +49,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 describe('NTHSCandidateEngagement v3', () => {

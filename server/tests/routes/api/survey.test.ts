@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeSurvey } from '../../../router/api/survey'
 import * as SurveyRepo from '../../../models/Survey'
@@ -13,14 +13,23 @@ import {
   buildSurveyResponse,
 } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
+import type { SurveyQueryResponse } from '../../../models/Survey/types'
 
-jest.mock('../../../models/Survey')
-jest.mock('../../../services/SurveyService')
+vi.mock(import('../../../models/Survey'))
+vi.mock(import('../../../services/SurveyService'))
 
-const mockedSurveyRepo = mocked(SurveyRepo)
-const mockedSurveyService = mocked(SurveyService)
+const mockedSurveyRepo = vi.mocked(SurveyRepo)
+const mockedSurveyService = vi.mocked(SurveyService)
 
 let mockUser = buildUser()
+
+// The survey routes respond without each question's tags.
+function withoutTags(survey: SurveyQueryResponse) {
+  return {
+    ...survey,
+    survey: survey.survey.map(({ tags: _tags, ...question }) => question),
+  }
+}
 
 function mockGetUser() {
   return mockUser
@@ -48,7 +57,7 @@ function sendPost(
 
 describe('routeSurvey', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser()
   })
 
@@ -123,9 +132,7 @@ describe('routeSurvey', () => {
       expect(
         mockedSurveyService.getPresessionSurveyDefinition
       ).toHaveBeenCalledWith(mockUser.id, subject)
-      expect(response.body).toEqual({
-        ...survey,
-      })
+      expect(response.body).toEqual(withoutTags(survey))
     })
   })
 
@@ -187,7 +194,7 @@ describe('routeSurvey', () => {
       expect(
         mockedSurveyService.getPostsessionSurveyDefinition
       ).toHaveBeenCalledWith(sessionId, role)
-      expect(response.body).toEqual({ survey })
+      expect(response.body).toEqual({ survey: withoutTags(survey) })
     })
   })
 
@@ -223,7 +230,7 @@ describe('routeSurvey', () => {
       expect(mockedSurveyRepo.getSimpleSurveyDefinition).toHaveBeenCalledWith(
         'progress-report'
       )
-      expect(response.body).toEqual({ survey })
+      expect(response.body).toEqual({ survey: withoutTags(survey) })
     })
   })
 
@@ -256,7 +263,7 @@ describe('routeSurvey', () => {
       const response = await sendGet('/api/survey/impact-study')
       expect(response.status).toBe(200)
       expect(mockedSurveyService.getImpactSurveyDefinition).toHaveBeenCalled()
-      expect(response.body).toEqual(survey)
+      expect(response.body).toEqual(withoutTags(survey))
     })
   })
 
@@ -286,7 +293,7 @@ describe('routeSurvey', () => {
       expect(
         mockedSurveyService.getLatestImpactStudySurveyResponses
       ).toHaveBeenCalledWith(mockUser.id)
-      expect(response.body).toEqual(survey)
+      expect(response.body).toEqual(withoutTags(survey))
     })
   })
 
@@ -302,7 +309,7 @@ describe('routeSurvey', () => {
       expect(
         mockedSurveyRepo.getSimpleSurveyDefinitionBySurveyId
       ).toHaveBeenCalledWith(survey.surveyId)
-      expect(response.body).toEqual({ survey })
+      expect(response.body).toEqual({ survey: withoutTags(survey) })
     })
   })
 })

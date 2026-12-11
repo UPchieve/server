@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect, vi } from 'vitest'
 import { getClient } from '../../db'
 import { getUuid, Ulid } from '../../models/pgUtils'
 import { getName } from '../mocks/generate'
@@ -35,7 +32,7 @@ import {
   NTHSChapterSchoolFixedError,
 } from '../../models/Errors'
 
-jest.mock('../../services/MailService')
+vi.mock(import('../../services/MailService'))
 
 const client = getClient()
 
@@ -519,13 +516,15 @@ describe('submitCandidateApplication', () => {
     // The id reaches two foreign keys if nothing checks it first, and the
     // resulting Repo error is unmapped, so the client gets a 500 naming the
     // table and constraint.
-    const error = await submit(userId, {
+    const submission = submit(userId, {
       schoolId: getUuid(),
       unlistedSchool: undefined,
-    }).catch((err) => err)
+    })
 
-    expect(error).toBeInstanceOf(InputError)
-    expect(error.message).not.toMatch(/users_schools|foreign key|constraint/)
+    await expect(submission).rejects.toThrow(InputError)
+    await expect(submission).rejects.not.toThrow(
+      /users_schools|foreign key|constraint/
+    )
     expect(await applicationRows(userId)).toHaveLength(0)
   })
 

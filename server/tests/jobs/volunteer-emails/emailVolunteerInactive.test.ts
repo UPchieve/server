@@ -1,3 +1,12 @@
+import {
+  describe,
+  test,
+  expect,
+  beforeAll,
+  beforeEach,
+  afterAll,
+  vi,
+} from 'vitest'
 import { Job } from 'bull'
 import moment from 'moment'
 import { getDbUlid } from '../../../models/pgUtils'
@@ -9,14 +18,14 @@ import {
 import * as MailService from '../../../services/MailService'
 import emailVolunteerInactive from '../../../worker/jobs/volunteer-emails/emailVolunteerInactive'
 
-jest.mock('../../../models/Volunteer')
-jest.mock('../../../models/Volunteer/queries')
-jest.mock('../../../models/Availability')
-jest.mock('../../../services/MailService')
-jest.mock('../../../logger')
+vi.mock(import('../../../models/Volunteer'))
+vi.mock(import('../../../models/Volunteer/queries'))
+vi.mock(import('../../../models/Availability'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../logger'))
 
-const mockedGetInactiveVolunteers = jest.mocked(getInactiveVolunteers)
-const mockedMailService = jest.mocked(MailService)
+const mockedGetInactiveVolunteers = vi.mocked(getInactiveVolunteers)
+const mockedMailService = vi.mocked(MailService)
 
 const job = { name: 'EmailVolunteerInactive' } as Job<undefined>
 
@@ -26,18 +35,26 @@ function buildContact(): VolunteerContactInfo {
 }
 
 beforeAll(() => {
-  jest.useFakeTimers({
+  vi.useFakeTimers({
     now: moment().utc().month('December').date(1).toDate(),
-    doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'setTimeout'],
+    toFake: [
+      'Date',
+      'hrtime',
+      'performance',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'clearTimeout',
+    ],
   })
 })
 
 afterAll(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
 })
 
 describe('emailVolunteerInactive', () => {

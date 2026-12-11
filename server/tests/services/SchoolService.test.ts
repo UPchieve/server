@@ -1,15 +1,15 @@
+import { describe, test, it, expect, beforeEach, vi } from 'vitest'
 import * as SchoolRepo from '../../models/School'
-import { mocked } from 'jest-mock'
 import * as SchoolService from '../../services/SchoolService'
 import { faker } from '@faker-js/faker'
 import { getDbUlid, Ulid } from '../../models/pgUtils'
 
-jest.mock('../../models/School')
-const mockSchoolRepo = mocked(SchoolRepo)
+vi.mock(import('../../models/School'))
+const mockSchoolRepo = vi.mocked(SchoolRepo)
 
 describe('search', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('Trims the query if it is longer than 70 characters', async () => {

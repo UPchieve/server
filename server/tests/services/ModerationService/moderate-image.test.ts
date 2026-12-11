@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import sharp from 'sharp'
 import * as ModerationService from '../../../services/ModerationService'
 import * as ClaudeService from '../../../services/ClaudeService'
@@ -7,26 +7,29 @@ import * as PromptService from '../../../services/PromptService'
 import * as ModerationSettings from '../../../models/ModerationSettings/queries'
 import * as AwsService from '../../../services/AwsService'
 import config from '../../../config'
+import { overrideConfig } from '../../mocks/config'
 
-jest.mock('../../../logger')
-jest.mock('../../../services/ClaudeService')
-jest.mock('../../../services/AiObservabilityService')
-jest.mock('../../../services/PromptService')
-jest.mock('../../../models/ShareableDomains/queries')
-jest.mock('../../../models/ModerationSettings/queries')
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../services/ClaudeService'))
+vi.mock(import('../../../services/AiObservabilityService'))
+vi.mock(import('../../../services/PromptService'))
+vi.mock(import('../../../models/ShareableDomains/queries'))
+vi.mock(import('../../../models/ModerationSettings/queries'))
 
-const mockedClaudeService = mocked(ClaudeService)
-const mockedAiObservabilityService = mocked(AiObservabilityService)
-const mockedPromptService = mocked(PromptService)
-const mockedModerationSettings = mocked(ModerationSettings)
+const mockedClaudeService = vi.mocked(ClaudeService)
+const mockedAiObservabilityService = vi.mocked(AiObservabilityService)
+const mockedPromptService = vi.mocked(PromptService)
+const mockedModerationSettings = vi.mocked(ModerationSettings)
 
 async function sentImageMetadata() {
   const [payload] = mockedClaudeService.invokeModel.mock.lastCall!
   return sharp(payload.images![0].data).metadata()
 }
 
+let restoreConfig: (() => void) | undefined
+
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 
   mockedAiObservabilityService.runWithTrace.mockImplementation(async (cb) => ({
     result: await cb({} as never),
@@ -40,6 +43,11 @@ beforeEach(() => {
   )
   mockedClaudeService.invokeModel.mockResolvedValue({ infractions: [] })
   mockedModerationSettings.getImageUploadSettings.mockResolvedValue({})
+})
+
+afterEach(() => {
+  restoreConfig?.()
+  restoreConfig = undefined
 })
 
 const jpeg = (width: number, height: number) =>
@@ -78,7 +86,9 @@ describe('moderateImage', () => {
   })
 
   it('flags an infraction at the image-upload threshold', async () => {
-    config.awsS3.moderatedSessionImageUploadBucket = 'moderated-images'
+    restoreConfig = overrideConfig(config.awsS3, {
+      moderatedSessionImageUploadBucket: 'moderated-images',
+    })
     mockedModerationSettings.getImageUploadSettings.mockResolvedValue({
       PROFANITY: {
         name: 'PROFANITY',
@@ -89,7 +99,7 @@ describe('moderateImage', () => {
     mockedClaudeService.invokeModel.mockResolvedValue({
       infractions: [{ category: 'PROFANITY', confidence: 0.75 }],
     })
-    jest.spyOn(AwsService, 'putObject').mockResolvedValue({
+    vi.spyOn(AwsService, 'putObject').mockResolvedValue({
       response: {} as never,
       location: 'https://example.com/moderated-image',
     })
@@ -146,9 +156,9 @@ describe('moderateScreenshareImage', () => {
         penaltyWeight: 0,
       },
     })
-    jest
-      .spyOn(AwsService.AWSRekognitionClient, 'send')
-      .mockResolvedValue({} as never)
+    vi.spyOn(AwsService.AWSRekognitionClient, 'send').mockResolvedValue(
+      {} as never
+    )
 
     await ModerationService.moderateScreenshareImage({
       image: await jpeg(320, 240),
@@ -165,7 +175,9 @@ describe('moderateScreenshareImage', () => {
   })
 
   it('flags a Rekognition label above the real-time threshold', async () => {
-    config.awsS3.moderatedScreenshareBucket = 'moderated-screenshares'
+    restoreConfig = overrideConfig(config.awsS3, {
+      moderatedScreenshareBucket: 'moderated-screenshares',
+    })
     mockedModerationSettings.getRealTimeSettings.mockResolvedValue({
       Violence: {
         name: 'Violence',
@@ -178,12 +190,12 @@ describe('moderateScreenshareImage', () => {
         penaltyWeight: 0,
       },
     })
-    jest.spyOn(AwsService.AWSRekognitionClient, 'send').mockResolvedValue({
+    vi.spyOn(AwsService.AWSRekognitionClient, 'send').mockResolvedValue({
       ModerationLabels: [
         { Name: 'Violence', Confidence: 80, TaxonomyLevel: 1 },
       ],
     } as never)
-    const putObject = jest.spyOn(AwsService, 'putObject').mockResolvedValue({
+    const putObject = vi.spyOn(AwsService, 'putObject').mockResolvedValue({
       response: {} as never,
       location: 'https://example.com/moderated-screenshare',
     })
@@ -211,12 +223,12 @@ describe('moderateScreenshareImage', () => {
         penaltyWeight: 0,
       },
     })
-    jest.spyOn(AwsService.AWSRekognitionClient, 'send').mockResolvedValue({
+    vi.spyOn(AwsService.AWSRekognitionClient, 'send').mockResolvedValue({
       ModerationLabels: [
         { Name: 'Violence', Confidence: 70, TaxonomyLevel: 1 },
       ],
     } as never)
-    const putObject = jest.spyOn(AwsService, 'putObject')
+    const putObject = vi.spyOn(AwsService, 'putObject')
 
     await ModerationService.moderateScreenshareImage({
       image: await jpeg(320, 240),

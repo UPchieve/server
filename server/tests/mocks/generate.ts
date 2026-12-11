@@ -576,6 +576,11 @@ export function buildLegacyUserPublic(
       dueDate: assignment.dueDate?.toISOString(),
       startDate: assignment.startDate?.toISOString(),
       submittedAt: assignment.submittedAt?.toISOString(),
+      completedSessions: assignment.completedSessions?.map((session) => ({
+        ...session,
+        volunteerJoinedAt: session.volunteerJoinedAt?.toISOString(),
+        endedAt: session.endedAt?.toISOString(),
+      })),
     })),
   }
 }
@@ -701,7 +706,7 @@ export function buildLegacyStudent(
     gradeLevel: GRADES.NINTH,
     schoolName: '',
     latestRequestedSubjects: [],
-    numberOfStudentClasses: 1,
+    numberOfStudentClasses: '1',
     issuers: [],
     studentPartnerOrg: undefined,
     isSchoolPartner: false,
@@ -732,7 +737,7 @@ export function buildLegacyVolunteer(
     timezone: undefined,
     totalVolunteerHours: 0,
     hoursTutored: 0,
-    elapsedAvailability: 0,
+    elapsedAvailability: '0',
     references: [],
     photoIdStatus: '',
     ...overrides,
@@ -1050,6 +1055,7 @@ export const buildSimpleSurvey = (
     questionText: "What is your primary goal for today's session?",
     displayPriority: 1,
     questionType: 'multiple choice',
+    tags: [],
     responses: [
       {
         responseId: 1,
@@ -2722,26 +2728,25 @@ export function buildTrainingView(
         order: 1,
       }),
     ],
-    math: {
-      training: [
-        {
-          key: 'upchieve101',
-          displayName: 'UPchieve 101',
-        },
-      ],
-      certifications: [
-        buildTrainingRow({
-          key: 'algebraOne',
-          displayName: 'Algebra 1',
-        }),
-      ],
-      additionalSubjects: [],
-      computedSubjects: [],
-    },
-    ...overrides,
+  } as TrainingView
+  value.math = {
+    training: [
+      {
+        key: 'upchieve101',
+        displayName: 'UPchieve 101',
+      },
+    ],
+    certifications: [
+      buildTrainingRow({
+        key: 'algebraOne',
+        displayName: 'Algebra 1',
+      }),
+    ],
+    additionalSubjects: [],
+    computedSubjects: [],
   }
 
-  return value
+  return Object.assign(value, overrides)
 }
 
 export const buildSurveyQueryResponse = (

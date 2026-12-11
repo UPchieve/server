@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import { toJoinQueuePublic } from '../../contracts/volunteers.mappers'
 
 describe('toJoinQueuePublic', () => {

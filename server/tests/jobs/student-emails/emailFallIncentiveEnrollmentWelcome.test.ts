@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import emailFallIncentiveEnrollmentWelcome, {
   EmailFallIncentiveEnrollmentWelcomeJobData,
 } from '../../../worker/jobs/student-emails/emailFallIncentiveEnrollmentWelcome'
@@ -9,16 +9,16 @@ import { getDbUlid } from '../../../models/pgUtils'
 import { buildUser } from '../../mocks/generate'
 import logger from '../../../logger'
 
-jest.mock('../../../services/MailService')
-jest.mock('../../../logger')
-jest.mock('../../../services/UserService')
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../services/UserService'))
 
-const mockedUserService = mocked(UserService)
-const mockedMailService = mocked(MailService)
+const mockedUserService = vi.mocked(UserService)
+const mockedMailService = vi.mocked(MailService)
 
 describe('EmailFallIncentiveEnrollmentWelcome', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('Should do nothing if there is no user', async () => {

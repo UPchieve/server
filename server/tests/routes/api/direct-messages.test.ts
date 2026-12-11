@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeDirectMessages } from '../../../router/api/direct-messages'
 import * as DirectMessageService from '../../../services/DirectMessageService'
@@ -10,11 +10,11 @@ import { ConversationNotFoundError } from '../../../services/Errors'
 import { getUuid } from '../../../models/pgUtils'
 import { buildUserContactInfo } from '../../mocks/generate'
 
-jest.mock('../../../services/DirectMessageService')
-jest.mock('../../../services/DirectMessageReportService')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/DirectMessageService'))
+vi.mock(import('../../../services/DirectMessageReportService'))
+vi.mock(import('../../../logger'))
 
-const mockedDirectMessageService = mocked(DirectMessageService)
+const mockedDirectMessageService = vi.mocked(DirectMessageService)
 
 const mockUser = buildUserContactInfo()
 
@@ -50,7 +50,7 @@ function buildMessage(conversationId: string) {
 
 describe('routeDirectMessages', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('POST /api/conversations', () => {
@@ -206,9 +206,9 @@ describe('routeDirectMessages', () => {
     test('returns the report ID and uses the authenticated reporter', async () => {
       const conversationId = getUuid()
       const reportId = getUuid()
-      mocked(DirectMessageReportService.reportConversation).mockResolvedValue(
-        reportId
-      )
+      vi.mocked(
+        DirectMessageReportService.reportConversation
+      ).mockResolvedValue(reportId)
       const payload = {
         reportReason: SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_CONNECT_OFFLINE,
         reportMessage: 'Report message',
@@ -227,9 +227,9 @@ describe('routeDirectMessages', () => {
     })
 
     test('returns 404 for a conversation the user cannot access', async () => {
-      mocked(DirectMessageReportService.reportConversation).mockRejectedValue(
-        new ConversationNotFoundError()
-      )
+      vi.mocked(
+        DirectMessageReportService.reportConversation
+      ).mockRejectedValue(new ConversationNotFoundError())
       const response = await sendPost(
         `/api/conversations/${getUuid()}/report`,
         { reportReason: 'reason' }
@@ -238,9 +238,9 @@ describe('routeDirectMessages', () => {
     })
 
     test('returns 422 for an unsupported report reason', async () => {
-      mocked(DirectMessageReportService.reportConversation).mockRejectedValue(
-        new InputError('Invalid report reason')
-      )
+      vi.mocked(
+        DirectMessageReportService.reportConversation
+      ).mockRejectedValue(new InputError('Invalid report reason'))
       const response = await sendPost(
         `/api/conversations/${getUuid()}/report`,
         { reportReason: 'invalid' }

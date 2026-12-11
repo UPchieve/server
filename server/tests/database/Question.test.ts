@@ -1,6 +1,4 @@
-/**
- * @group database/parallel
- */
+import { describe, test, expect } from 'vitest'
 import { getClient } from '../../db'
 import { getQuizCertUnlocksByQuizName } from '../../models/Question'
 

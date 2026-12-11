@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import logger from '../../logger'
 import * as Bedrock from '../../services/AwsBedrockService'
 import * as Foundry from '../../services/AnthropicFoundryService'
@@ -10,25 +10,24 @@ import {
   invokeModel,
 } from '../../services/ClaudeService'
 
-jest.mock('../../logger')
-jest.mock('../../config')
-jest.mock('../../services/AwsBedrockService', () => ({
+vi.mock(import('../../logger'))
+vi.mock(import('../../services/AwsBedrockService'), () => ({
   provider: {
     name: 'bedrock',
-    modelFor: jest.fn(() => 'bedrock-model'),
-    send: jest.fn(),
+    modelFor: vi.fn(() => 'bedrock-model'),
+    send: vi.fn(),
   },
 }))
-jest.mock('../../services/AnthropicFoundryService', () => ({
+vi.mock(import('../../services/AnthropicFoundryService'), () => ({
   provider: {
     name: 'foundry',
-    modelFor: jest.fn(() => 'foundry-model'),
-    send: jest.fn(),
+    modelFor: vi.fn(() => 'foundry-model'),
+    send: vi.fn(),
   },
 }))
 
-const bedrock = mocked(Bedrock.provider)
-const foundry = mocked(Foundry.provider)
+const bedrock = vi.mocked(Bedrock.provider)
+const foundry = vi.mocked(Foundry.provider)
 
 const PRIMARY_ANSWER = 'from primary'
 const FALLBACK_ANSWER = 'from fallback'
@@ -58,7 +57,7 @@ const FORCED_TOOL: ClaudeToolsAttribute = {
 }
 
 beforeEach(() => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   bedrock.send.mockResolvedValue(textResponse(PRIMARY_ANSWER))
   foundry.send.mockResolvedValue(textResponse(FALLBACK_ANSWER))
 })
@@ -151,7 +150,7 @@ describe('invokeModel', () => {
 
       await invokeText().catch(() => {})
 
-      const logged = mocked(logger.error).mock.lastCall
+      const logged = vi.mocked(logger.error).mock.lastCall
       expect(JSON.stringify(logged)).not.toContain(readOffAStudentsImage)
     })
 
@@ -162,7 +161,7 @@ describe('invokeModel', () => {
 
       await invokeText().catch(() => {})
 
-      expect(mocked(logger.error).mock.lastCall?.[1]).toMatchObject({
+      expect(vi.mocked(logger.error).mock.lastCall?.[1]).toMatchObject({
         contentBlockTypes: ['thinking', 'text'],
       })
     })
@@ -171,31 +170,30 @@ describe('invokeModel', () => {
       bedrock.send.mockRejectedValueOnce(named('ThrottlingException'))
       foundry.send.mockRejectedValueOnce(named('InternalServerError'))
 
-      const error = await invokeText().catch((e) => e)
+      const request = invokeText()
 
-      expect(error).toBeInstanceOf(AllClaudeProvidersFailedError)
-      expect(error.message).toBe('Claude request failed on bedrock and foundry')
+      await expect(request).rejects.toThrow(AllClaudeProvidersFailedError)
+      await expect(request).rejects.toMatchObject({
+        message: 'Claude request failed on bedrock and foundry',
+      })
     })
 
     it('keeps the provider errors out of the message', async () => {
       bedrock.send.mockRejectedValueOnce(named('ThrottlingException'))
       foundry.send.mockRejectedValueOnce(named('InternalServerError'))
 
-      const error = await invokeText().catch((e) => e)
-
-      expect(error.message).not.toContain('boom')
+      await expect(invokeText()).rejects.toMatchObject({
+        message: expect.not.stringContaining('boom'),
+      })
     })
 
     it('records the model each provider used, not the one asked for', async () => {
       bedrock.send.mockRejectedValueOnce(named('ThrottlingException'))
       foundry.send.mockRejectedValueOnce(named('InternalServerError'))
 
-      const error = await invokeText().catch((e) => e)
-
-      expect(error.failures.map((f: any) => f.model)).toEqual([
-        'bedrock-model',
-        'foundry-model',
-      ])
+      await expect(invokeText()).rejects.toMatchObject({
+        failures: [{ model: 'bedrock-model' }, { model: 'foundry-model' }],
+      })
     })
 
     it('bounds each provider with a deadline so a hang does not delay the fallback', async () => {

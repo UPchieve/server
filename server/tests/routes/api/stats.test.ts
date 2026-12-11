@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import {
@@ -9,8 +9,8 @@ import {
 import { routes as routeStats } from '../../../router/api/stats'
 import * as SessionService from '../../../services/SessionService'
 
-jest.mock('../../../services/SessionService')
-const mockedSessionService = mocked(SessionService)
+vi.mock(import('../../../services/SessionService'))
+const mockedSessionService = vi.mocked(SessionService)
 
 let mockUser = buildUserContactInfo()
 
@@ -33,7 +33,7 @@ function sendGet(path: string): Promise<Response> {
 
 describe('routeStats', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser({ isVolunteer: true, roles: ['volunteer'] })
   })
 

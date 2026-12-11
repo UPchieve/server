@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { ensureWriteOk } from '../../models/pgUtils'
 
 describe('ensureWriteOk', () => {
@@ -11,13 +12,19 @@ describe('ensureWriteOk', () => {
     { name: 'a row with a falsy ok', result: [{ ok: false }] },
   ])('throws for $name', ({ result }) => {
     expect(() => ensureWriteOk(result)).toThrow(
-      new Error('Write query did not return ok')
+      expect.objectContaining({
+        constructor: Error,
+        message: 'Write query did not return ok',
+      })
     )
   })
 
   test('appends the context to the message', () => {
     expect(() => ensureWriteOk([], { sessionId: 'abc', count: 2 })).toThrow(
-      new Error('Write query did not return ok {"sessionId":"abc","count":2}')
+      expect.objectContaining({
+        constructor: Error,
+        message: 'Write query did not return ok {"sessionId":"abc","count":2}',
+      })
     )
   })
 })

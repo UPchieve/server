@@ -1,6 +1,6 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import type { Job } from 'bull'
-import { mocked } from 'jest-mock'
-import { SUBJECTS, SUBJECT_TYPES } from '../../constants'
+import { SUBJECTS, SUBJECT_TYPES, USER_BAN_TYPES } from '../../constants'
 import { getDbUlid } from '../../models/pgUtils'
 import logger from '../../logger'
 import textVolunteers, {
@@ -26,29 +26,29 @@ import { AssociatedPartner } from '../../models/AssociatedPartner'
 import { buildSession, buildTextableVolunteer } from '../mocks/generate'
 import { ComputedSubjectUnlocks } from '../../models/Subjects'
 
-jest.mock('../../services/AssociatedPartnerService')
-jest.mock('../../cache')
-jest.mock('../../services/FavoritingService')
-jest.mock('../../services/NotificationService')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/SessionService')
-jest.mock('../../models/Session')
-jest.mock('../../clients/twilio')
-jest.mock('../../services/SubjectsService')
-jest.mock('../../services/UserService')
-jest.mock('../../logger')
+vi.mock(import('../../services/AssociatedPartnerService'))
+vi.mock(import('../../cache'))
+vi.mock(import('../../services/FavoritingService'))
+vi.mock(import('../../services/NotificationService'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/SessionService'))
+vi.mock(import('../../models/Session'))
+vi.mock(import('../../clients/twilio'))
+vi.mock(import('../../services/SubjectsService'))
+vi.mock(import('../../services/UserService'))
+vi.mock(import('../../logger'))
 
-const mockedAssociatedPartnerService = mocked(AssociatedPartnerService)
-const mockedCacheService = mocked(CacheService)
-const mockedFavoritingService = mocked(FavoritingService)
-const mockedNotificationService = mocked(NotificationService)
-const mockedQueueService = mocked(QueueService)
-const mockedSessionService = mocked(SessionService)
-const mockedTwilioClient = mocked(TwilioClient)
-const mockedLogger = mocked(logger)
-const mockedSubjectService = mocked(SubjectService)
-const mockedUserService = mocked(UserService)
-const mockedSessionRepo = mocked(SessionRepo)
+const mockedAssociatedPartnerService = vi.mocked(AssociatedPartnerService)
+const mockedCacheService = vi.mocked(CacheService)
+const mockedFavoritingService = vi.mocked(FavoritingService)
+const mockedNotificationService = vi.mocked(NotificationService)
+const mockedQueueService = vi.mocked(QueueService)
+const mockedSessionService = vi.mocked(SessionService)
+const mockedTwilioClient = vi.mocked(TwilioClient)
+const mockedLogger = vi.mocked(logger)
+const mockedSubjectService = vi.mocked(SubjectService)
+const mockedUserService = vi.mocked(UserService)
+const mockedSessionRepo = vi.mocked(SessionRepo)
 
 const COMPUTED_SUBJECT_UNLOCKS = {
   [SUBJECTS.INTEGRATED_MATH_ONE]: [
@@ -67,7 +67,7 @@ const COMPUTED_SUBJECT_UNLOCKS = {
 } as ComputedSubjectUnlocks
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   mockedCacheService.getIfExists.mockResolvedValue(undefined)
   mockedAssociatedPartnerService.getAssociatedPartner.mockResolvedValue(
     undefined
@@ -850,7 +850,7 @@ describe('textVolunteers', () => {
     expect(mockedQueueService.add).not.toHaveBeenCalled()
   })
 
-  test.each(['shadow', 'complete'])(
+  test.each<USER_BAN_TYPES>(['shadow', 'complete'])(
     'does not text volunteers who are shadow-banned',
     async (testBanType) => {
       const studentId = getDbUlid()
@@ -871,9 +871,7 @@ describe('textVolunteers', () => {
         { id: eligibleVolunteer1.id, banType: null }, // textable user
         { id: eligibleVolunteer2.id, banType: testBanType }, // not textable due to ban type
       ])
-      mockedTwilioClient.sendTextMessage.mockResolvedValueOnce({
-        sid: 'message-1-sid',
-      })
+      mockedTwilioClient.sendTextMessage.mockResolvedValueOnce('message-1-sid')
 
       const sessionId = getDbUlid()
       const job = {
@@ -904,7 +902,7 @@ describe('textVolunteers', () => {
         sessionId,
         eligibleVolunteer1.id,
         expect.anything(),
-        { sid: 'message-1-sid' }
+        'message-1-sid'
       )
     }
   )
@@ -928,9 +926,7 @@ describe('textVolunteers', () => {
       { id: eligibleVolunteer1.id, banType: null },
       { id: eligibleVolunteer2.id, banType: 'live_media' },
     ])
-    mockedTwilioClient.sendTextMessage.mockResolvedValue({
-      sid: 'message-1-sid',
-    })
+    mockedTwilioClient.sendTextMessage.mockResolvedValue('message-1-sid')
 
     const sessionId = getDbUlid()
     const job = {
@@ -962,13 +958,13 @@ describe('textVolunteers', () => {
       sessionId,
       eligibleVolunteer1.id,
       expect.anything(),
-      expect.objectContaining({ sid: expect.any(String) })
+      'message-1-sid'
     )
     expect(mockedSessionService.addSessionSmsNotification).toHaveBeenCalledWith(
       sessionId,
       eligibleVolunteer2.id,
       expect.anything(),
-      expect.objectContaining({ sid: expect.any(String) })
+      'message-1-sid'
     )
   })
 
@@ -991,9 +987,7 @@ describe('textVolunteers', () => {
       { id: eligibleVolunteer1.id, banType: null },
       { id: eligibleVolunteer2.id, banType: 'live_media' },
     ])
-    mockedTwilioClient.sendTextMessage.mockResolvedValue({
-      sid: 'message-1-sid',
-    })
+    mockedTwilioClient.sendTextMessage.mockResolvedValue('message-1-sid')
 
     const sessionId = getDbUlid()
     const job = {
@@ -1025,13 +1019,13 @@ describe('textVolunteers', () => {
       sessionId,
       eligibleVolunteer1.id,
       expect.anything(),
-      expect.objectContaining({ sid: expect.any(String) })
+      'message-1-sid'
     )
     expect(mockedSessionService.addSessionSmsNotification).toHaveBeenCalledWith(
       sessionId,
       eligibleVolunteer2.id,
       expect.anything(),
-      expect.objectContaining({ sid: expect.any(String) })
+      'message-1-sid'
     )
   })
 

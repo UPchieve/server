@@ -1,4 +1,4 @@
-import './mocks'
+import { describe, test, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { rosterPartnerStudents } from '../../../services/UserCreationService'
 import {
   buildRosterStudent,
@@ -11,6 +11,24 @@ import {
   ROSTER_SIGNUP_SOURCE_ID,
   setupExistingRosterStudent,
 } from './fixtures'
+
+vi.mock(import('../../../models/User'))
+vi.mock(import('../../../models/Student/queries'))
+vi.mock(import('../../../models/Teacher/queries'))
+vi.mock(import('../../../models/StudentPartnerOrg/queries'))
+vi.mock(import('../../../models/SignUpSource/queries'))
+vi.mock(import('../../../models/UserSessionMetrics/queries'))
+vi.mock(import('../../../models/UserProductFlags/queries'))
+vi.mock(import('../../../models/UserAction/queries'))
+vi.mock(import('../../../models/FederatedCredential/queries'))
+vi.mock(import('../../../models/UsersSchools'))
+vi.mock(import('../../../models/UsersGradeLevels'))
+vi.mock(import('../../../services/AuthService'))
+vi.mock(import('../../../services/EligibilityService'))
+vi.mock(import('../../../services/MailService'))
+vi.mock(import('../../../services/ReferralService'))
+vi.mock(import('../../../services/TeacherService'))
+vi.mock(import('../../../utils/auth-utils'))
 
 describe('rosterPartnerStudents deactivation rows', () => {
   const USER_ID = 'existing-user-id'
@@ -25,7 +43,7 @@ describe('rosterPartnerStudents deactivation rows', () => {
     mockedAuthUtils.hashPassword.mockResolvedValue(HASHED_PASSWORD_RESOLVED)
   })
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('deactivates USPOI, suppresses the password reset email, and reports the row in both updated and deactivated', async () => {

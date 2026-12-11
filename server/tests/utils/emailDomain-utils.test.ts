@@ -1,13 +1,13 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { isBlockedEmailDomain } from '../../utils/emailDomain-utils'
 import * as EmailDomainBlocklistRepo from '../../models/EmailDomainBlocklist/queries'
 
-jest.mock('../../models/EmailDomainBlocklist/queries')
-const mockedRepo = mocked(EmailDomainBlocklistRepo)
+vi.mock(import('../../models/EmailDomainBlocklist/queries'))
+const mockedRepo = vi.mocked(EmailDomainBlocklistRepo)
 
 describe('isBlockedEmailDomain', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   test('returns true when email domain is in blocklist', async () => {

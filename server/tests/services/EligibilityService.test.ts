@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 
 import { GRADES } from '../../constants'
 import { buildUser, getIpAddress, getEmail } from '../mocks/generate'
@@ -11,18 +11,18 @@ import * as EligibilityService from '../../services/EligibilityService'
 import * as ReferralService from '../../services/ReferralService'
 import { IneligibleStudent } from '../../models/IneligibleStudent'
 
-jest.mock('../../services/IpAddressService')
-jest.mock('../../models/IneligibleStudent/queries')
-jest.mock('../../models/School/queries')
-jest.mock('../../models/User/queries')
-jest.mock('../../models/ZipCode/queries')
-jest.mock('../../services/ReferralService.ts')
+vi.mock(import('../../services/IpAddressService'))
+vi.mock(import('../../models/IneligibleStudent/queries'))
+vi.mock(import('../../models/School/queries'))
+vi.mock(import('../../models/User/queries'))
+vi.mock(import('../../models/ZipCode/queries'))
+vi.mock(import('../../services/ReferralService'))
 
-const mockedUserRepo = mocked(UserRepo)
-const mockedIneligibleStudentRepo = mocked(IneligibleStudentRepo)
-const mockedSchoolRepo = mocked(SchoolRepo)
-const mockedZipCodeRepo = mocked(ZipCodeRepo)
-const mockedReferralService = mocked(ReferralService)
+const mockedUserRepo = vi.mocked(UserRepo)
+const mockedIneligibleStudentRepo = vi.mocked(IneligibleStudentRepo)
+const mockedSchoolRepo = vi.mocked(SchoolRepo)
+const mockedZipCodeRepo = vi.mocked(ZipCodeRepo)
+const mockedReferralService = vi.mocked(ReferralService)
 
 function buildIneligibleStudent(): IneligibleStudent {
   return {
@@ -38,7 +38,7 @@ function buildIneligibleStudent(): IneligibleStudent {
 const ELIGIBILITY_CHECK_PATH = '/check'
 describe(ELIGIBILITY_CHECK_PATH, () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     // always mock db inserts
     mockedIneligibleStudentRepo.insertIneligibleStudent.mockResolvedValueOnce()
   })

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { buildVolunteer } from '../../mocks/generate'
@@ -11,17 +11,19 @@ import { getUuid } from '../../../models/pgUtils'
 import { InputError, NTHSApplicationExistsError } from '../../../models/Errors'
 import { GRADES } from '../../../constants/user'
 
-jest.mock('../../../services/NTHSApplicationService', () => {
-  const actual = jest.requireActual('../../../services/NTHSApplicationService')
+vi.mock(import('../../../services/NTHSApplicationService'), async () => {
+  const actual = await vi.importActual(
+    '../../../services/NTHSApplicationService'
+  )
   return {
     ...actual,
-    submitCandidateApplication: jest.fn(),
-    getApplicationEligibility: jest.fn(),
-    getLatestCandidateApplication: jest.fn(),
+    submitCandidateApplication: vi.fn(),
+    getApplicationEligibility: vi.fn(),
+    getLatestCandidateApplication: vi.fn(),
   }
 })
 
-const mockedService = mocked(NTHSApplicationService)
+const mockedService = vi.mocked(NTHSApplicationService)
 
 let mockUser = buildVolunteer()
 
@@ -49,7 +51,7 @@ const UNLISTED_SCHOOL = {
 }
 
 function sendPost(
-  agent: request.SuperAgentTest,
+  agent: ReturnType<typeof request.agent>,
   payload?: object
 ): Promise<Response> {
   return agent
@@ -75,7 +77,7 @@ function buildApplication(
 
 describe('POST /api/nths-application', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUser = buildVolunteer()
   })
 
@@ -255,7 +257,7 @@ describe('POST /api/nths-application', () => {
 
 describe('GET /api/nths-application/eligibility', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
     mockUser = buildVolunteer()
   })
 

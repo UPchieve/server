@@ -1,3 +1,13 @@
+import {
+  describe,
+  test,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest'
 import * as SessionService from '../../services/SessionService'
 import * as AwsService from '../../services/AwsService'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
@@ -13,7 +23,6 @@ import {
   USER_BAN_REASONS,
   UserSessionFlags,
 } from '../../constants'
-import { mocked } from 'jest-mock'
 import * as PresenceService from '../../services/PresenceService'
 import {
   buildCurrentSession,
@@ -23,6 +32,7 @@ import {
   buildUserContactInfo,
   buildVolunteer,
   buildWaitingCurrentSession,
+  buildCurrentSessionUser,
 } from '../mocks/generate'
 import * as AssignmentsService from '../../services/AssignmentsService'
 import * as SessionMeetingService from '../../services/SessionMeetingService'
@@ -50,50 +60,50 @@ import * as SessionFlagsService from '../../services/SessionFlagsService'
 import * as SessionOfferService from '../../services/SessionOfferService'
 import { minutesInMs } from '../../utils/time-utils'
 import * as VolunteerService from '../../services/VolunteerService'
-import * as VolunteerQueries from '../../models/Volunteer/queries'
+import * as VolunteerRepo from '../../models/Volunteer'
 import { buildVolunteerContactInfo } from '../mocks/generate'
 
-jest.mock('../../models/Session/queries')
-jest.mock('../../models/Student/queries')
-jest.mock('../../models/User/queries')
-jest.mock('../../models/UserAction/queries')
-jest.mock('../../models/SessionAudio')
-jest.mock('../../models/Subjects')
-jest.mock('../../models/Teacher')
-jest.mock('../../services/UserService')
-jest.mock('../../services/SessionFlagsService')
-jest.mock('../../services/QueueService')
-jest.mock('../../services/PhotoDnaService')
-jest.mock('../../services/NotifyVolunteerService')
-jest.mock('../../services/SocketService')
-jest.mock('../../services/SessionHoldsService')
-jest.mock('../../services/SessionOfferService')
-jest.mock('../../services/PresenceService')
-jest.mock('../../cache')
-jest.mock('../../services/VolunteerService')
-jest.mock('../../models/Volunteer/queries')
+vi.mock(import('../../models/Session/queries'))
+vi.mock(import('../../models/Student/queries'))
+vi.mock(import('../../models/User'))
+vi.mock(import('../../models/UserAction/queries'))
+vi.mock(import('../../models/SessionAudio'))
+vi.mock(import('../../models/Subjects'))
+vi.mock(import('../../models/Teacher'))
+vi.mock(import('../../services/UserService'))
+vi.mock(import('../../services/SessionFlagsService'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../services/PhotoDnaService'))
+vi.mock(import('../../services/NotifyVolunteerService'))
+vi.mock(import('../../services/SocketService'))
+vi.mock(import('../../services/SessionHoldsService'))
+vi.mock(import('../../services/SessionOfferService'))
+vi.mock(import('../../services/PresenceService'))
+vi.mock(import('../../cache'))
+vi.mock(import('../../services/VolunteerService'))
+vi.mock(import('../../models/Volunteer'))
 
 describe('SessionService', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    jest.resetAllMocks()
+    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
-  const mockSessionRepo = mocked(SessionRepo)
-  const mockedSessionAudioRepo = mocked(SessionAudioRepo)
-  const mockFeatureFlagService = mocked(FeatureFlagService)
-  const mockedTeacherRepo = mocked(TeacherRepo)
-  const mockedUserRepo = mocked(UserRepo)
-  const mockedCache = mocked(cache)
-  const mockedQueueService = mocked(QueueService)
-  const mockedPhotoDnaService = mocked(PhotoDnaService)
-  const mockedNotifyVolunteerService = mocked(NotifyVolunteerService)
-  const mockedSubjectsRepo = mocked(SubjectsRepo)
-  const mockedAnalyticsService = mocked(AnalyticsService)
-  const mockedSessionFlagsService = mocked(SessionFlagsService)
-  const mockedVolunteerService = mocked(VolunteerService)
-  const mockedVolunteerQueries = mocked(VolunteerQueries)
-  const mockedSocketService = mocked(SocketService)
+  const mockSessionRepo = vi.mocked(SessionRepo)
+  const mockedSessionAudioRepo = vi.mocked(SessionAudioRepo)
+  const mockFeatureFlagService = vi.mocked(FeatureFlagService)
+  const mockedTeacherRepo = vi.mocked(TeacherRepo)
+  const mockedUserRepo = vi.mocked(UserRepo)
+  const mockedCache = vi.mocked(cache)
+  const mockedQueueService = vi.mocked(QueueService)
+  const mockedPhotoDnaService = vi.mocked(PhotoDnaService)
+  const mockedNotifyVolunteerService = vi.mocked(NotifyVolunteerService)
+  const mockedSubjectsRepo = vi.mocked(SubjectsRepo)
+  const mockedAnalyticsService = vi.mocked(AnalyticsService)
+  const mockedSessionFlagsService = vi.mocked(SessionFlagsService)
+  const mockedVolunteerService = vi.mocked(VolunteerService)
+  const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
+  const mockedSocketService = vi.mocked(SocketService)
 
   describe('reportSession', () => {
     test('should ban the user with ban_type of COMPLETE when reported for STUDENT_RUDE', async () => {
@@ -284,16 +294,18 @@ describe('SessionService', () => {
     describe('Complete bans', () => {
       it('Throws an error if a volunteer is joining while the student is complete-banned', async () => {
         const student = buildUserContactInfo()
-        const session = buildSession({
-          volunteerId: undefined,
+        const session = buildWaitingCurrentSession({
           studentId: student.id,
+          student: buildCurrentSessionUser({ id: student.id }),
         })
-        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-          session as CurrentSession
-        )
+        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(session)
         const joiningUser = buildUserContactInfo({
-          banType: null,
-          roleContext: new RoleContext(['volunteer', 'admin'], 'volunteer'),
+          banType: undefined,
+          roleContext: new RoleContext(
+            ['volunteer', 'admin'],
+            'volunteer',
+            'volunteer'
+          ),
         })
         mockedUserRepo.getUsersBanStatuses.mockResolvedValue([
           { id: joiningUser.id, banType: null },
@@ -309,16 +321,14 @@ describe('SessionService', () => {
 
       it('Throws an error if the volunteer joining the session is complete-banned', async () => {
         const student = buildUserContactInfo()
-        const session = buildSession({
-          volunteerId: undefined,
+        const session = buildWaitingCurrentSession({
           studentId: student.id,
+          student: buildCurrentSessionUser({ id: student.id }),
         })
-        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-          session as CurrentSession
-        )
+        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(session)
         const joiningUser = buildUserContactInfo({
           banType: 'complete',
-          roleContext: new RoleContext(['volunteer'], 'volunteer'),
+          roleContext: new RoleContext(['volunteer'], 'volunteer', 'volunteer'),
         })
         mockedUserRepo.getUsersBanStatuses.mockResolvedValue([
           { id: joiningUser.id, banType: 'complete' },
@@ -336,16 +346,14 @@ describe('SessionService', () => {
     describe('Shadow bans', () => {
       it('Throws an error if the volunteer is shadow-banned', async () => {
         const student = buildUserContactInfo()
-        const session = buildSession({
-          volunteerId: undefined,
+        const session = buildWaitingCurrentSession({
           studentId: student.id,
+          student: buildCurrentSessionUser({ id: student.id }),
         })
-        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-          session as CurrentSession
-        )
+        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(session)
         const joiningUser = buildUserContactInfo({
           banType: 'shadow',
-          roleContext: new RoleContext(['volunteer'], 'volunteer'),
+          roleContext: new RoleContext(['volunteer'], 'volunteer', 'volunteer'),
         })
         mockedUserRepo.getUsersBanStatuses.mockResolvedValue([
           { id: joiningUser.id, banType: 'shadow' },
@@ -359,16 +367,14 @@ describe('SessionService', () => {
 
       it('Throws an error if the student is shadow-banned and the volunteer is NOT an admin', async () => {
         const student = buildUserContactInfo()
-        const session = buildSession({
-          volunteerId: undefined,
+        const session = buildWaitingCurrentSession({
           studentId: student.id,
+          student: buildCurrentSessionUser({ id: student.id }),
         })
-        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-          session as CurrentSession
-        )
+        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(session)
         const joiningUser = buildUserContactInfo({
-          banType: null,
-          roleContext: new RoleContext(['volunteer'], 'volunteer'),
+          banType: undefined,
+          roleContext: new RoleContext(['volunteer'], 'volunteer', 'volunteer'),
         })
         mockedUserRepo.getUsersBanStatuses.mockResolvedValue([
           { id: joiningUser.id, banType: null },
@@ -384,17 +390,19 @@ describe('SessionService', () => {
 
       it('Allows an admin volunteer to join even if the student is shadow-banned', async () => {
         const student = buildUserContactInfo()
-        const session = buildSession({
-          volunteerId: undefined,
+        const session = buildWaitingCurrentSession({
           studentId: student.id,
+          student: buildCurrentSessionUser({ id: student.id }),
         })
-        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-          session as CurrentSession
-        )
+        mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(session)
         const joiningUser = buildUserContactInfo({
           approved: true,
-          banType: null,
-          roleContext: new RoleContext(['volunteer', 'admin'], 'volunteer'),
+          banType: undefined,
+          roleContext: new RoleContext(
+            ['volunteer', 'admin'],
+            'volunteer',
+            'volunteer'
+          ),
         })
         mockedUserRepo.getUsersBanStatuses.mockResolvedValue([
           { id: joiningUser.id, banType: null },
@@ -418,26 +426,26 @@ describe('SessionService', () => {
       ] as const)(
         'Refuses the %s with code %s',
         async (_, joiningUserId, role, code) => {
-          const session = buildSession({
+          const session = buildCurrentSession({
             studentId,
             volunteerId,
             endedAt: new Date(),
           })
           mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-            session as CurrentSession
+            session
           )
           mockedUserRepo.getUsersBanStatuses.mockResolvedValue([])
           const joiningUser = buildUserContactInfo({
             id: joiningUserId,
-            roleContext: new RoleContext([role], role),
+            roleContext: new RoleContext([role], role, role),
           })
 
-          const error = await ensureCanJoinSession(
-            joiningUser,
-            session.id
-          ).catch((e) => e)
-          expect(error.message).toBe('Attempting to join ended session')
-          expect(error.code).toBe(code)
+          await expect(
+            ensureCanJoinSession(joiningUser, session.id)
+          ).rejects.toMatchObject({
+            message: 'Attempting to join ended session',
+            code,
+          })
         }
       )
     })
@@ -447,36 +455,36 @@ describe('SessionService', () => {
     const setup = (openSessionId: string | undefined) => {
       const volunteer = buildUserContactInfo({
         approved: true,
-        roleContext: new RoleContext(['volunteer'], 'volunteer'),
+        roleContext: new RoleContext(['volunteer'], 'volunteer', 'volunteer'),
       })
-      const session = buildSession({ volunteerId: undefined })
-      mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(
-        session as CurrentSession
-      )
+      const session = buildWaitingCurrentSession({
+        volunteerId: undefined,
+        studentId: getDbUlid(),
+      })
+      mockSessionRepo.getCurrentSessionBySessionId.mockResolvedValue(session)
       mockedUserRepo.getUsersBanStatuses.mockResolvedValue([])
       mockSessionRepo.getCurrentSessionIdByVolunteerId.mockResolvedValue(
         openSessionId
       )
       mockedSocketService.getInstance.mockReturnValue({
-        emitSessionChange: jest.fn(),
+        emitSessionChange: vi.fn(),
       } as any)
-      mockSessionRepo.getSessionById.mockResolvedValue({
-        ...session,
-        volunteerId: volunteer.id,
-      })
+      mockSessionRepo.getSessionById.mockResolvedValue(
+        buildSession({
+          id: session.id,
+          studentId: session.studentId,
+          volunteerId: volunteer.id,
+        })
+      )
       return { volunteer, session }
     }
 
     test('refuses a coach who has an open session and leaves the session without a coach', async () => {
       const { volunteer, session } = setup(getDbUlid())
 
-      const error = await SessionService.joinSession(
-        volunteer,
-        session.id,
-        {}
-      ).catch((e) => e)
-
-      expect(error).toBeInstanceOf(SessionJoinError)
+      await expect(
+        SessionService.joinSession(volunteer, session.id, {})
+      ).rejects.toThrow(SessionJoinError)
       expect(mockSessionRepo.updateSessionFailedJoinsById).toHaveBeenCalledWith(
         session.id,
         volunteer.id,
@@ -528,19 +536,20 @@ describe('SessionService', () => {
 
     test('refuses a coach when another coach was saved first', async () => {
       const { volunteer, session } = setup(undefined)
-      mockSessionRepo.getSessionById.mockResolvedValue({
-        ...session,
-        volunteerId: getDbUlid(),
-      })
+      mockSessionRepo.getSessionById.mockResolvedValue(
+        buildSession({
+          id: session.id,
+          studentId: session.studentId,
+          volunteerId: getDbUlid(),
+        })
+      )
 
-      const error = await SessionService.joinSession(
-        volunteer,
-        session.id,
-        {}
-      ).catch((e) => e)
-
-      expect(error).toBeInstanceOf(SessionJoinError)
-      expect(mocked(SessionOfferService).onSessionJoined).not.toHaveBeenCalled()
+      await expect(
+        SessionService.joinSession(volunteer, session.id, {})
+      ).rejects.toThrow(SessionJoinError)
+      expect(
+        vi.mocked(SessionOfferService).onSessionJoined
+      ).not.toHaveBeenCalled()
     })
 
     describe('scheduling the coach to rejoin the queue', () => {
@@ -552,17 +561,17 @@ describe('SessionService', () => {
         await SessionService.joinSession(volunteer, session.id, {})
 
         expect(
-          mocked(SessionOfferService).onSessionJoined
+          vi.mocked(SessionOfferService).onSessionJoined
         ).toHaveBeenCalledTimes(1)
         expect(
-          mocked(SessionOfferService).onSessionJoined
+          vi.mocked(SessionOfferService).onSessionJoined
         ).toHaveBeenCalledWith(session.id, volunteer.id)
 
         // Now join the session again and make sure onSessionJoined still only called once
         await SessionService.joinSession(volunteer, session.id, {})
 
         expect(
-          mocked(SessionOfferService).onSessionJoined
+          vi.mocked(SessionOfferService).onSessionJoined
         ).toHaveBeenCalledTimes(1)
       })
     })
@@ -570,14 +579,15 @@ describe('SessionService', () => {
 
   describe('endSession', () => {
     beforeEach(() => {
-      jest
-        .spyOn(AssignmentsService, 'updateStudentAssignmentAfterSession')
-        .mockResolvedValue()
-      jest.spyOn(SessionMeetingService, 'endMeeting').mockResolvedValue()
+      vi.spyOn(
+        AssignmentsService,
+        'updateStudentAssignmentAfterSession'
+      ).mockResolvedValue()
+      vi.spyOn(SessionMeetingService, 'endMeeting').mockResolvedValue()
     })
 
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     async function endSession(session: CurrentSession) {
@@ -595,11 +605,11 @@ describe('SessionService', () => {
       await endSession(session)
 
       expect(
-        mocked(SessionOfferService).maybeRejoinQueue
+        vi.mocked(SessionOfferService).maybeRejoinQueue
       ).toHaveBeenCalledTimes(1)
-      expect(mocked(SessionOfferService).maybeRejoinQueue).toHaveBeenCalledWith(
-        session.volunteerId
-      )
+      expect(
+        vi.mocked(SessionOfferService).maybeRejoinQueue
+      ).toHaveBeenCalledWith(session.volunteerId)
     })
 
     test('does not try to put anyone back in the queue when an unmatched session ends', async () => {
@@ -608,7 +618,7 @@ describe('SessionService', () => {
       await endSession(session)
 
       expect(
-        mocked(SessionOfferService).maybeRejoinQueue
+        vi.mocked(SessionOfferService).maybeRejoinQueue
       ).not.toHaveBeenCalled()
     })
   })
@@ -857,7 +867,7 @@ describe('SessionService', () => {
 
   describe('getImageAndUploadUrl', () => {
     afterEach(() => {
-      jest.restoreAllMocks()
+      vi.restoreAllMocks()
     })
 
     test('rejects when the blockSessionImageUpload flag is enabled', async () => {
@@ -878,7 +888,7 @@ describe('SessionService', () => {
     test('signs an upload URL for the image URL it returns', async () => {
       const sessionId = getDbUlid()
       mockFeatureFlagService.blockSessionImageUpload.mockResolvedValue(false)
-      const getUploadUrl = jest
+      const getUploadUrl = vi
         .spyOn(AwsService, 'getSessionPhotoUploadUrl')
         .mockResolvedValue('https://example.com/upload')
 
@@ -901,7 +911,7 @@ describe('SessionService', () => {
   })
 
   describe('startSession', () => {
-    const mockedSessionOfferService = mocked(SessionOfferService)
+    const mockedSessionOfferService = vi.mocked(SessionOfferService)
 
     async function startNewSession() {
       const student = buildUserContactInfo()
@@ -927,11 +937,11 @@ describe('SessionService', () => {
       return newSession
     }
 
-    let random: jest.SpyInstance
+    let random: MockInstance
 
     beforeEach(() => {
       // draws the session for offering
-      random = jest.spyOn(Math, 'random').mockReturnValue(0)
+      random = vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 
     afterEach(() => {
@@ -945,7 +955,7 @@ describe('SessionService', () => {
         mockedNotifyVolunteerService.beginRegularNotifications
       ).toHaveBeenCalledWith(newSession)
       expect(
-        mocked(PresenceService).expectPassiveCoachesToRespondTo
+        vi.mocked(PresenceService).expectPassiveCoachesToRespondTo
       ).toHaveBeenCalledWith(newSession)
       expect(
         mockedSessionOfferService.hideFromSessionList
@@ -972,7 +982,7 @@ describe('SessionService', () => {
         mockedNotifyVolunteerService.beginRegularNotifications
       ).not.toHaveBeenCalled()
       expect(
-        mocked(PresenceService).expectPassiveCoachesToRespondTo
+        vi.mocked(PresenceService).expectPassiveCoachesToRespondTo
       ).not.toHaveBeenCalled()
     })
 
@@ -999,7 +1009,7 @@ describe('SessionService', () => {
         topicDisplayName: 'Math',
         toolType: 'whiteboard',
       })
-      mockedVolunteerQueries.getVolunteerContactInfoById.mockResolvedValue(
+      mockedVolunteerRepo.getVolunteerContactInfoById.mockResolvedValue(
         buildVolunteerContactInfo()
       )
       mockedVolunteerService.canRequestSubjectWithVolunteer.mockResolvedValue(
@@ -1073,7 +1083,7 @@ describe('SessionService', () => {
         currentSession
       )
       mockedSocketService.getInstance.mockReturnValue({
-        emitSessionChange: jest.fn(),
+        emitSessionChange: vi.fn(),
       } as unknown as SocketService)
 
       const result = await SessionService.openSessionToAll(session.id, student)
@@ -1085,7 +1095,7 @@ describe('SessionService', () => {
         mockedNotifyVolunteerService.beginRegularNotifications
       ).toHaveBeenCalledWith(currentSession, 0)
       expect(
-        mocked(PresenceService).expectPassiveCoachesToRespondTo
+        vi.mocked(PresenceService).expectPassiveCoachesToRespondTo
       ).toHaveBeenCalledWith(currentSession)
     })
   })

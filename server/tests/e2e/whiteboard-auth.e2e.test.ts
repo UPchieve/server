@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { createSigner } from 'fast-jwt'
 import WebSocket from 'ws'
 

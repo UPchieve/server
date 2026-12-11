@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect, beforeAll } from 'vitest'
 import { getClient } from '../../db'
 import * as SessionAudioTranscriptMessagesRepo from '../../models/SessionAudioTranscriptMessages/queries'
 import { buildSessionRow } from '../mocks/generate'

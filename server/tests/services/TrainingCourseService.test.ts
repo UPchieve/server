@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as VolunteerRepo from '../../models/Volunteer'
 import { getCourse, recordProgress } from '../../services/TrainingCourseService'
 import { getDbUlid } from '../../models/pgUtils'
@@ -7,16 +8,16 @@ import { TRAINING } from '../../constants'
 import logger from '../../logger'
 import { buildUserContactInfo } from '../mocks/generate'
 
-jest.mock('../../logger')
-jest.mock('../../models/Volunteer')
-jest.mock('../../services/FeatureFlagService', () => {
+vi.mock(import('../../logger'))
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../services/FeatureFlagService'), () => {
   return {
-    getUsingOurPlatformFlag: jest.fn().mockResolvedValue(true),
+    getUsingOurPlatformFlag: vi.fn().mockResolvedValue(true),
   }
 })
 describe('TrainingCourseService', () => {
-  const mockedVolunteerRepo = jest.mocked(VolunteerRepo)
-  const mockedLogger = jest.mocked(logger)
+  const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
+  const mockedLogger = vi.mocked(logger)
   const volunteer: UserContactInfo = {
     ...buildUserContactInfo(),
     id: getDbUlid(),
@@ -33,7 +34,7 @@ describe('TrainingCourseService', () => {
   }
 
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('getCourse', () => {

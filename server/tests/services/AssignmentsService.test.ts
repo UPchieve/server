@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import * as AssignmentsService from '../../services/AssignmentsService'
 import * as AssignmentRepo from '../../models/Assignments'
 import * as TeacherRepo from '../../models/Teacher'
@@ -12,20 +12,20 @@ import * as PhotoDnaService from '../../services/PhotoDnaService'
 import * as ImageUtils from '../../utils/image-utils'
 import { buildAssignment, buildTeacherClass } from '../mocks/generate'
 
-jest.mock('../../models/Assignments')
-jest.mock('../../models/Teacher')
-jest.mock('../../models/TeacherClass')
-jest.mock('../../services/ModerationService')
-jest.mock('../../services/AzureService')
-jest.mock('../../services/PhotoDnaService')
-jest.mock('../../utils/image-utils')
-const mockedAssignmentRepo = mocked(AssignmentRepo)
-const mockedTeacherRepo = mocked(TeacherRepo)
-const mockedTeacherClassRepo = mocked(TeacherClassRepo)
-const mockedModerationService = mocked(ModerationService)
-const mockedAzureService = mocked(AzureService)
-const mockedPhotoDnaService = mocked(PhotoDnaService)
-const mockedImageUtils = mocked(ImageUtils)
+vi.mock(import('../../models/Assignments'))
+vi.mock(import('../../models/Teacher'))
+vi.mock(import('../../models/TeacherClass'))
+vi.mock(import('../../services/ModerationService'))
+vi.mock(import('../../services/AzureService'))
+vi.mock(import('../../services/PhotoDnaService'))
+vi.mock(import('../../utils/image-utils'))
+const mockedAssignmentRepo = vi.mocked(AssignmentRepo)
+const mockedTeacherRepo = vi.mocked(TeacherRepo)
+const mockedTeacherClassRepo = vi.mocked(TeacherClassRepo)
+const mockedModerationService = vi.mocked(ModerationService)
+const mockedAzureService = vi.mocked(AzureService)
+const mockedPhotoDnaService = vi.mocked(PhotoDnaService)
+const mockedImageUtils = vi.mocked(ImageUtils)
 
 function buildFile(
   nameWithoutExtension: string,
@@ -41,7 +41,7 @@ function buildFile(
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('upsertAssignment', () => {
@@ -1113,9 +1113,9 @@ describe('addStudentToClassAssignments', () => {
       .mockResolvedValueOnce([]) // Called for 'assignedToNoOne'
       .mockResolvedValueOnce([
         // Called for 'assignedToAll'
-        { firstName: '1', lastName: '1', submittedAt: null },
+        { firstName: '1', lastName: '1', submittedAt: undefined },
         { firstName: '2', lastName: '2', submittedAt: moment().toDate() },
-        { firstName: '3', lastName: '3', submittedAt: null },
+        { firstName: '3', lastName: '3', submittedAt: undefined },
       ])
 
     await AssignmentsService.addStudentsToClassAssignments(

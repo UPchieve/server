@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, expect } from 'vitest'
 import { getClient } from '../../db'
 import { insertSessionOffer } from '../../models/SessionOffer'
 import { getCanonicalDbUlid } from '../../models/pgUtils'

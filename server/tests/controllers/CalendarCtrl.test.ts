@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { faker } from '@faker-js/faker'
 
 import * as CalendarCtrl from '../../controllers/CalendarCtrl'
@@ -13,14 +13,14 @@ import {
   getIpAddress,
 } from '../mocks/generate'
 import { TransactionClient } from '../../db'
-jest.mock('../../services/VolunteerService')
+vi.mock(import('../../services/VolunteerService'))
 
-jest.mock('../../models/Volunteer')
-jest.mock('../../models/UserAction')
-jest.mock('../../models/Availability')
-jest.mock('../../models/User')
+vi.mock(import('../../models/Volunteer'))
+vi.mock(import('../../models/UserAction'))
+vi.mock(import('../../models/Availability'))
+vi.mock(import('../../models/User'))
 
-const mockedVolunteerRepo = mocked(VolunteerRepo)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 const mockSaturdayAvailability = {
   '10a': false,
@@ -79,7 +79,7 @@ const ip = getIpAddress()
 
 describe('Save availability and time zone', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   test('Should throw error when not provided an availability', async () => {
@@ -209,7 +209,7 @@ describe('Save availability and time zone', () => {
 
 describe('Clear schedule', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
   test('Should clear schedule and save history', async () => {
     await CalendarCtrl.clearSchedule(user, tz)

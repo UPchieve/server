@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as CacheService from '../../cache'
 import * as SubjectsRepo from '../../models/Subjects'
 import * as SubjectsService from '../../services/SubjectsService'
@@ -5,14 +6,14 @@ import { SUBJECTS } from '../../constants'
 import { COMPUTED_SUBJECT_UNLOCKS_CACHE_KEY } from '../../services/SubjectsService'
 import { ComputedSubjectUnlocks } from '../../models/Subjects'
 
-jest.mock('../../cache')
-jest.mock('../../models/Subjects')
+vi.mock(import('../../cache'))
+vi.mock(import('../../models/Subjects'))
 
-const mockedCacheService = jest.mocked(CacheService)
-const mockedSubjectsRepo = jest.mocked(SubjectsRepo)
+const mockedCacheService = vi.mocked(CacheService)
+const mockedSubjectsRepo = vi.mocked(SubjectsRepo)
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('getCachedComputedSubjectUnlocks', () => {

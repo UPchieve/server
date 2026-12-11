@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { SocketUser } from '../../types/socket-types'
 import { logSocketEvent } from '../../utils/log-socket-connection-info'
 import logger from '../../logger'
@@ -9,10 +10,10 @@ const conn = {
   },
 }
 
-jest.mock('../../logger')
+vi.mock(import('../../logger'))
 describe('logSocketEvent', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   it('Logs the error message when an error event is received', () => {

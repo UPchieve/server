@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi, type Mock } from 'vitest'
 import * as TutorBotService from '../../services/TutorBotService'
 import * as ClaudeService from '../../services/ClaudeService'
 import * as PromptService from '../../services/PromptService'
@@ -7,41 +7,46 @@ import * as QuillDocService from '../../services/QuillDocService'
 import * as SessionService from '../../services/SessionService'
 import SocketService from '../../services/SocketService'
 
-jest.mock('../../logger')
-jest.mock('../../services/ClaudeService')
-jest.mock('../../services/PromptService')
-jest.mock('../../models/TutorBot')
-jest.mock('../../services/QuillDocService')
-jest.mock('../../services/SessionService')
-jest.mock('../../services/SocketService')
-jest.mock('../../clients/langfuse', () => ({
+vi.mock(import('../../logger'))
+vi.mock(import('../../services/ClaudeService'))
+vi.mock(import('../../services/PromptService'))
+vi.mock(import('../../models/TutorBot'))
+vi.mock(import('../../services/QuillDocService'))
+vi.mock(import('../../services/SessionService'))
+vi.mock(import('../../services/SocketService'))
+vi.mock<{
   client: {
-    trace: jest.fn(() => ({
-      generation: jest.fn(() => ({ end: jest.fn(), update: jest.fn() })),
-      update: jest.fn(),
+    trace: (
+      ...args: Parameters<typeof import('../../clients/langfuse').client.trace>
+    ) => unknown
+  }
+}>(import('../../clients/langfuse'), () => ({
+  client: {
+    trace: vi.fn(() => ({
+      generation: vi.fn(() => ({ end: vi.fn(), update: vi.fn() })),
+      update: vi.fn(),
     })),
   },
 }))
-jest.mock('../../utils/image-utils')
-jest.mock('../../config')
-jest.mock('../../db', () => ({
-  getClient: jest.fn(),
-  runInTransaction: jest.fn(async (cb: any) => cb({})),
+vi.mock(import('../../utils/image-utils'))
+vi.mock(import('../../db'), () => ({
+  getClient: vi.fn(),
+  runInTransaction: vi.fn(async (cb: any) => cb({})),
 }))
 
-const mockedClaude = mocked(ClaudeService)
-const mockedPromptService = mocked(PromptService)
-const mockedTutorBotRepo = mocked(TutorBotRepo)
-const mockedQuillDocService = mocked(QuillDocService)
-const mockedSessionService = mocked(SessionService)
+const mockedClaude = vi.mocked(ClaudeService)
+const mockedPromptService = vi.mocked(PromptService)
+const mockedTutorBotRepo = vi.mocked(TutorBotRepo)
+const mockedQuillDocService = vi.mocked(QuillDocService)
+const mockedSessionService = vi.mocked(SessionService)
 
 const CONVERSATION_ID = 'conversation-id'
 const USER_ID = 'user-id'
 
 beforeEach(() => {
-  jest.clearAllMocks()
-  ;(SocketService.getInstance as jest.Mock) = jest.fn(() => ({
-    emitTutorBotMessage: jest.fn(),
+  vi.clearAllMocks()
+  ;(SocketService.getInstance as Mock) = vi.fn(() => ({
+    emitTutorBotMessage: vi.fn(),
   }))
 
   mockedTutorBotRepo.insertTutorBotConversationMessage.mockImplementation(

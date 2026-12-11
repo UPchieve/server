@@ -2,22 +2,22 @@ import * as NTHSService from '../../services/NTHSGroupsService'
 import * as NTHSGroupsRepo from '../../models/NTHSGroups'
 import * as MailService from '../../services/MailService'
 import logger from '../../logger'
-import { beforeEach } from '@jest/globals'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import updateNTHSChapterStatusForImpactPath, {
   UpdateNTHSChapterStatusJobData,
 } from '../../worker/jobs/updateNTHSChapterStatusForImpactPath'
 import { Job } from 'bull'
 import { buildNTHSGroup } from '../mocks/generate'
 
-jest.mock('../../services/NTHSGroupsService')
-jest.mock('../../models/NTHSGroups')
-jest.mock('../../services/MailService')
-jest.mock('../../logger')
+vi.mock(import('../../services/NTHSGroupsService'))
+vi.mock(import('../../models/NTHSGroups'))
+vi.mock(import('../../services/MailService'))
+vi.mock(import('../../logger'))
 
-const mockedNTHSService = jest.mocked(NTHSService)
-const mockedNTHSGroupsRepo = jest.mocked(NTHSGroupsRepo)
-const mockedMailService = jest.mocked(MailService)
-const mockedLogger = jest.mocked(logger)
+const mockedNTHSService = vi.mocked(NTHSService)
+const mockedNTHSGroupsRepo = vi.mocked(NTHSGroupsRepo)
+const mockedMailService = vi.mocked(MailService)
+const mockedLogger = vi.mocked(logger)
 
 const DEFAULT_JOB = {
   name: 'UpdateNTHSChapterStatusForImpactPath',
@@ -41,27 +41,29 @@ function mockMembersTutoring(
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
-  jest.useFakeTimers().setSystemTime(new Date('2026-11-15T12:00:00Z'))
+  vi.resetAllMocks()
+  vi.useFakeTimers().setSystemTime(new Date('2026-11-15T12:00:00Z'))
   mockedNTHSService.getNTHSGroupByID.mockResolvedValue(buildNTHSGroup())
   mockedNTHSService.getNTHSGroupAdminsContactInfo.mockResolvedValue([
     {
+      userId: '456',
       nthsGroupId: '123',
       firstName: 'Test',
       email: 'test@testing.com',
+      chapterName: 'Test Chapter',
     },
   ])
   mockedNTHSService.getLatestNthsChapterStatus.mockResolvedValue(undefined)
 })
 
 afterEach(() => {
-  jest.useRealTimers()
+  vi.useRealTimers()
 })
 
 const PENDING_ROW = {
-  groupId: 1,
+  groupId: '123',
   statusName: 'PENDING',
-  createdAt: null,
+  createdAt: new Date('2026-11-01T00:00:00Z'),
   statusId: 1,
 } as const
 

@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, test, it, expect, beforeAll, beforeEach } from 'vitest'
 import {
   buildSessionAudioTranscriptMessageRow,
   buildSessionEditorActivityRow,
@@ -456,13 +453,13 @@ describe('Session repo', () => {
         dbClient
       )
       expect(actual3.student.id).toEqual(testStudent.user_id)
-      expect(actual3.volunteer.id).toEqual(userId)
-      expect(actual3.volunteer.pastSessions).toEqual([
+      expect(actual3.volunteer?.id).toEqual(userId)
+      expect(actual3.volunteer?.pastSessions).toEqual([
         firstSession.id,
         secondSession.id,
         thirdSession.id,
       ])
-      expect(actual3.volunteer.pastSessionsByRole).toEqual({
+      expect(actual3.volunteer?.pastSessionsByRole).toEqual({
         asStudent: [firstSession.id, secondSession.id],
         asVolunteer: [thirdSession.id],
       })
@@ -488,12 +485,12 @@ describe('Session repo', () => {
         dbClient
       )
       expect(actual1.student.pastSessions).toEqual([firstSession.id])
-      expect(actual1.volunteer.pastSessions).toEqual([firstSession.id])
+      expect(actual1.volunteer?.pastSessions).toEqual([firstSession.id])
       expect(actual1.student.pastSessionsByRole).toEqual({
         asStudent: [firstSession.id],
         asVolunteer: [],
       })
-      expect(actual1.volunteer.pastSessionsByRole).toEqual({
+      expect(actual1.volunteer?.pastSessionsByRole).toEqual({
         asStudent: [],
         asVolunteer: [firstSession.id],
       })
@@ -516,7 +513,7 @@ describe('Session repo', () => {
         firstSession.id,
         secondSession.id,
       ])
-      expect(actual2.volunteer.pastSessions).toEqual([
+      expect(actual2.volunteer?.pastSessions).toEqual([
         firstSession.id,
         secondSession.id,
       ])
@@ -524,7 +521,7 @@ describe('Session repo', () => {
         asStudent: [firstSession.id, secondSession.id],
         asVolunteer: [],
       })
-      expect(actual2.volunteer.pastSessionsByRole).toEqual({
+      expect(actual2.volunteer?.pastSessionsByRole).toEqual({
         asStudent: [],
         asVolunteer: [firstSession.id, secondSession.id],
       })

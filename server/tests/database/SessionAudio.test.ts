@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect } from 'vitest'
 import {
   createSessionAudio,
   getSessionAudioBySessionId,

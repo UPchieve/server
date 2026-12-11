@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
 import { redisClient } from '../../services/RedisService'
 import * as PresenceService from '../../services/PresenceService'
@@ -8,14 +9,14 @@ import markPassiveCoachesInactive, {
   MarkPassiveCoachesInactiveJobData,
 } from '../../worker/jobs/markPassiveCoachesInactive'
 
-jest.mock('../../services/UserActionService')
-jest.mock('../../services/QueueService')
-jest.mock('../../logger')
+vi.mock(import('../../services/UserActionService'))
+vi.mock(import('../../services/QueueService'))
+vi.mock(import('../../logger'))
 
-const mockedUserActionService = jest.mocked(UserActionService)
+const mockedUserActionService = vi.mocked(UserActionService)
 
 beforeEach(async () => {
-  jest.clearAllMocks()
+  vi.clearAllMocks()
   await redisClient.flushall()
 })
 

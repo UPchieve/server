@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { describe, it, expect, beforeAll } from 'vitest'
 import {
   Availability,
   updateAvailabilityByVolunteerId,
@@ -576,7 +573,7 @@ const loadVolunteer = async (opts = {}): Promise<CreatedVolunteer> => {
     firstName: undefined,
     lastName: undefined,
     volunteerPartnerOrg: options.partner,
-    banType: options.banType,
+    banType: options.banType ?? null,
   })
   return res
 }

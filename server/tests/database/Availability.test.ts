@@ -1,7 +1,4 @@
-/**
- * @group database/parallel
- */
-
+import { test, expect } from 'vitest'
 import { Ulid } from 'id128'
 import { getAvailabilityForVolunteer } from '../../models/Availability/queries'
 import createNewAvailability from '../../utils/create-new-availability'

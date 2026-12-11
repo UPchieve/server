@@ -1,6 +1,10 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
-import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
+import {
+  NextFunction,
+  Request as ExpressRequest,
+  Response as ExpressResponse,
+} from 'express'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeVolunteers } from '../../../router/api/volunteers'
 import * as VolunteersCtrl from '../../../controllers/VolunteersCtrl'
@@ -22,28 +26,27 @@ import SocketService from '../../../services/SocketService'
 import { useFakeDate } from '../../fake-date'
 
 function isAdmin(
-  _req: ExpressRequest<string, unknown>,
+  _req: ExpressRequest,
   _res: ExpressResponse,
-  next: () => void
+  next: NextFunction
 ): void {
   next()
 }
 
-jest.mock('../../../controllers/VolunteersCtrl')
-jest.mock('../../../services/VolunteerService')
-jest.mock('../../../cache')
-jest.mock('../../../logger')
-jest.mock('../../../services/AnalyticsService')
-jest.mock('../../../services/SocketService')
-jest.mock('../../../utils/auth-utils', () => ({
-  authPassport: {
-    isAdmin,
-  },
-}))
+vi.mock(import('../../../controllers/VolunteersCtrl'))
+vi.mock(import('../../../services/VolunteerService'))
+vi.mock(import('../../../cache'))
+vi.mock(import('../../../logger'))
+vi.mock(import('../../../services/AnalyticsService'))
+vi.mock(import('../../../services/SocketService'))
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const { mockAuthPassport } = await import('../../mocks/auth-passport')
+  return { authPassport: mockAuthPassport({ isAdmin }) }
+})
 
-const mockedVolunteersCtrl = mocked(VolunteersCtrl)
-const mockedVolunteerService = mocked(VolunteerService)
-const mockedCache = mocked(cache)
+const mockedVolunteersCtrl = vi.mocked(VolunteersCtrl)
+const mockedVolunteerService = vi.mocked(VolunteerService)
+const mockedCache = vi.mocked(cache)
 
 const router = mockRouter()
 routeVolunteers(router)
@@ -69,7 +72,7 @@ function sendPost(
 
 describe('routeVolunteers', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/volunteers/availability/:certifiedSubject', () => {
@@ -238,6 +241,7 @@ describe('routeVolunteers', () => {
         subjectDisplayName: 'Algebra 1',
         createdAt: new Date('2026-10-01T12:00:00.000Z'),
         timeTutored: 600000,
+        canDirectMessage: true,
       }
       mockedVolunteerService.getPastStudentsByVolunteerId.mockResolvedValueOnce(
         [pastStudent]
@@ -274,7 +278,7 @@ describe('routeVolunteers', () => {
     })
 
     afterEach(() => {
-      jest.useRealTimers()
+      vi.useRealTimers()
     })
 
     test('returns no check-in for a coach who is not on hold', async () => {
@@ -307,8 +311,8 @@ describe('routeVolunteers', () => {
   describe('POST /api/volunteers/queue/check-in', () => {
     beforeEach(async () => {
       await redisClient.flushall()
-      mocked(SocketService.getInstance).mockReturnValue({
-        emitCheckedIn: jest.fn(),
+      vi.mocked(SocketService.getInstance).mockReturnValue({
+        emitCheckedIn: vi.fn(),
       } as unknown as SocketService)
     })
 

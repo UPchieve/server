@@ -1,5 +1,5 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
-import { mocked } from 'jest-mock'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeAdmin } from '../../../router/api/admin'
 import * as SafetyReviewService from '../../../services/SafetyReviewService'
@@ -7,10 +7,10 @@ import { ConversationNotFoundError } from '../../../services/Errors'
 import { buildUserContactInfo } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
 
-jest.mock('../../../services/SafetyReviewService')
-jest.mock('../../../logger')
+vi.mock(import('../../../services/SafetyReviewService'))
+vi.mock(import('../../../logger'))
 
-const mockedSafetyReviewService = mocked(SafetyReviewService)
+const mockedSafetyReviewService = vi.mocked(SafetyReviewService)
 
 let user = { ...buildUserContactInfo(), isAdmin: true }
 let verified = true
@@ -43,7 +43,7 @@ function sendPost(
 }
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  vi.resetAllMocks()
   user = { ...buildUserContactInfo(), isAdmin: true }
   verified = true
 })
@@ -146,7 +146,22 @@ describe('routeAdmin', () => {
         volunteerName: 'Coach',
       }
       const createdAt = new Date()
-      const flags = [{ id: getUuid(), category: 'PII', createdAt }]
+      const flags = [
+        {
+          id: getUuid(),
+          category: 'PII',
+          createdAt,
+          blocked: false,
+          censoredBy: 'regex' as const,
+          censoredMessage: 'message',
+          reasons: ['PII'],
+          reportedUserId: getUuid(),
+          reportingUserId: getUuid(),
+          reportMessage: 'report message',
+          reportReason: 'reason',
+          senderId: getUuid(),
+        },
+      ]
       mockedSafetyReviewService.getDirectMessageReview.mockResolvedValue({
         conversation,
         flags,

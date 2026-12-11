@@ -1,3 +1,4 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { getUuid } from '../../models/pgUtils'
 import { WebSocketEmitter } from '../../services/WebSocketEmitterService'
 import { UpgradedWebSocket } from '../../services/WebSocketEmitterService/types'
@@ -9,13 +10,13 @@ function getMockedWebSocket() {
     CLOSING: 0,
     CLOSED: 0,
 
-    onopen: jest.fn(),
-    onerror: jest.fn(),
-    onclose: jest.fn(),
-    onmessage: jest.fn(),
+    onopen: vi.fn(),
+    onerror: vi.fn(),
+    onclose: vi.fn(),
+    onmessage: vi.fn(),
 
-    close: jest.fn(),
-    send: jest.fn(),
+    close: vi.fn(),
+    send: vi.fn(),
   }
   // @note: partial mock of WebSocket
   return mockedWs as unknown as UpgradedWebSocket

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockRouter } from '../../mock-app'
 import { routeSubjects } from '../../../router/api/subjects'
@@ -10,11 +10,11 @@ import {
   buildTrainingView,
 } from '../../mocks/generate'
 
-jest.mock('../../../services/SubjectsService')
-jest.mock('../../../models/Subjects')
+vi.mock(import('../../../services/SubjectsService'))
+vi.mock(import('../../../models/Subjects'))
 
-const mockedSubjectsService = mocked(SubjectsService)
-const mockedSubjectsRepo = mocked(SubjectsRepo)
+const mockedSubjectsService = vi.mocked(SubjectsService)
+const mockedSubjectsRepo = vi.mocked(SubjectsRepo)
 
 const router = mockRouter()
 routeSubjects(router)
@@ -30,7 +30,7 @@ function sendGet(path: string): Promise<Response> {
 
 describe('routeSubjects', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/subjects', () => {

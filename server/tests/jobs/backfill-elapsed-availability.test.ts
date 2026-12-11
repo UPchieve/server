@@ -1,28 +1,28 @@
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { Job } from 'bull'
-import { mocked } from 'jest-mock'
 import { getUuid } from '../../models/pgUtils'
 import * as VolunteerRepo from '../../models/Volunteer/queries'
 import backfillElapsedAvailability from '../../scripts/backfill-elapsed-availability'
 import * as AvailabilityService from '../../services/AvailabilityService'
 import logger from '../../logger'
 
-jest.mock('../../models/Volunteer/queries')
-jest.mock('../../services/AvailabilityService')
-jest.mock('../../logger')
+vi.mock(import('../../models/Volunteer/queries'))
+vi.mock(import('../../services/AvailabilityService'))
+vi.mock(import('../../logger'))
 
-const mockedAvailabilityService = mocked(AvailabilityService)
-const mockedVolunteerRepo = mocked(VolunteerRepo)
+const mockedAvailabilityService = vi.mocked(AvailabilityService)
+const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 const job = { name: 'BackfillElapsedAvailability' } as Job<undefined>
 
 function setSystemTimeTo(dateIso: string) {
-  jest.useFakeTimers()
-  jest.setSystemTime(new Date(dateIso))
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(dateIso))
 }
 
 describe('backfillElapsedAvailability', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
-    jest.useRealTimers()
+    vi.resetAllMocks()
+    vi.useRealTimers()
   })
 
   test('should early exit if ran before 5:00 AM ET', async () => {

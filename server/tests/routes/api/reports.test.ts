@@ -1,9 +1,13 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockRouter } from '../../mock-app'
 import { routeReports } from '../../../router/api/reports'
 import * as ReportService from '../../../services/ReportService'
-import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
+import {
+  NextFunction,
+  Request as ExpressRequest,
+  Response as ExpressResponse,
+} from 'express'
 import {
   buildSessionReportPublic,
   buildSessionReportRow,
@@ -13,22 +17,21 @@ import {
 } from '../../mocks/generate'
 
 function isAdmin(
-  _req: ExpressRequest<string, unknown>,
+  _req: ExpressRequest,
   _res: ExpressResponse,
-  next: () => void
+  next: NextFunction
 ): void {
   next()
 }
 
-jest.mock('../../../utils/auth-utils', () => ({
-  authPassport: {
-    isAdmin,
-  },
-}))
+vi.mock(import('../../../utils/auth-utils'), async () => {
+  const { mockAuthPassport } = await import('../../mocks/auth-passport')
+  return { authPassport: mockAuthPassport({ isAdmin }) }
+})
 
-jest.mock('../../../services/ReportService')
+vi.mock(import('../../../services/ReportService'))
 
-const mockedReportService = mocked(ReportService)
+const mockedReportService = vi.mocked(ReportService)
 
 const router = mockRouter()
 routeReports(router)
@@ -51,7 +54,7 @@ const end = '2026-01-31'
 
 describe('routeReports', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('GET /api/reports/session-report', () => {

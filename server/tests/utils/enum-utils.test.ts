@@ -1,3 +1,4 @@
+import { describe, test, expect } from 'vitest'
 import { getEnumKeyByEnumValue } from '../../utils/enum-utils'
 
 enum NumericEnum {

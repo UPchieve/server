@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeTeachers } from '../../../router/api/teachers'
@@ -18,11 +18,11 @@ import {
 import { getUuid } from '../../../models/pgUtils'
 import { RoleContext } from '../../../services/UserRolesService'
 
-jest.mock('../../../services/TeacherService')
-jest.mock('../../../services/AssignmentsService')
+vi.mock(import('../../../services/TeacherService'))
+vi.mock(import('../../../services/AssignmentsService'))
 
-const mockedTeacherService = mocked(TeacherService)
-const mockedAssignmentsService = mocked(AssignmentsService)
+const mockedTeacherService = vi.mocked(TeacherService)
+const mockedAssignmentsService = vi.mocked(AssignmentsService)
 
 let mockUser = buildUser({
   roles: ['teacher'],
@@ -99,7 +99,7 @@ function attachFiles(
 
 describe('routeTeachers', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
     mockUser = buildUser({
       roles: ['teacher'],
       roleContext: new RoleContext(['teacher'], 'teacher', 'teacher'),

@@ -1,4 +1,4 @@
-import { mocked } from 'jest-mock'
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 import crypto from 'crypto'
 import { totp } from 'notp'
 
@@ -12,17 +12,17 @@ import {
 import { buildUserContactInfo } from '../mocks/generate'
 import { RepoReadError } from '../../models/Errors'
 
-jest.mock('crypto')
-const mockedCrypto = mocked(crypto)
+vi.mock(import('crypto'))
+const mockedCrypto = vi.mocked(crypto)
 
-jest.mock('notp')
-const mockedTotp = mocked(totp)
+vi.mock(import('notp'))
+const mockedTotp = vi.mocked(totp)
 
-jest.mock('../../models/Totp')
-const mockedTotpRepo = mocked(TotpRepo)
+vi.mock(import('../../models/Totp'))
+const mockedTotpRepo = vi.mocked(TotpRepo)
 
-jest.mock('../../utils/encryption')
-const mockedEncryption = mocked(encryption)
+vi.mock(import('../../utils/encryption'))
+const mockedEncryption = vi.mocked(encryption)
 
 const RANDOM_BYTES = Buffer.from('12345678901234567890')
 const TOTP_PERIOD_IN_SECONDS = 30
@@ -42,7 +42,7 @@ function buildTotpRecord(
 
 describe('MultiFactorAuthService', () => {
   beforeEach(() => {
-    jest.resetAllMocks()
+    vi.resetAllMocks()
   })
 
   describe('generateTotpSecret', () => {
@@ -147,7 +147,7 @@ describe('MultiFactorAuthService', () => {
       mockedTotp.verify.mockReturnValue({ delta: 0 })
       const currentCounter = 150000
       const mockNow = TOTP_PERIOD_IN_SECONDS * currentCounter * 1000
-      jest.spyOn(Date, 'now').mockReturnValue(mockNow)
+      vi.spyOn(Date, 'now').mockReturnValue(mockNow)
 
       const result = await MultiFactorAuthService.verifyTotpToken(userId, token)
 
@@ -171,7 +171,7 @@ describe('MultiFactorAuthService', () => {
 
     test('returns false when token counter has already been used (replay attack)', async () => {
       const mockNow = TOTP_PERIOD_IN_SECONDS * 1000 * 1000
-      jest.spyOn(Date, 'now').mockReturnValue(mockNow)
+      vi.spyOn(Date, 'now').mockReturnValue(mockNow)
 
       const currentCounter = Math.floor(mockNow / 1000 / TOTP_PERIOD_IN_SECONDS)
       const totpRecord = buildTotpRecord({ lastUsedCounter: currentCounter })
@@ -210,7 +210,7 @@ describe('MultiFactorAuthService', () => {
 
       const currentCounter = 150
       const mockNow = TOTP_PERIOD_IN_SECONDS * currentCounter * 1000
-      jest.spyOn(Date, 'now').mockReturnValue(mockNow)
+      vi.spyOn(Date, 'now').mockReturnValue(mockNow)
 
       const result = await MultiFactorAuthService.verifyTotpToken(userId, token)
 
