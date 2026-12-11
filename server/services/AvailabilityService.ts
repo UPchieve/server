@@ -18,7 +18,11 @@ import { Ulid } from '../models/pgUtils'
 import { InputError } from '../models/Errors'
 import { getVolunteerContactInfoById } from '../models/Volunteer'
 import countAvailabilitySelected from '../utils/count-availability-selected'
-import { isCoachAvailabilityStudentEnabled } from './FeatureFlagService'
+import {
+  isCoachAvailabilityStudentEnabled,
+  isDirectMessagesEnabled,
+  isStudentRequestSpecificVolunteerSessionsEnabled,
+} from './FeatureFlagService'
 
 export function getElapsedAvailabilityForDay(day: AvailabilityDay): number {
   let elapsedAvailability = 0
@@ -181,6 +185,14 @@ export async function getSharedAvailabilityForPastCoaches(
   const isAvailabilitySharingEnabled =
     await isCoachAvailabilityStudentEnabled(studentId)
   if (!isAvailabilitySharingEnabled) {
+    return availability
+  }
+
+  const [canMessage, canRequestCoach] = await Promise.all([
+    isDirectMessagesEnabled(studentId),
+    isStudentRequestSpecificVolunteerSessionsEnabled(studentId),
+  ])
+  if (!canMessage && !canRequestCoach) {
     return availability
   }
 

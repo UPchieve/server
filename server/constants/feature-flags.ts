@@ -29,4 +29,5 @@ export enum FEATURE_FLAGS {
   SESSION_OFFERS_COACH = 'session-offers-coach',
   COACH_AVAILABILITY_SHARING_PROMPT = 'coach-availability-sharing-prompt',
   COACH_AVAILABILITY_STUDENT = 'coach-availability-student',
+  STUDENT_REQUEST_SPECIFIC_VOLUNTEER_SESSIONS = 'student-request-specific-volunteer-sessions',
 }

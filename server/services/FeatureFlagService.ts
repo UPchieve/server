@@ -268,3 +268,14 @@ export async function isCoachAvailabilityStudentEnabled(
     )) ?? false
   )
 }
+
+export async function isStudentRequestSpecificVolunteerSessionsEnabled(
+  userId: Uuid
+): Promise<boolean> {
+  return (
+    (await isFeatureEnabled(
+      FEATURE_FLAGS.STUDENT_REQUEST_SPECIFIC_VOLUNTEER_SESSIONS,
+      userId
+    )) ?? false
+  )
+}
