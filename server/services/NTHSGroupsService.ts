@@ -78,7 +78,6 @@ import {
   NthsStudentConversionEligibilityError,
   NthsStudentInviteConversionRequiredError,
   NthsStudentMissingGradeError,
-  NthsStudentMissingSecondaryEmailError,
 } from './NTHSEligibilityService'
 import isValidEmail from '../utils/is-valid-email'
 import { getNthsStudentConversionChapterId } from './FeatureFlagService'
@@ -440,8 +439,6 @@ export async function joinStudentByInvite(
       tc
     )
     const newEmail = secondaryEmail?.trim()
-    if (!user?.proxyEmail && !newEmail)
-      throw new NthsStudentMissingSecondaryEmailError()
     if (!user?.proxyEmail && newEmail && !isValidEmail(newEmail)) {
       throw new InputError('Please enter a valid secondary email address.')
     }

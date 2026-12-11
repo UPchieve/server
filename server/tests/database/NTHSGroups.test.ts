@@ -28,7 +28,6 @@ import QueueService from '../../services/QueueService'
 import { upsertUserGradeLevel } from '../../models/UsersGradeLevels'
 import {
   NthsStudentMissingGradeError,
-  NthsStudentMissingSecondaryEmailError,
   NthsHighSchoolEligibilityError,
 } from '../../services/NTHSEligibilityService'
 import {
@@ -273,12 +272,6 @@ describe('student chapter invite conversion', () => {
       'personal@example.com',
       NthsHighSchoolEligibilityError,
     ],
-    [
-      'a missing secondary email',
-      '9th',
-      undefined,
-      NthsStudentMissingSecondaryEmailError,
-    ],
   ])(
     'rejects %s without adding volunteer access or a chapter membership',
     async (_label, grade, email, ErrorType) => {
@@ -298,6 +291,13 @@ describe('student chapter invite conversion', () => {
       )
     }
   )
+
+  test('allows joining without a secondary email', async () => {
+    const { userId, inviteCode } = await setupStudent('9th')
+    withRealTransaction()
+    await NTHSGroupsService.joinStudentByInvite(userId, inviteCode)
+    expect(await NTHSGroupsRepo.getGroupsByUser(userId, client)).toHaveLength(1)
+  })
 })
 
 let subjectId: number
