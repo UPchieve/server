@@ -5290,6 +5290,72 @@ ALTER TABLE upchieve.question_types ALTER COLUMN id ADD GENERATED ALWAYS AS IDEN
 
 
 --
+-- Name: queue_waiting_spans; Type: TABLE; Schema: upchieve; Owner: -
+--
+
+CREATE TABLE upchieve.queue_waiting_spans (
+    id uuid DEFAULT upchieve.generate_ulid() NOT NULL,
+    user_id uuid NOT NULL,
+    joined_at timestamp with time zone DEFAULT now() NOT NULL,
+    left_at timestamp with time zone,
+    leave_reason text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT queue_waiting_spans_closed_check CHECK (((left_at IS NULL) = (leave_reason IS NULL))),
+    CONSTRAINT queue_waiting_spans_leave_reason_check CHECK ((leave_reason = ANY (ARRAY['manually exited queue'::text, 'inactive'::text, 'joined session'::text, 'switched role'::text, 'missed check-in'::text]))),
+    CONSTRAINT queue_waiting_spans_left_after_joined_check CHECK ((left_at >= joined_at))
+);
+
+
+--
+-- Name: TABLE queue_waiting_spans; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON TABLE upchieve.queue_waiting_spans IS 'Each time a coach waited in the session queue. A row with no left_at is a coach in the queue now';
+
+
+--
+-- Name: COLUMN queue_waiting_spans.id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.queue_waiting_spans.id IS 'not_pii: Primary key';
+
+
+--
+-- Name: COLUMN queue_waiting_spans.user_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.queue_waiting_spans.user_id IS 'not_pii: Foreign key to upchieve.users (the coach who waited)';
+
+
+--
+-- Name: COLUMN queue_waiting_spans.joined_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.queue_waiting_spans.joined_at IS 'not_pii: When the coach joined the queue';
+
+
+--
+-- Name: COLUMN queue_waiting_spans.left_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.queue_waiting_spans.left_at IS 'not_pii: When the coach left the queue, null while they are in it';
+
+
+--
+-- Name: COLUMN queue_waiting_spans.leave_reason; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.queue_waiting_spans.leave_reason IS 'not_pii: Why the coach left the queue, null while they are in it';
+
+
+--
+-- Name: COLUMN queue_waiting_spans.created_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.queue_waiting_spans.created_at IS 'not_pii: Time of creation';
+
+
+--
 -- Name: quiz_certification_grants; Type: TABLE; Schema: upchieve; Owner: -
 --
 
@@ -13108,6 +13174,14 @@ ALTER TABLE ONLY upchieve.question_types
 
 
 --
+-- Name: queue_waiting_spans queue_waiting_spans_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.queue_waiting_spans
+    ADD CONSTRAINT queue_waiting_spans_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: quiz_certification_grants quiz_certification_grants_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -14425,6 +14499,20 @@ CREATE INDEX progress_reports_user_id ON upchieve.progress_reports USING btree (
 
 
 --
+-- Name: queue_waiting_spans_one_open_wait_per_user_idx; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE UNIQUE INDEX queue_waiting_spans_one_open_wait_per_user_idx ON upchieve.queue_waiting_spans USING btree (user_id) WHERE (left_at IS NULL);
+
+
+--
+-- Name: queue_waiting_spans_user_id_left_at_idx; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX queue_waiting_spans_user_id_left_at_idx ON upchieve.queue_waiting_spans USING btree (user_id, left_at);
+
+
+--
 -- Name: school_name_search; Type: INDEX; Schema: upchieve; Owner: -
 --
 
@@ -15468,6 +15556,14 @@ ALTER TABLE ONLY upchieve.progress_reports
 
 ALTER TABLE ONLY upchieve.push_tokens
     ADD CONSTRAINT push_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES upchieve.users(id);
+
+
+--
+-- Name: queue_waiting_spans queue_waiting_spans_user_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.queue_waiting_spans
+    ADD CONSTRAINT queue_waiting_spans_user_id_fkey FOREIGN KEY (user_id) REFERENCES upchieve.users(id);
 
 
 --
@@ -16871,4 +16967,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261130212257'),
     ('20261208152122'),
     ('20261208153000'),
-    ('20261208155954');
+    ('20261208155954'),
+    ('20261214154832');
