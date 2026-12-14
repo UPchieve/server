@@ -47,12 +47,11 @@ vi.mock(import('../../services/MailService'))
 vi.mock(import('../../models/EmailDomainBlocklist'))
 vi.mock<{
   default: Pick<typeof import('../../services/QueueService').default, 'add'>
-}>(import('../../services/QueueService'), () => {
-  const mod = {
+}>(import('../../services/QueueService'), () => ({
+  default: {
     add: vi.fn(),
-  }
-  return { ...mod, default: mod }
-})
+  },
+}))
 
 describe('Utils tests', () => {
   test('Check valid password', () => {

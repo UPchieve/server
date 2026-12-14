@@ -30,12 +30,11 @@ vi.mock(import('../../models/Session'))
 vi.mock(import('../../models/UsersSchools'))
 vi.mock<{
   default: Pick<typeof import('../../services/QueueService').default, 'add'>
-}>(import('../../services/QueueService'), () => {
-  const mod = {
+}>(import('../../services/QueueService'), () => ({
+  default: {
     add: vi.fn(),
-  }
-  return { ...mod, default: mod }
-})
+  },
+}))
 vi.mock(import('../../services/AnalyticsService'), () => ({
   captureEvent: vi.fn(),
 }))

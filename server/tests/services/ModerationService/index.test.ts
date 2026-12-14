@@ -57,12 +57,11 @@ vi.mock(import('../../../services/PromptService'))
 vi.mock(import('../../../models/ModerationInfractions'))
 vi.mock<{
   default: { getInstance: () => void }
-}>(import('../../../services/SocketService'), () => {
-  const mod = {
+}>(import('../../../services/SocketService'), () => ({
+  default: {
     getInstance: vi.fn(() => {}),
-  }
-  return { ...mod, default: mod }
-})
+  },
+}))
 vi.mock<{
   client: Pick<typeof langfuseClient, 'trace' | 'getPrompt'>
 }>(import('../../../clients/langfuse'), () => ({

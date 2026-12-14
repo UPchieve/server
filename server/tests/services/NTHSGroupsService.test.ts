@@ -31,11 +31,13 @@ const mockedMailService = vi.mocked(MailService)
 const mockedNTHSRepo = vi.mocked(NTHSGroupsRepo)
 const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
+const transactionClient = {} as db.TransactionClient
+
 beforeEach(() => {
   vi.resetAllMocks()
 
   vi.mocked(db.runInTransaction).mockImplementation((callback) => {
-    return callback(undefined as never)
+    return callback(transactionClient)
   })
 })
 describe('makeChaptersSchoolOfficial', () => {
@@ -96,7 +98,7 @@ describe('makeChaptersSchoolOfficial', () => {
       1,
       'AFFILIATED',
       baseContact1.nthsGroupId,
-      undefined
+      transactionClient
     )
     expect(
       mockedNTHSRepo.updateSchoolAffiliationStatus
@@ -104,7 +106,7 @@ describe('makeChaptersSchoolOfficial', () => {
       2,
       'AFFILIATED',
       baseContact2.nthsGroupId,
-      undefined
+      transactionClient
     )
     expect(
       mockedMailService.sendNTHSChapterSchoolAffiliationApprovedNotification
@@ -204,7 +206,7 @@ describe('makeChaptersSchoolOfficial', () => {
     expect(mockedNTHSRepo.updateSchoolAffiliationStatus).toHaveBeenCalledWith(
       'AFFILIATED',
       baseContact2.nthsGroupId,
-      undefined
+      transactionClient
     )
     expect(
       mockedMailService.sendNTHSChapterSchoolAffiliationApprovedNotification
@@ -615,7 +617,7 @@ describe('updateGroupMember', () => {
 
     expect(mockedNTHSRepo.upsertNthsGroupMemberRole).toHaveBeenCalledWith(
       { userId: soleAdmin.userId, nthsGroupId: groupId, roleName: 'admin' },
-      undefined
+      transactionClient
     )
     expect(mockedNTHSRepo.deactivateGroupMember).not.toHaveBeenCalled()
   })
@@ -640,11 +642,11 @@ describe('updateGroupMemberAsStaff', () => {
 
     expect(mockedNTHSRepo.upsertNthsGroupMemberRole).toHaveBeenCalledWith(
       { userId: soleAdmin.userId, nthsGroupId: groupId, roleName: 'member' },
-      undefined
+      transactionClient
     )
     expect(mockedNTHSRepo.updateNthsGroupMemberTitle).toHaveBeenCalledWith(
       { userId: soleAdmin.userId, nthsGroupId: groupId, title: 'Member' },
-      undefined
+      transactionClient
     )
   })
 
@@ -662,7 +664,7 @@ describe('updateGroupMemberAsStaff', () => {
     expect(mockedNTHSRepo.deactivateGroupMember).toHaveBeenCalledWith(
       soleAdmin.userId,
       groupId,
-      undefined
+      transactionClient
     )
   })
 

@@ -49,8 +49,8 @@ vi.mock(import('../../../router/auth/passport-auth-middleware'))
 vi.mock(import('../../../logger'))
 vi.mock<{ default: Partial<typeof import('passport')> }>(
   import('passport'),
-  () => {
-    const mod = {
+  () => ({
+    default: {
       authenticate: vi.fn(() => {
         return (
           _req: ExpressRequest,
@@ -60,12 +60,8 @@ vi.mock<{ default: Partial<typeof import('passport')> }>(
           if (next) return next()
         }
       }),
-    }
-    return {
-      ...mod,
-      default: mod,
-    }
-  }
+    },
+  })
 )
 vi.mock(import('../../../utils/auth-utils'), async () => {
   const actual = await vi.importActual<

@@ -20,10 +20,12 @@ const mockedVolunteerRepo = vi.mocked(VolunteerRepo)
 
 const groupId = getUuid()
 
+const transactionClient = {} as db.TransactionClient
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(db.runInTransaction).mockImplementation(async (callback) =>
-    callback(undefined as never)
+    callback(transactionClient)
   )
 })
 
@@ -102,7 +104,7 @@ describe('removing an admin role', () => {
 
       expect(mockedNTHSRepo.upsertNthsGroupMemberRole).toHaveBeenCalledWith(
         { userId: target.userId, nthsGroupId: groupId, roleName: 'member' },
-        undefined
+        transactionClient
       )
       expect(storedTitleAfter(target)).toBe(expected)
       expect(titleWritesFor(otherPresident.userId)).toEqual([])
@@ -125,7 +127,7 @@ it.each(NTHS_TITLES.filter((title) => title !== 'Member'))(
 
     expect(mockedNTHSRepo.upsertNthsGroupMemberRole).toHaveBeenCalledWith(
       { userId: target.userId, nthsGroupId: groupId, roleName: 'admin' },
-      undefined
+      transactionClient
     )
     expect(storedTitleAfter(target)).toBe(title)
   }
@@ -170,7 +172,7 @@ it('gives a plain member Executive Board Member without making them an admin', a
   expect(storedTitleAfter(target)).toBe('Executive Board Member')
   expect(mockedNTHSRepo.upsertNthsGroupMemberRole).not.toHaveBeenCalledWith(
     expect.objectContaining({ roleName: 'admin' }),
-    undefined
+    transactionClient
   )
 })
 
@@ -211,6 +213,6 @@ it('joins a member by invite with no title', async () => {
 
   expect(mockedNTHSRepo.joinGroupById).toHaveBeenCalledWith(
     { userId, groupId, title: 'Member' },
-    undefined
+    transactionClient
   )
 })

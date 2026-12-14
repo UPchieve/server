@@ -14,15 +14,14 @@ vi.mock<{
       ...args: Parameters<typeof import('newrelic').startSegment>
     ) => unknown
   }
-}>(import('newrelic'), () => {
-  const mod = {
+}>(import('newrelic'), () => ({
+  default: {
     startSegment: vi.fn(
       async (_name: string, _record: boolean, handler: () => unknown) =>
         await handler()
     ),
-  }
-  return { ...mod, default: mod }
-})
+  },
+}))
 
 const mockedContactFormService = vi.mocked(ContactFormService)
 

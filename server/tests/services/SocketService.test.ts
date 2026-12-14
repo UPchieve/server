@@ -22,10 +22,9 @@ import { buildCurrentSession } from '../mocks/generate'
 vi.mock(import('../../cache'), () => ({ hgetall: vi.fn() }))
 vi.mock<{
   default: Pick<typeof import('../../logger').default, 'error' | 'info'>
-}>(import('../../logger'), () => {
-  const mod = { error: vi.fn(), info: vi.fn() }
-  return { ...mod, default: mod }
-})
+}>(import('../../logger'), () => ({
+  default: { error: vi.fn(), info: vi.fn() },
+}))
 vi.mock(import('../../models/Session/queries'), () => ({
   getUnfulfilledSessions: vi.fn(),
   getVolunteersInSessions: vi.fn(),

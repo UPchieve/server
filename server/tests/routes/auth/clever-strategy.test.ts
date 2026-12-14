@@ -27,19 +27,14 @@ type CleverUserProfile = Awaited<
   ReturnType<typeof CleverAPIService.getUserProfile>
 >
 
-function buildCleverUser(roles: {
-  student?: {
-    grade: string
-  }
-  teacher?: any
-}): CleverUserProfile {
+function buildCleverUser(roles: CleverUserProfile['roles']): CleverUserProfile {
   return {
     id: 'clever-user-id',
     created: new Date(),
     district: 'clever-district-id',
     last_modified: new Date(),
     name: { first: 'Happy', last: 'Halloween', middle: 'Boo' },
-    roles: roles as CleverUserProfile['roles'],
+    roles,
   }
 }
 
@@ -73,7 +68,7 @@ describe('CleverStrategy.userProfile', () => {
 
   test('sets the student grade level from Clever', async () => {
     const profile = await getProfile(
-      buildCleverUser({ student: { grade: '9' } })
+      buildCleverUser({ student: { grade: '9', school: '', schools: [] } })
     )
     expect(profile?.userType).toBe('student')
     expect(profile?.gradeLevel).toBe(GRADES.NINTH)
@@ -82,7 +77,7 @@ describe('CleverStrategy.userProfile', () => {
   test('leaves the grade level unset when Clever has no usable grade', async () => {
     const profile = await getProfile(
       buildCleverUser({
-        student: { grade: 'Kindergarten' },
+        student: { grade: 'Kindergarten', school: '', schools: [] },
       })
     )
 
@@ -93,7 +88,15 @@ describe('CleverStrategy.userProfile', () => {
   test('leaves the grade level unset for teachers', async () => {
     const profile = await getProfile(
       buildCleverUser({
-        teacher: {},
+        teacher: {
+          credentials: { district_username: 'teacher' },
+          school: '',
+          schools: [],
+          sis_id: 'sis-id',
+          state_id: 'state-id',
+          teacher_number: 'teacher-number',
+          title: 'Teacher',
+        },
       })
     )
 
