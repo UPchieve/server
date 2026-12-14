@@ -3,11 +3,7 @@ import { Pool } from 'pg'
 import * as DirectMessageService from '../../services/DirectMessageService'
 import * as DirectMessageRepo from '../../models/DirectMessage'
 import { ConversationNotFoundError } from '../../services/Errors'
-import {
-  DirectMessageModerationError,
-  InputError,
-  NotAllowedError,
-} from '../../models/Errors'
+import { DirectMessageModerationError, InputError } from '../../models/Errors'
 import { RoleContext } from '../../services/UserRolesService'
 import { getDbUlid } from '../../models/pgUtils'
 import {
@@ -115,10 +111,10 @@ describe('DirectMessageService', () => {
           studentId
         )
 
-        await expect(result).rejects.toThrow(NotAllowedError)
-        await expect(result).rejects.toThrow(
-          "You can't message this student right now"
-        )
+        await expect(result).rejects.toMatchObject({
+          code: 'DM_STUDENT_UNAVAILABLE',
+          httpStatus: 403,
+        })
         expect(mockedUserRepo.getUsersBanStatuses).toHaveBeenCalledWith([
           studentId,
         ])
@@ -140,10 +136,10 @@ describe('DirectMessageService', () => {
         volunteerId
       )
 
-      await expect(result).rejects.toThrow(NotAllowedError)
-      await expect(result).rejects.toThrow(
-        "You can't message this coach right now"
-      )
+      await expect(result).rejects.toMatchObject({
+        code: 'DM_VOLUNTEER_UNAVAILABLE',
+        httpStatus: 403,
+      })
       expect(mockedUserRepo.getUsersBanStatuses).toHaveBeenCalledWith([
         volunteerId,
       ])
@@ -216,7 +212,7 @@ describe('DirectMessageService', () => {
 
       await expect(
         DirectMessageService.getOrCreateConversation(teacher, getDbUlid())
-      ).rejects.toThrow(NotAllowedError)
+      ).rejects.toMatchObject({ code: 'DM_ROLE_NOT_ALLOWED', httpStatus: 403 })
       expect(
         mockedDirectMessageRepo.getOrCreateConversation
       ).not.toHaveBeenCalled()
@@ -315,7 +311,10 @@ describe('DirectMessageService', () => {
 
         await expect(
           DirectMessageService.sendMessage(conversation.id, volunteer, 'Hi!')
-        ).rejects.toThrow(NotAllowedError)
+        ).rejects.toMatchObject({
+          code: 'DM_STUDENT_UNAVAILABLE',
+          httpStatus: 403,
+        })
 
         expect(mockedUserRepo.getUsersBanStatuses).toHaveBeenCalledWith([
           conversation.studentId,
@@ -346,7 +345,10 @@ describe('DirectMessageService', () => {
 
       await expect(
         DirectMessageService.sendMessage(conversation.id, student, 'Hi!')
-      ).rejects.toThrow("You can't message this coach right now")
+      ).rejects.toMatchObject({
+        code: 'DM_VOLUNTEER_UNAVAILABLE',
+        httpStatus: 403,
+      })
 
       expect(mockedUserRepo.getUsersBanStatuses).toHaveBeenCalledWith([
         conversation.volunteerId,
@@ -392,7 +394,7 @@ describe('DirectMessageService', () => {
       async (_, user) => {
         await expect(
           DirectMessageService.sendMessage(getDbUlid(), user, 'Hi!')
-        ).rejects.toThrow("You can't send messages right now")
+        ).rejects.toMatchObject({ code: 'DM_SENDER_BANNED', httpStatus: 403 })
 
         expect(
           mockedDirectMessageRepo.getConversationForParticipant

@@ -268,7 +268,7 @@ export async function deleteUser(user: UserRepo.UserContactInfo) {
   if (user.banType) {
     throw new NotAllowedError(
       'Unable to perform action - please reach out to support to finish deleting your account.',
-      { userId: user.id, banType: user.banType }
+      { context: { userId: user.id, banType: user.banType } }
     )
   }
 

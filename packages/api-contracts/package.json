@@ -36,6 +36,10 @@
       "types": "./dist/eligibility.d.ts",
       "default": "./dist/eligibility.js"
     },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "default": "./dist/errors.js"
+    },
     "./moderate": {
       "types": "./dist/moderate.d.ts",
       "default": "./dist/moderate.js"

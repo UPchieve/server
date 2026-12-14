@@ -1,11 +1,12 @@
 import { CustomError } from 'ts-custom-error'
+import type { ErrorCode } from '@upchieve/api-contracts/errors'
 
 export abstract class CaughtError extends CustomError {
   abstract readonly httpStatus: number
   abstract readonly defaultClientMessage: string
   readonly clientMessage?: string
   readonly clientTitle?: string
-  readonly code?: string
+  readonly code?: ErrorCode
   readonly context: Record<string, unknown>
   readonly cause?: unknown
   constructor({
@@ -19,7 +20,7 @@ export abstract class CaughtError extends CustomError {
     message: string
     clientMessage?: string
     clientTitle?: string
-    code?: string
+    code?: ErrorCode
     context?: Record<string, unknown>
     cause?: unknown
   }) {
@@ -116,28 +117,48 @@ export class RepoTransactionError extends CustomError {
   }
 }
 
+type ClientErrorOptions = {
+  code?: ErrorCode
+  context?: Record<string, unknown>
+  cause?: unknown
+}
+
 export class NotAllowedError extends CaughtError {
   readonly httpStatus = 403
   readonly defaultClientMessage = "You don't have access to that."
 
-  constructor(message: string, context?: Record<string, unknown>) {
-    super({ message, clientMessage: message, context })
+  constructor(
+    message: string,
+    { code, context, cause }: ClientErrorOptions = {}
+  ) {
+    super({ message, clientMessage: message, code, context, cause })
   }
 }
 export class InputError extends CaughtError {
   readonly httpStatus = 422
   readonly defaultClientMessage = "Something in that request isn't right."
 
-  constructor(message: string, clientMessage: string = message) {
-    super({ message, clientMessage })
+  constructor(
+    message: string,
+    {
+      clientMessage = message,
+      code,
+      context,
+      cause,
+    }: ClientErrorOptions & { clientMessage?: string } = {}
+  ) {
+    super({ message, clientMessage, code, context, cause })
   }
 }
 export class LookupError extends CaughtError {
   readonly httpStatus = 422
   readonly defaultClientMessage = "We couldn't find what you were looking for."
 
-  constructor(message: string) {
-    super({ message, clientMessage: message })
+  constructor(
+    message: string,
+    { code, context, cause }: ClientErrorOptions = {}
+  ) {
+    super({ message, clientMessage: message, code, context, cause })
   }
 }
 export class NotAuthenticatedError extends CaughtError {

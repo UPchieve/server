@@ -24,9 +24,7 @@ export async function ensureUserCanJoinWhiteboard(
 
   if (session.endedAt) {
     throw new NotAllowedError('Not authorized to access this whiteboard', {
-      userId,
-      sessionId,
-      reason: 'ended_session',
+      context: { userId, sessionId, reason: 'ended_session' },
     })
   }
 
@@ -35,9 +33,7 @@ export async function ensureUserCanJoinWhiteboard(
   }
 
   throw new NotAllowedError('Not authorized to access this whiteboard', {
-    userId,
-    sessionId,
-    reason: 'not_session_participant',
+    context: { userId, sessionId, reason: 'not_session_participant' },
   })
 }
 

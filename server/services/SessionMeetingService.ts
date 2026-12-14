@@ -126,7 +126,7 @@ async function ensureIsSessionParticipant(sessionId: string, userId: string) {
   if (!isSessionParticipant(session.studentId, session.volunteerId, userId))
     throw new NotAllowedError(
       'Only session participants can access the session meeting',
-      { sessionId, userId }
+      { context: { sessionId, userId } }
     )
   return session
 }

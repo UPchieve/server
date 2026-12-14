@@ -284,13 +284,17 @@ function checkPasswordLength(password: string): void {
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new InputError(
       `Password must be min ${MIN_PASSWORD_LENGTH} characters long`,
-      `Whoops! That password is too short. Please use at minimum ${MIN_PASSWORD_LENGTH} letters, numbers, or symbols.`
+      {
+        clientMessage: `Whoops! That password is too short. Please use at minimum ${MIN_PASSWORD_LENGTH} letters, numbers, or symbols.`,
+      }
     )
   }
   if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_LENGTH_IN_BYTES) {
     throw new InputError(
       `Password must be at most ${MAX_PASSWORD_LENGTH_IN_BYTES} bytes long`,
-      `Whoops! That password is too long. Please use at most ${MAX_PASSWORD_LENGTH_IN_BYTES} letters, numbers, or symbols.`
+      {
+        clientMessage: `Whoops! That password is too long. Please use at most ${MAX_PASSWORD_LENGTH_IN_BYTES} letters, numbers, or symbols.`,
+      }
     )
   }
 }
@@ -349,7 +353,7 @@ export async function checkEmail(email: string) {
 
   if (await isBlockedEmailDomain(email)) {
     throw new NotAllowedError('Something went wrong - please try again later', {
-      blockedEmailDomain: getEmailDomain(email),
+      context: { blockedEmailDomain: getEmailDomain(email) },
     })
   }
 }

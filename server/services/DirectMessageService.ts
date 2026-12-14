@@ -40,13 +40,17 @@ async function checkStudentBanStatus(studentId: Ulid) {
     status?.banType === USER_BAN_TYPES.SHADOW ||
     status?.banType === USER_BAN_TYPES.COMPLETE
   )
-    throw new NotAllowedError("You can't message this student right now")
+    throw new NotAllowedError("You can't message this student right now", {
+      code: 'DM_STUDENT_UNAVAILABLE',
+    })
 }
 
 async function checkVolunteerBanStatus(volunteerId: Ulid) {
   const [status] = await UserRepo.getUsersBanStatuses([volunteerId])
   if (status?.banType === USER_BAN_TYPES.COMPLETE)
-    throw new NotAllowedError("You can't message this coach right now")
+    throw new NotAllowedError("You can't message this coach right now", {
+      code: 'DM_VOLUNTEER_UNAVAILABLE',
+    })
 }
 
 export async function getOrCreateConversation(
@@ -64,7 +68,9 @@ export async function getOrCreateConversation(
     volunteerId = user.id
     await checkStudentBanStatus(studentId)
   } else {
-    throw new NotAllowedError('Only students and coaches can send messages')
+    throw new NotAllowedError('Only students and coaches can send messages', {
+      code: 'DM_ROLE_NOT_ALLOWED',
+    })
   }
 
   const conversation = await DirectMessageRepo.getOrCreateConversation(
@@ -108,7 +114,9 @@ export async function sendMessage(
   if (!trimmedContents) throw new InputError('Message cannot be empty')
 
   if (user.banType === USER_BAN_TYPES.COMPLETE)
-    throw new NotAllowedError("You can't send messages right now")
+    throw new NotAllowedError("You can't send messages right now", {
+      code: 'DM_SENDER_BANNED',
+    })
 
   const conversation = await ensureIsParticipant(conversationId, user.id)
   if (user.id === conversation.volunteerId)
