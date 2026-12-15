@@ -1,4 +1,4 @@
-import type { NTHSChecklistItemStatus } from '@upchieve/api-contracts/nths-checklist'
+import type { NTHSChecklistItemStatus } from '../models/NTHSChecklistProgress'
 import { runInTransaction, TransactionClient } from '../db'
 import type { Ulid } from '../models/pgUtils'
 import { InputError, LookupError } from '../models/Errors'

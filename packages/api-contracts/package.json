@@ -135,6 +135,10 @@
     "./volunteers": {
       "types": "./dist/volunteers.d.ts",
       "default": "./dist/volunteers.js"
+    },
+    "./vocabulary/*": {
+      "types": "./dist/vocabulary/*.d.ts",
+      "default": "./dist/vocabulary/*.js"
     }
   },
   "scripts": {

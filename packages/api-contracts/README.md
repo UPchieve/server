@@ -1,5 +1,10 @@
 # API contracts
 
+Subway's eslint config limits imports of these types to `server/router`, `server/contracts` and
+`server/types/socket-types.ts`; services and models declare their own types.
+Shared vocabulary lives in `src/vocabulary/<area>.ts` and may be imported anywhere as
+`@upchieve/api-contracts/vocabulary/<area>`.
+
 ## Update an existing contract
 
 Update its file under `src/`.

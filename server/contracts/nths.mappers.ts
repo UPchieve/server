@@ -6,7 +6,6 @@ import type {
   NTHSGroupJoinPublic,
   NTHSGroupWithMemberInfoPublic,
   NTHSGroupWithRenewalPublic,
-  NTHSRenewalPublic,
   NTHSUserInfoPublic,
   NTHSChapterImpactPublic,
   NTHSChapterRosterMemberPublic,
@@ -26,6 +25,7 @@ import {
   NTHSChapterRosterMember,
 } from '../models/NTHSGroups'
 import { NTHSCandidateApplication } from '../models/NTHSApplication'
+import type { NTHSRenewal } from '../services/NTHSRenewalService'
 import { SchoolYear } from '../utils/school-year'
 
 export function toNTHSGroupPublic(group: NTHSGroup): NTHSGroupPublic {
@@ -79,7 +79,7 @@ export function toNTHSGroupWithMemberInfoPublic(
 
 export function toNTHSGroupWithRenewalPublic(
   group: NTHSGroupWithMemberInfo,
-  renewal: NTHSRenewalPublic
+  renewal: NTHSRenewal
 ): NTHSGroupWithRenewalPublic {
   return {
     ...toNTHSGroupWithMemberInfoPublic(group),

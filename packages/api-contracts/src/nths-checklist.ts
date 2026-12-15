@@ -1,6 +1,7 @@
 import type { ISODateString } from './shared.js'
+import type { NTHSChecklistItemStatus } from './vocabulary/nths.js'
 
-export type NTHSChecklistItemStatus = 'complete' | 'incomplete' | 'skipped'
+export type { NTHSChecklistItemStatus } from './vocabulary/nths.js'
 
 export type NTHSChecklistResourcePublic = {
   label: string

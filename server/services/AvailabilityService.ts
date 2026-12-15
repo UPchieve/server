@@ -1,7 +1,6 @@
 import _ from 'lodash'
 import moment from 'moment-timezone'
-import type { AvailabilitySharingDecision } from '@upchieve/api-contracts/calendar'
-import type { PastVolunteerAvailabilityPublic } from '@upchieve/api-contracts/students'
+import type { AvailabilitySharingDecision } from '@upchieve/api-contracts/vocabulary/calendar'
 import * as cache from '../cache'
 import { DAYS, HOURS } from '../constants'
 import type { Uuid } from '../types/shared'
@@ -23,6 +22,10 @@ import {
   isDirectMessagesEnabled,
   isStudentRequestSpecificVolunteerSessionsEnabled,
 } from './FeatureFlagService'
+
+export type PastCoachAvailability = {
+  windows: { start: string; end: string }[]
+}
 
 export function getElapsedAvailabilityForDay(day: AvailabilityDay): number {
   let elapsedAvailability = 0
@@ -170,8 +173,8 @@ export async function updateAvailabilitySharingPreference(
 export async function getSharedAvailabilityForPastCoaches(
   studentId: Uuid,
   pastCoachIds: Uuid[]
-): Promise<Map<Uuid, PastVolunteerAvailabilityPublic>> {
-  const availability = new Map<Uuid, PastVolunteerAvailabilityPublic>()
+): Promise<Map<Uuid, PastCoachAvailability>> {
+  const availability = new Map<Uuid, PastCoachAvailability>()
   if (!pastCoachIds.length) {
     return availability
   }

@@ -2,7 +2,7 @@ export type SaveCalendarResponse = {
   msg: 'Schedule saved'
 }
 
-export type AvailabilitySharingDecision = 'share' | 'keep_private' | 'dismissed'
+export type { AvailabilitySharingDecision } from './vocabulary/calendar.js'
 
 export type AvailabilitySharingPreference = {
   canOptIn: boolean

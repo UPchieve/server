@@ -1,4 +1,3 @@
-import type { NTHSRenewalPublic } from '@upchieve/api-contracts/nths-groups'
 import { schoolYearFor } from '../utils/school-year'
 import type { NTHSTitle } from '../constants/nths-titles'
 import type { Ulid } from '../models/pgUtils'
@@ -36,6 +35,13 @@ export type NTHSRenewalPrompt =
   | 'member-not-cleared'
   | 'member-countdown'
   | 'step-up'
+
+export type NTHSRenewal = {
+  prompt: NTHSRenewalPrompt
+  // Dates are YYYY-MM-DD, null when the chapter isn't renewing.
+  closesOn: string | null
+  successorConfirmationOn: string | null
+}
 
 export type RenewalPromptInput = {
   dates: NTHSRenewalDates | null
@@ -192,13 +198,13 @@ function promptFor(
   }
 }
 
-const NO_RENEWAL: NTHSRenewalPublic = {
+const NO_RENEWAL: NTHSRenewal = {
   prompt: 'none',
   closesOn: null,
   successorConfirmationOn: null,
 }
 
-export function renewalPromptFor(input: RenewalPromptInput): NTHSRenewalPublic {
+export function renewalPromptFor(input: RenewalPromptInput): NTHSRenewal {
   const cycle = renewingCycle(input)
   if (!cycle) return NO_RENEWAL
   return {
@@ -222,7 +228,7 @@ export async function getRenewalsForViewer(
   userId: Ulid,
   groups: NTHSGroupWithMemberInfo[],
   now: Date
-): Promise<NTHSRenewalPublic[]> {
+): Promise<NTHSRenewal[]> {
   const memberships = groups.map(({ groupInfo, memberInfo }) => ({
     nthsGroupId: groupInfo.id,
     title: memberInfo.title,
@@ -262,9 +268,9 @@ async function renewalsWithDates(
   dates: NTHSRenewalDates,
   renewalOn: boolean,
   now: Date
-): Promise<NTHSRenewalPublic[]> {
+): Promise<NTHSRenewal[]> {
   const schoolYearStartsOn = schoolYearDate(nextRenewalCycle(dates, now))
-  const renewals: NTHSRenewalPublic[] = []
+  const renewals: NTHSRenewal[] = []
   for (const membership of memberships) {
     const state = await NTHSRenewalRepo.getNthsRenewalState(
       membership.nthsGroupId,
@@ -496,7 +502,7 @@ async function renewalAfterWrite(
   dates: NTHSRenewalDates,
   renewalOn: boolean,
   now: Date
-): Promise<NTHSRenewalPublic> {
+): Promise<NTHSRenewal> {
   const membership = await NTHSGroupsRepo.getActiveNthsGroupMember(
     userId,
     groupId,
@@ -522,7 +528,7 @@ export async function acceptPresidency(
   },
   now: Date
 ): Promise<{
-  renewal: NTHSRenewalPublic
+  renewal: NTHSRenewal
   outcome: NTHSAcceptanceOutcome
   groupActions: NTHSGroupAction[]
 }> {
@@ -579,7 +585,7 @@ async function stepUp(
   commitments: RenewalCommitments | undefined,
   now: Date
 ): Promise<{
-  renewal: NTHSRenewalPublic
+  renewal: NTHSRenewal
   outcome: NTHSAcceptanceOutcome
   groupActions: NTHSGroupAction[]
 }> {

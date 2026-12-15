@@ -1,7 +1,7 @@
 import type { Ulid } from '../pgUtils'
-import type { NTHSChecklistItemStatus } from '@upchieve/api-contracts/nths-checklist'
+import type { NTHSChecklistItemStatus } from '@upchieve/api-contracts/vocabulary/nths'
 
-export type { NTHSChecklistItemStatus } from '@upchieve/api-contracts/nths-checklist'
+export type { NTHSChecklistItemStatus } from '@upchieve/api-contracts/vocabulary/nths'
 
 export const NTHS_CHECKLIST_ITEM_STATUSES = [
   'complete',

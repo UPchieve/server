@@ -14,8 +14,13 @@ import {
   UserSessionFlags,
 } from '../constants'
 import type { Uuid } from '../types/shared'
+import type { DirectMessageReport } from '../types/direct-messages'
 import type { UserContactInfo } from '../models/User'
-import type { ReportDirectMessagePayload } from '@upchieve/api-contracts/direct-messages'
+
+export type DirectMessageReportInput = Pick<
+  DirectMessageReport,
+  'reportReason' | 'reportMessage'
+>
 
 const studentReportReasons = [
   SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_CONNECT_OFFLINE,
@@ -31,7 +36,7 @@ const volunteerReportReasons = [
 export async function reportConversation(
   conversationId: Uuid,
   user: UserContactInfo,
-  data: ReportDirectMessagePayload
+  data: DirectMessageReportInput
 ): Promise<Uuid> {
   const conversation = await DirectMessageRepo.getConversationForParticipant(
     conversationId,

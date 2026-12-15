@@ -7,6 +7,9 @@ const isConfigOrPartOfIt =
   ":matches([name='config'], [object.name='config'], [object.object.name='config'])"
 const useOverrideConfig =
   'Use overrideConfig from server/tests/mocks/config.ts and call the function it returns in an after hook.'
+const WIRE_IMPORT_MESSAGE =
+  'Import wire shapes only in server/router, server/contracts, server/types/socket-types.ts or server/tests. ' +
+  'Map to a domain type, or import vocabulary from @upchieve/api-contracts/vocabulary/<area>.'
 
 export default defineConfig(
   {
@@ -55,6 +58,45 @@ export default defineConfig(
         {
           selector: `${inFileImportingConfig} CallExpression[callee.object.name='Object'][callee.property.name='assign'] > ${isConfigOrPartOfIt}.arguments:first-child`,
           message: useOverrideConfig,
+        },
+      ],
+    },
+  },
+  {
+    files: ['server/**/*.ts'],
+    ignores: [
+      'server/tests/**',
+      'server/router/**',
+      'server/contracts/**',
+      'server/types/socket-types.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'TSImportType[argument.literal.value=/^@upchieve\\/api-contracts\\/(?!vocabulary\\/[^./][^/]*$)/]',
+          message: WIRE_IMPORT_MESSAGE,
+        },
+        {
+          selector:
+            'ImportExpression[source.value=/^@upchieve\\/api-contracts\\/(?!vocabulary\\/[^./][^/]*$)/]',
+          message: WIRE_IMPORT_MESSAGE,
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@upchieve/api-contracts/(?!vocabulary/[^./][^/]*$)',
+              message: WIRE_IMPORT_MESSAGE,
+            },
+            {
+              regex: '(^|/)packages/api-contracts/',
+              message: WIRE_IMPORT_MESSAGE,
+            },
+          ],
         },
       ],
     },

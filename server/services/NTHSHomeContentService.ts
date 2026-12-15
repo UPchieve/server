@@ -2,13 +2,6 @@ import type {
   GoogleSpreadsheetRow,
   GoogleSpreadsheetWorksheet,
 } from 'google-spreadsheet'
-import type {
-  NTHSHomeContent,
-  NTHSHomeLink,
-  NTHSResourceCard,
-  NTHSResourceGroup,
-  NTHSResources,
-} from '@upchieve/api-contracts/nths-groups'
 import config from '../config'
 import logger from '../logger'
 import {
@@ -18,6 +11,31 @@ import {
   readSheetWithBackoff,
   SheetCache,
 } from '../utils/google-spreadsheet'
+
+export type NTHSHomeLink = {
+  title: string
+  body: string
+  link: string
+  forMembers: boolean
+}
+
+export type NTHSHomeContent = { tips: string[]; links: NTHSHomeLink[] }
+
+export type NTHSResourceCard = {
+  title: string
+  body: string
+  link: string
+  icon: string
+}
+
+export type NTHSResourceGroup = {
+  title: string
+  subtitle: string
+  icon: string
+  cards: NTHSResourceCard[]
+}
+
+export type NTHSResources = { groups: NTHSResourceGroup[] }
 
 type ParsedResourceGroup = Omit<NTHSResourceGroup, 'cards'> & {
   cards: Array<NTHSResourceCard & { forMembers: boolean }>

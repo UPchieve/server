@@ -1,4 +1,4 @@
-import type { ErrorCode } from './errors.js'
+import type { ErrorCode } from './vocabulary/errors.js'
 import type { ISODateString, Uuid } from './shared.js'
 
 export type GetOrCreateConversationResponse = {

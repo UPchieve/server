@@ -1,5 +1,5 @@
 import { CustomError } from 'ts-custom-error'
-import type { ErrorCode } from '@upchieve/api-contracts/errors'
+import type { ErrorCode } from '@upchieve/api-contracts/vocabulary/errors'
 
 export abstract class CaughtError extends CustomError {
   abstract readonly httpStatus: number
