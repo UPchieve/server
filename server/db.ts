@@ -1,6 +1,11 @@
 import logger from './logger'
 import { Pool, PoolClient } from 'pg'
 import config from './config'
+import { secondsInMs } from './utils/time-utils'
+
+const PG_POOL_MAX = 50
+const PG_CONNECTION_TIMEOUT_MS = secondsInMs(5)
+const PG_IDLE_TIMEOUT_MS = secondsInMs(60)
 
 // TODO: exponential backoff, reconnect strategy
 export function buildClient(): Pool {
@@ -12,9 +17,9 @@ export function buildClient(): Pool {
     password: config.postgresPassword,
     database: config.postgresDatabase,
     ssl: config.postgresRequireSSL ? { rejectUnauthorized: false } : false,
-    // wondering how we got this number?
-    // https://gitlab.com/upchieve/subway/-/merge_requests/2325
-    max: 500,
+    max: PG_POOL_MAX,
+    connectionTimeoutMillis: PG_CONNECTION_TIMEOUT_MS,
+    idleTimeoutMillis: PG_IDLE_TIMEOUT_MS,
   })
 }
 
@@ -27,9 +32,9 @@ export function buildReadOnlyClient(): Pool {
     password: config.postgresPassword,
     database: config.postgresRoDatabase,
     ssl: config.postgresRequireSSL ? { rejectUnauthorized: false } : false,
-    // wondering how we got this number?
-    // https://gitlab.com/upchieve/subway/-/merge_requests/2325
-    max: 500,
+    max: PG_POOL_MAX,
+    connectionTimeoutMillis: PG_CONNECTION_TIMEOUT_MS,
+    idleTimeoutMillis: PG_IDLE_TIMEOUT_MS,
   })
 }
 
@@ -42,6 +47,9 @@ export function buildAnalyticsClient(): Pool {
     password: config.postgresPassword,
     database: config.postgresDatabase,
     ssl: config.postgresRequireSSL ? { rejectUnauthorized: false } : false,
+    max: PG_POOL_MAX,
+    connectionTimeoutMillis: PG_CONNECTION_TIMEOUT_MS,
+    idleTimeoutMillis: PG_IDLE_TIMEOUT_MS,
   })
 }
 
