@@ -2,6 +2,7 @@ import { Ulid } from '../../types/shared'
 import { CurrentSession } from '../../types/session'
 import * as MatchScoringService from '../MatchScoringService'
 import * as SessionOfferRepo from '../../models/SessionOffer'
+import * as QueueWaitingSpanRepo from '../../models/QueueWaitingSpan'
 
 export type OfferSession = Pick<
   CurrentSession,
@@ -35,9 +36,4 @@ export type CheckInReason = 'missed offer' | 'idle'
 
 export type CheckIn = { reason: CheckInReason; expiresAt: Date }
 
-export type LeaveQueueReason =
-  | 'manually exited queue'
-  | 'inactive'
-  | 'joined session'
-  | 'switched role'
-  | 'missed check-in'
+export type LeaveQueueReason = QueueWaitingSpanRepo.QueueLeaveReason

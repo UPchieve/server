@@ -45,6 +45,7 @@ import { CurrentSession } from '../../../types/session'
 import { Ulid } from '../../../types/shared'
 import { daysInMs } from '../../../utils/time-utils'
 import { useFakeDate } from '../../fake-date'
+import { resetQueueWaitingSpans } from '../../mocks/queue-waiting-span'
 
 vi.mock(
   import('@sesamecare-oss/redlock'),
@@ -60,6 +61,10 @@ vi.mock(import('../../../models/User'))
 vi.mock(import('../../../services/QueueService'))
 vi.mock(import('../../../services/UserActionService'))
 vi.mock(import('../../../services/AnalyticsService'))
+vi.mock(
+  import('../../../models/QueueWaitingSpan'),
+  async () => await vi.importActual('../../mocks/queue-waiting-span')
+)
 
 const mockedFeatureFlagService = vi.mocked(FeatureFlagService)
 const mockedNotifyVolunteerService = vi.mocked(NotifyVolunteerService)
@@ -89,6 +94,7 @@ beforeAll(() => {
 beforeEach(async () => {
   vi.resetAllMocks()
   await redisClient.flushall()
+  resetQueueWaitingSpans()
   coaches = []
   clientUUIDs = new Map()
   vi.mocked(SocketService.getInstance).mockReturnValue(

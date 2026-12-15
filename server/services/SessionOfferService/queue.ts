@@ -5,7 +5,8 @@ import {
   redisSubClient,
 } from '../RedisService'
 import { hoursInSeconds, secondsInMs } from '../../utils/time-utils'
-import type { CheckIn, CheckInReason } from './types'
+import * as QueueWaitingSpanRepo from '../../models/QueueWaitingSpan'
+import type { CheckIn, CheckInReason, LeaveQueueReason } from './types'
 
 const QUEUE_KEY = 'volunteerPool'
 export type QueueUser = { userId: Ulid; inQueueSince: Date }
@@ -182,52 +183,38 @@ export function onCheckInHoldExpired(
 }
 
 /**
- * Adds coach to the queued coaches set
- * @returns joinedAt Date or undefined if not joined
+ * Opens a wait for the coach in queue_waiting_spans
+ * @returns joinedAt Date or undefined if they were already in the queue
  */
 export async function addToQueue(coachId: Ulid): Promise<Date | undefined> {
-  const joinedAt = new Date()
-  // NX: only add new members, so rejoining keeps the original join time
-  const added = await redisClient.zadd(
-    QUEUE_KEY,
-    'NX',
-    joinedAt.getTime(),
-    coachId
-  )
-  if (added === 1) {
-    return joinedAt
-  }
+  return QueueWaitingSpanRepo.openQueueWaitingSpan(coachId)
 }
 
 /**
- * Removes coach from the queued coaches set
+ * Closes the coach's open wait
  * @returns true if the coach was both in the queue already and now removed from it
  */
-export async function removeFromQueue(coachId: Ulid): Promise<boolean> {
-  const removed = await redisClient.zrem(QUEUE_KEY, coachId)
+export async function removeFromQueue(
+  coachId: Ulid,
+  reason: LeaveQueueReason
+): Promise<boolean> {
+  const removed = await QueueWaitingSpanRepo.closeQueueWaitingSpan(
+    coachId,
+    reason
+  )
   await redisClient.del(
     getGracePeriodKey(coachId),
     getCheckInHoldKey(coachId),
     getIdleTimerKey(coachId)
   )
-  return removed === 1
+  return removed
 }
 
 /**
  * every coach in the queue with when they joined it, longest waiting first
  */
 export async function getQueueUsers(): Promise<QueueUser[]> {
-  // WITHSCORES returns a flat [member, score, member, score, ...] array, lowest score first.
-  // the score is the epoch-ms time the coach joined the queue
-  const flat = await redisClient.zrange(QUEUE_KEY, 0, -1, 'WITHSCORES')
-  const queueUsers: QueueUser[] = []
-  for (let i = 0; i < flat.length; i += 2) {
-    queueUsers.push({
-      userId: flat[i],
-      inQueueSince: new Date(Number(flat[i + 1])),
-    })
-  }
-  return queueUsers
+  return QueueWaitingSpanRepo.getOpenQueueWaitingSpans()
 }
 
 /**
@@ -235,9 +222,7 @@ export async function getQueueUsers(): Promise<QueueUser[]> {
  * or null if they aren't in the queue
  */
 export async function getInQueueSince(userId: Ulid): Promise<Date | null> {
-  // the score is the epoch-ms time the coach joined the queue
-  const score = await redisClient.zscore(QUEUE_KEY, userId)
-  return score === null ? null : new Date(Number(score))
+  return QueueWaitingSpanRepo.getInQueueSince(userId)
 }
 
 export async function isUserInQueue(userId: Ulid): Promise<boolean> {

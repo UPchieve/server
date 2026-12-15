@@ -323,7 +323,7 @@ export function registerPresenceHandlers() {
  * key expiries.
  *
  * Every instance hears each expiry, so these handlers have to be safe to
- * run more than once. For the grace period, the atomic ZREM in
+ * run more than once. For the grace period, the conditional UPDATE in
  * {@link Queue.removeFromQueue} makes sure only one instance emits `left queue`.
  * For the idle timer, the NX in {@link Queue.holdForCheckIn} makes sure only
  * one instance asks the coach to check in.
@@ -416,7 +416,7 @@ export async function leaveQueue(
   coachId: Ulid,
   reason: LeaveQueueReason
 ): Promise<boolean> {
-  const removed = await Queue.removeFromQueue(coachId)
+  const removed = await Queue.removeFromQueue(coachId, reason)
   if (removed) {
     captureEvent(coachId, EVENTS.QUEUE_LEFT, {
       reason,

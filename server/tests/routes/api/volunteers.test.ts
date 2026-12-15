@@ -24,6 +24,7 @@ import * as Queue from '../../../services/SessionOfferService/queue'
 import { redisClient } from '../../../services/RedisService'
 import SocketService from '../../../services/SocketService'
 import { useFakeDate } from '../../fake-date'
+import { resetQueueWaitingSpans } from '../../mocks/queue-waiting-span'
 
 function isAdmin(
   _req: ExpressRequest,
@@ -38,6 +39,10 @@ vi.mock(import('../../../services/VolunteerService'))
 vi.mock(import('../../../cache'))
 vi.mock(import('../../../logger'))
 vi.mock(import('../../../services/AnalyticsService'))
+vi.mock(
+  import('../../../models/QueueWaitingSpan'),
+  async () => await vi.importActual('../../mocks/queue-waiting-span')
+)
 vi.mock(import('../../../services/SocketService'))
 vi.mock(import('../../../utils/auth-utils'), async () => {
   const { mockAuthPassport } = await import('../../mocks/auth-passport')
@@ -275,6 +280,7 @@ describe('routeVolunteers', () => {
     beforeEach(async () => {
       useFakeDate()
       await redisClient.flushall()
+      resetQueueWaitingSpans()
     })
 
     afterEach(() => {
@@ -311,6 +317,7 @@ describe('routeVolunteers', () => {
   describe('POST /api/volunteers/queue/check-in', () => {
     beforeEach(async () => {
       await redisClient.flushall()
+      resetQueueWaitingSpans()
       vi.mocked(SocketService.getInstance).mockReturnValue({
         emitCheckedIn: vi.fn(),
       } as unknown as SocketService)
