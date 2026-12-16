@@ -6,6 +6,7 @@ import {
   createUser,
   CreateUserPayload,
   deleteUserPhoneInfo,
+  getPastSessionsForAdminDetail,
   getUserForAdminDetail as getUserForAdminDetailFromRepo,
   removeLiveMediaBanById,
   upsertUser,
@@ -18,7 +19,10 @@ import {
 } from '../../constants'
 import { reportSession } from '../../services/SessionService'
 import {
+  buildSessionAudioTranscriptMessageRow,
+  buildSessionMessageRow,
   buildSessionRow,
+  buildSessionVoiceMessage,
   buildStudentPartnerOrgInsert,
   buildStudentPartnerOrgUpchieveInstance,
   buildStudentProfile,

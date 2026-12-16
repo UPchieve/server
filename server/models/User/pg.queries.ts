@@ -1579,7 +1579,7 @@ export interface IGetPastSessionsForAdminDetailQuery {
   result: IGetPastSessionsForAdminDetailResult;
 }
 
-const getPastSessionsForAdminDetailIR: any = {"usedParamSet":{"userId":true,"limit":true,"offset":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":866,"b":873},{"a":904,"b":911}]},{"name":"limit","required":true,"transform":{"type":"scalar"},"locs":[{"a":958,"b":964}]},{"name":"offset","required":true,"transform":{"type":"scalar"},"locs":[{"a":980,"b":987}]}],"statement":"SELECT\n    topics.name AS TYPE,\n    subjects.name AS sub_topic,\n    sessions.id,\n    messages.total AS total_messages,\n    sessions.volunteer_id AS volunteer,\n    volunteers.first_name AS volunteer_first_name,\n    sessions.student_id AS student,\n    students.first_name AS student_first_name,\n    sessions.volunteer_joined_at,\n    sessions.created_at,\n    sessions.ended_at\nFROM\n    sessions\n    LEFT JOIN subjects ON subjects.id = sessions.subject_id\n    LEFT JOIN topics ON topics.id = subjects.topic_id\n    LEFT JOIN LATERAL (\n        SELECT\n            COUNT(*)::int AS total\n        FROM\n            session_messages\n        WHERE\n            session_id = sessions.id) AS messages ON TRUE\n    LEFT JOIN users volunteers ON volunteers.id = sessions.volunteer_id\n    LEFT JOIN users students ON students.id = sessions.student_id\nWHERE\n    sessions.volunteer_id = :userId!\n    OR sessions.student_id = :userId!\nORDER BY\n    sessions.created_at DESC\nLIMIT (:limit!)::int OFFSET (:offset!)::int"};
+const getPastSessionsForAdminDetailIR: any = {"usedParamSet":{"userId":true,"limit":true,"offset":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":1313,"b":1320},{"a":1351,"b":1358}]},{"name":"limit","required":true,"transform":{"type":"scalar"},"locs":[{"a":1405,"b":1411}]},{"name":"offset","required":true,"transform":{"type":"scalar"},"locs":[{"a":1427,"b":1434}]}],"statement":"SELECT\n    topics.name AS TYPE,\n    subjects.name AS sub_topic,\n    sessions.id,\n    messages.total AS total_messages,\n    sessions.volunteer_id AS volunteer,\n    volunteers.first_name AS volunteer_first_name,\n    sessions.student_id AS student,\n    students.first_name AS student_first_name,\n    sessions.volunteer_joined_at,\n    sessions.created_at,\n    sessions.ended_at\nFROM\n    sessions\n    LEFT JOIN subjects ON subjects.id = sessions.subject_id\n    LEFT JOIN topics ON topics.id = subjects.topic_id\n    LEFT JOIN LATERAL (\n        SELECT\n            COUNT(*)::int AS total\n        FROM (\n            SELECT\n                id\n            FROM\n                session_messages\n            WHERE\n                session_id = sessions.id\n            UNION ALL\n            SELECT\n                id\n            FROM\n                session_audio_transcript_messages\n            WHERE\n                session_id = sessions.id\n            UNION ALL\n            SELECT\n                id\n            FROM\n                session_voice_messages\n            WHERE\n                session_id = sessions.id) AS all_messages) AS messages ON TRUE\n    LEFT JOIN users volunteers ON volunteers.id = sessions.volunteer_id\n    LEFT JOIN users students ON students.id = sessions.student_id\nWHERE\n    sessions.volunteer_id = :userId!\n    OR sessions.student_id = :userId!\nORDER BY\n    sessions.created_at DESC\nLIMIT (:limit!)::int OFFSET (:offset!)::int"};
 
 /**
  * Query generated from SQL:
@@ -1603,10 +1603,27 @@ const getPastSessionsForAdminDetailIR: any = {"usedParamSet":{"userId":true,"lim
  *     LEFT JOIN LATERAL (
  *         SELECT
  *             COUNT(*)::int AS total
- *         FROM
- *             session_messages
- *         WHERE
- *             session_id = sessions.id) AS messages ON TRUE
+ *         FROM (
+ *             SELECT
+ *                 id
+ *             FROM
+ *                 session_messages
+ *             WHERE
+ *                 session_id = sessions.id
+ *             UNION ALL
+ *             SELECT
+ *                 id
+ *             FROM
+ *                 session_audio_transcript_messages
+ *             WHERE
+ *                 session_id = sessions.id
+ *             UNION ALL
+ *             SELECT
+ *                 id
+ *             FROM
+ *                 session_voice_messages
+ *             WHERE
+ *                 session_id = sessions.id) AS all_messages) AS messages ON TRUE
  *     LEFT JOIN users volunteers ON volunteers.id = sessions.volunteer_id
  *     LEFT JOIN users students ON students.id = sessions.student_id
  * WHERE

@@ -676,10 +676,27 @@ FROM
     LEFT JOIN LATERAL (
         SELECT
             COUNT(*)::int AS total
-        FROM
-            session_messages
-        WHERE
-            session_id = sessions.id) AS messages ON TRUE
+        FROM (
+            SELECT
+                id
+            FROM
+                session_messages
+            WHERE
+                session_id = sessions.id
+            UNION ALL
+            SELECT
+                id
+            FROM
+                session_audio_transcript_messages
+            WHERE
+                session_id = sessions.id
+            UNION ALL
+            SELECT
+                id
+            FROM
+                session_voice_messages
+            WHERE
+                session_id = sessions.id) AS all_messages) AS messages ON TRUE
     LEFT JOIN users volunteers ON volunteers.id = sessions.volunteer_id
     LEFT JOIN users students ON students.id = sessions.student_id
 WHERE
