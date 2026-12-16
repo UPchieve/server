@@ -1441,6 +1441,22 @@ describe('Inactivity/presence grace period before kicking the coach out of the q
     )
     expect(await isInQueue(coachId)).toEqual(false)
   })
+
+  it('The sweep closes only the waits of offline coaches whose grace period is gone', async () => {
+    const onlineCoachId = await bringCoachOnlineAndJoinQueue()
+    const inGracePeriodCoachId = await bringCoachOnlineAndJoinQueue()
+    const abandonedCoachId = await bringCoachOnlineAndJoinQueue()
+    await simulateDisconnect(inGracePeriodCoachId)
+    await simulateDisconnect(abandonedCoachId)
+    await redisClient.del((await gracePeriodKeyFor(abandonedCoachId))!)
+
+    const result = await SessionOfferService.closeAbandonedQueueWaits()
+
+    expect(result).toEqual({ closed: 1, failedCoachIds: [] })
+    expect(await isInQueue(onlineCoachId)).toEqual(true)
+    expect(await isInQueue(inGracePeriodCoachId)).toEqual(true)
+    expect(await isInQueue(abandonedCoachId)).toEqual(false)
+  })
 })
 
 describe('check-in hold', () => {

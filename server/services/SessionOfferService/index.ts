@@ -299,7 +299,8 @@ export async function getCheckIn(coachId: Ulid): Promise<CheckIn | null> {
  * check in). That's why this is called from the shared registerListeners()
  * init and not from listenForOfferExpiries(), which only API instances run.
  *
- * The handlers only set Redis keys, so they're safe to run from any process.
+ * The handlers only read shared state and set Redis keys, so they're safe to
+ * run from any process.
  */
 export function registerPresenceHandlers() {
   registerOfflineHandler(
@@ -313,6 +314,7 @@ export function registerPresenceHandlers() {
   registerPassiveHandler(
     'Start timer for asking an idle coach in the queue to check in',
     async (coachId: Ulid) => {
+      if (!(await PresenceService.isOnline(coachId, 'volunteer'))) return
       if (await Queue.isUserInQueue(coachId))
         await Queue.startIdleTimer(coachId)
     }
@@ -438,6 +440,36 @@ export async function leaveQueue(
     })
   }
   return removed
+}
+
+export async function closeAbandonedQueueWaits(): Promise<{
+  closed: number
+  failedCoachIds: Ulid[]
+}> {
+  const [queueUsers, onlineCoachIds] = await Promise.all([
+    Queue.getQueueUsers(),
+    PresenceService.getOnlineUsers('volunteer'),
+  ])
+  const online = new Set(onlineCoachIds)
+  const offline = queueUsers.filter(({ userId }) => !online.has(userId))
+
+  let closed = 0
+  const failedCoachIds: Ulid[] = []
+  for (const { userId } of offline) {
+    try {
+      if (await Queue.isInLeaveQueueGracePeriod(userId)) continue
+      if (!(await Queue.removeFromQueue(userId, 'inactive'))) continue
+      captureEvent(userId, EVENTS.QUEUE_LEFT, { reason: 'inactive' })
+      closed++
+    } catch (err) {
+      logger.error('Failed to close abandoned queue wait', {
+        err,
+        coachId: userId,
+      })
+      failedCoachIds.push(userId)
+    }
+  }
+  return { closed, failedCoachIds }
 }
 
 export async function isInQueue(coachId: Ulid): Promise<boolean> {

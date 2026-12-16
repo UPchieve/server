@@ -5,6 +5,7 @@ import {
   redisSubClient,
 } from '../RedisService'
 import { hoursInSeconds, secondsInMs } from '../../utils/time-utils'
+import logger from '../../logger'
 import * as QueueWaitingSpanRepo from '../../models/QueueWaitingSpan'
 import type { CheckIn, CheckInReason, LeaveQueueReason } from './types'
 
@@ -70,6 +71,12 @@ export async function startLeaveQueueGracePeriod(coachId: Ulid) {
     'EX',
     INACTIVITY_GRACE_PERIOD_SECONDS
   )
+}
+
+export async function isInLeaveQueueGracePeriod(
+  coachId: Ulid
+): Promise<boolean> {
+  return (await redisClient.exists(getGracePeriodKey(coachId))) === 1
 }
 
 /**
@@ -202,11 +209,18 @@ export async function removeFromQueue(
     coachId,
     reason
   )
-  await redisClient.del(
-    getGracePeriodKey(coachId),
-    getCheckInHoldKey(coachId),
-    getIdleTimerKey(coachId)
-  )
+  try {
+    await redisClient.del(
+      getGracePeriodKey(coachId),
+      getCheckInHoldKey(coachId),
+      getIdleTimerKey(coachId)
+    )
+  } catch (err) {
+    logger.error('Failed to clear queue timers after leaving the queue', {
+      err,
+      coachId,
+    })
+  }
   return removed
 }
 

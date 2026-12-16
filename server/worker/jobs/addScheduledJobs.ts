@@ -108,6 +108,10 @@ export default async function addScheduledJobs() {
       name: 'SpawnNTHSChapterRenewal',
       options: { repeat: { cron: '0 * * * *' } },
     },
+    {
+      name: 'CloseAbandonedQueueWaits',
+      options: { repeat: { cron: '*/5 * * * *' } },
+    },
   ]
 
   const repeatableJobs = await QueueService.queue.getRepeatableJobs()

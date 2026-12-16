@@ -11,7 +11,8 @@ RETURNING
 UPDATE
     queue_waiting_spans
 SET
-    left_at = now(),
+    -- prevents a join/leave race that would violate the left_at >= joined_at CHECK
+    left_at = GREATEST (now(), joined_at),
     leave_reason = :leaveReason!
 WHERE
     user_id = :userId!

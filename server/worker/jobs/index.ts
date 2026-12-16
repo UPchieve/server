@@ -80,6 +80,7 @@ import applicationStatusNotification from './nths/applicationStatusNotification'
 import chapterRenewal from './nths/chapterRenewal'
 import spawnChapterRenewal from './nths/spawnChapterRenewal'
 import staffChapterClosed from './nths/staffChapterClosed'
+import closeAbandonedQueueWaits from './closeAbandonedQueueWaits'
 
 type JobProcessor = ProcessPromiseFunction<any>
 export type JobName = keyof typeof jobProcessors
@@ -101,6 +102,7 @@ export const jobProcessors = {
   BackfillStudentPosthog: backfillStudentPosthog,
   BackfillStudentUsersRoles: backfillStudentUsersRoles,
   ClearBullJobsByStatus: clearBullJobByStatus,
+  CloseAbandonedQueueWaits: closeAbandonedQueueWaits,
   DeidentifyUser: deidentifyUser,
   DeleteDuplicateStudentFavoriteVolunteers:
     deleteDuplicateStudentFavoriteVolunteers,

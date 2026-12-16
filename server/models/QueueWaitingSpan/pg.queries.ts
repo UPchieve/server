@@ -53,7 +53,7 @@ export interface ICloseQueueWaitingSpanQuery {
   result: ICloseQueueWaitingSpanResult;
 }
 
-const closeQueueWaitingSpanIR: any = {"usedParamSet":{"leaveReason":true,"userId":true},"params":[{"name":"leaveReason","required":true,"transform":{"type":"scalar"},"locs":[{"a":75,"b":87}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":109,"b":116}]}],"statement":"UPDATE\n    queue_waiting_spans\nSET\n    left_at = now(),\n    leave_reason = :leaveReason!\nWHERE\n    user_id = :userId!\n    AND left_at IS NULL\nRETURNING\n    id"};
+const closeQueueWaitingSpanIR: any = {"usedParamSet":{"leaveReason":true,"userId":true},"params":[{"name":"leaveReason","required":true,"transform":{"type":"scalar"},"locs":[{"a":181,"b":193}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":215,"b":222}]}],"statement":"UPDATE\n    queue_waiting_spans\nSET\n    -- prevents a join/leave race that would violate the left_at >= joined_at CHECK\n    left_at = GREATEST (now(), joined_at),\n    leave_reason = :leaveReason!\nWHERE\n    user_id = :userId!\n    AND left_at IS NULL\nRETURNING\n    id"};
 
 /**
  * Query generated from SQL:
@@ -61,7 +61,8 @@ const closeQueueWaitingSpanIR: any = {"usedParamSet":{"leaveReason":true,"userId
  * UPDATE
  *     queue_waiting_spans
  * SET
- *     left_at = now(),
+ *     -- prevents a join/leave race that would violate the left_at >= joined_at CHECK
+ *     left_at = GREATEST (now(), joined_at),
  *     leave_reason = :leaveReason!
  * WHERE
  *     user_id = :userId!
