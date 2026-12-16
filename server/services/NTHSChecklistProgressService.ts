@@ -1,5 +1,5 @@
 import type { NTHSChecklistItemStatus } from '../models/NTHSChecklistProgress'
-import { runInTransaction, TransactionClient } from '../db'
+import { getClient, runInTransaction, TransactionClient } from '../db'
 import type { Ulid } from '../models/pgUtils'
 import { InputError, LookupError } from '../models/Errors'
 import * as NTHSChecklistProgressRepo from '../models/NTHSChecklistProgress'
@@ -77,6 +77,28 @@ export async function updateChecklistItemProgress(args: {
     throw new InputError('NTHS checklist item cannot be skipped')
   if (args.status === 'complete' && !item.checkable)
     throw new InputError('NTHS checklist item cannot be checked')
+
+  if (
+    args.itemKey === 'three-members-tutoring' &&
+    args.status !== 'incomplete'
+  ) {
+    const client = getClient()
+    const progress =
+      await NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId(
+        args.nthsGroupId,
+        client
+      )
+    if (!progress.some((entry) => entry.itemKey === args.itemKey)) {
+      const counts = await NTHSGroupsRepo.getActiveMemberCounts(
+        [args.nthsGroupId],
+        client
+      )
+      if ((counts[0]?.membersCount ?? 0) < 3)
+        throw new InputError(
+          'At least three chapter members, including you, must join before completing this item'
+        )
+    }
+  }
 
   if (args.itemKey === 'name-your-chapter' && args.status !== 'incomplete') {
     const [actions, progress] = await Promise.all([

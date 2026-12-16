@@ -16,6 +16,7 @@ vi.mock(import('../../services/NTHSChecklistService'))
 vi.mock(import('../../db'))
 
 const transactionClient = {} as db.TransactionClient
+const pool = {} as ReturnType<typeof db.getClient>
 
 const checklist = {
   spreadsheetId: 'spreadsheet-id',
@@ -293,6 +294,89 @@ describe('updateChecklistItemProgress', () => {
       ).toHaveBeenCalledTimes(allowed ? 1 : 0)
     }
   )
+
+  test.each([
+    { members: 0, allowed: false },
+    { members: 2, allowed: false },
+    { members: 3, allowed: true },
+    { members: 4, allowed: true },
+  ])(
+    'requires three active chapter members: $members',
+    async ({ members, allowed }) => {
+      vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+        ...checklist,
+        sections: [
+          {
+            ...checklist.sections[0],
+            items: [
+              {
+                ...checklist.sections[0].items[0],
+                key: 'three-members-tutoring',
+              },
+            ],
+          },
+        ],
+      })
+      vi.mocked(db.getClient).mockReturnValue(pool)
+      vi.mocked(
+        NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
+      ).mockResolvedValue([])
+      vi.mocked(NTHSGroupsRepo.getActiveMemberCounts).mockResolvedValue(
+        members ? [{ groupId: 'group-id', membersCount: members }] : []
+      )
+      const update = updateChecklistItemProgress({
+        nthsGroupId: 'group-id',
+        itemKey: 'three-members-tutoring',
+        status: 'complete',
+        updatedByUserId: 'user-id',
+      })
+      if (allowed) await expect(update).resolves.not.toThrow()
+      else await expect(update).rejects.toThrow(InputError)
+      expect(
+        NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+      ).toHaveBeenCalledTimes(allowed ? 1 : 0)
+      expect(NTHSGroupsRepo.getActiveMemberCounts).toHaveBeenCalledWith(
+        ['group-id'],
+        pool
+      )
+    }
+  )
+
+  test('allows rechecking previous progress without a current member threshold', async () => {
+    vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+      ...checklist,
+      sections: [
+        {
+          ...checklist.sections[0],
+          items: [
+            {
+              ...checklist.sections[0].items[0],
+              key: 'three-members-tutoring',
+            },
+          ],
+        },
+      ],
+    })
+    vi.mocked(
+      NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
+    ).mockResolvedValue([
+      {
+        ...savedProgress,
+        itemKey: 'three-members-tutoring',
+        status: 'incomplete',
+      },
+    ])
+    await updateChecklistItemProgress({
+      nthsGroupId: 'group-id',
+      itemKey: 'three-members-tutoring',
+      status: 'complete',
+      updatedByUserId: 'user-id',
+    })
+    expect(NTHSGroupsRepo.getActiveMemberCounts).not.toHaveBeenCalled()
+    expect(
+      NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+    ).toHaveBeenCalled()
+  })
 
   test.each(['complete', 'incomplete'] as const)(
     'stores %s for a checkable item',
