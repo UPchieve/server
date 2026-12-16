@@ -139,6 +139,14 @@ const AVAILABILITY_SHARING_COACHES =
 const AVAILABILITY_SHARING_PROMPT_PREFIX =
   'COACH_AVAILABILITY_EXPERIMENT_PROMPT_HANDLED:'
 
+function isSharingAvailability(
+  coachId: Uuid,
+  sharingCoaches: string[],
+  hasHandledSharingPrompt: boolean
+) {
+  return sharingCoaches.includes(coachId) || !hasHandledSharingPrompt
+}
+
 export async function getAvailabilitySharingPreference(coachId: Uuid) {
   const [hours, sharingCoaches, hasHandledSharingPrompt] = await Promise.all([
     getAvailabilityForVolunteer(coachId),
@@ -147,7 +155,11 @@ export async function getAvailabilitySharingPreference(coachId: Uuid) {
   ])
   return {
     hasHours: countAvailabilitySelected(hours) > 0,
-    sharing: sharingCoaches.includes(coachId),
+    sharing: isSharingAvailability(
+      coachId,
+      sharingCoaches,
+      hasHandledSharingPrompt
+    ),
     hasHandledSharingPrompt,
   }
 }
@@ -179,8 +191,17 @@ export async function getSharedAvailabilityForPastCoaches(
     return availability
   }
 
-  const consenting = new Set(await cache.smembers(AVAILABILITY_SHARING_COACHES))
-  const sharingCoachIds = pastCoachIds.filter((id) => consenting.has(id))
+  const sharingCoaches = await cache.smembers(AVAILABILITY_SHARING_COACHES)
+  const isSharing = await Promise.all(
+    pastCoachIds.map(async (id) =>
+      isSharingAvailability(
+        id,
+        sharingCoaches,
+        await cache.exists(AVAILABILITY_SHARING_PROMPT_PREFIX + id)
+      )
+    )
+  )
+  const sharingCoachIds = pastCoachIds.filter((_, i) => isSharing[i])
   if (!sharingCoachIds.length) {
     return availability
   }
