@@ -5,6 +5,7 @@ import {
   hoursInSeconds,
   minutesInMs,
   minutesInSeconds,
+  msInHours,
   secondsInMs,
 } from '../../utils/time-utils'
 
@@ -69,5 +70,15 @@ describe('daysInMs', () => {
     [14, 1_209_600_000],
   ])('Gives the correct value', (days, ms) => {
     expect(daysInMs(days)).toEqual(ms)
+  })
+})
+
+describe('msInHours', () => {
+  it.each([
+    [1000, 1 / 60 / 60], // one sixtieth of an hour
+    [1000 * 60 * 60, 1],
+    [1000 * 90 * 60, 1.5],
+  ])('Gives the correct value', (ms: number, minutes: number) => {
+    expect(msInHours(ms)).toEqual(minutes)
   })
 })

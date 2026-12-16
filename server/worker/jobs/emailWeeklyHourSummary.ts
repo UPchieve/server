@@ -64,6 +64,7 @@ export default async (
       summaryStats.totalQuizzesPassed,
       summaryStats.totalVolunteerHours,
       summaryStats.totalReferralMinutes,
+      summaryStats.hoursWaitingInQueue,
       sendCustomReport
     )
     if (!sentHourSummaryIntroEmail)

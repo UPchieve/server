@@ -11,3 +11,9 @@ export type OpenQueueWait = {
   userId: Ulid
   inQueueSince: Date
 }
+
+export type QueueWaitingSpan = {
+  userId: Ulid
+  joinedAt: Date
+  leftAt?: Date
+}

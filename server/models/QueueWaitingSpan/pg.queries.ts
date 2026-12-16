@@ -1,6 +1,8 @@
 /** Types generated for queries found in "server/models/QueueWaitingSpan/queue_waiting_span.sql" */
 import { PreparedQuery } from '@pgtyped/runtime';
 
+export type DateOrString = Date | string;
+
 /** 'OpenQueueWaitingSpan' parameters type */
 export interface IOpenQueueWaitingSpanParams {
   id: string;
@@ -142,5 +144,49 @@ const getInQueueSinceIR: any = {"usedParamSet":{"userId":true},"params":[{"name"
  * ```
  */
 export const getInQueueSince = new PreparedQuery<IGetInQueueSinceParams,IGetInQueueSinceResult>(getInQueueSinceIR);
+
+
+/** 'GetQueueWaitingSpansForPeriod' parameters type */
+export interface IGetQueueWaitingSpansForPeriodParams {
+  endingAt: DateOrString;
+  startingAt: DateOrString;
+  userId: string;
+}
+
+/** 'GetQueueWaitingSpansForPeriod' return type */
+export interface IGetQueueWaitingSpansForPeriodResult {
+  /** not_pii: When the coach joined the queue */
+  joinedAt: Date;
+  /** not_pii: When the coach left the queue, null while they are in it */
+  leftAt: Date | null;
+  /** not_pii: Foreign key to upchieve.users (the coach who waited) */
+  userId: string;
+}
+
+/** 'GetQueueWaitingSpansForPeriod' query type */
+export interface IGetQueueWaitingSpansForPeriodQuery {
+  params: IGetQueueWaitingSpansForPeriodParams;
+  result: IGetQueueWaitingSpansForPeriodResult;
+}
+
+const getQueueWaitingSpansForPeriodIR: any = {"usedParamSet":{"userId":true,"endingAt":true,"startingAt":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":96,"b":103}]},{"name":"endingAt","required":true,"transform":{"type":"scalar"},"locs":[{"a":125,"b":134}]},{"name":"startingAt","required":true,"transform":{"type":"scalar"},"locs":[{"a":182,"b":193}]}],"statement":"SELECT\n    user_id,\n    joined_at,\n    left_at\nFROM\n    queue_waiting_spans\nWHERE\n    user_id = :userId!\n    AND joined_at < :endingAt!\n    AND (left_at IS NULL\n        OR left_at > :startingAt!)"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     user_id,
+ *     joined_at,
+ *     left_at
+ * FROM
+ *     queue_waiting_spans
+ * WHERE
+ *     user_id = :userId!
+ *     AND joined_at < :endingAt!
+ *     AND (left_at IS NULL
+ *         OR left_at > :startingAt!)
+ * ```
+ */
+export const getQueueWaitingSpansForPeriod = new PreparedQuery<IGetQueueWaitingSpansForPeriodParams,IGetQueueWaitingSpansForPeriodResult>(getQueueWaitingSpansForPeriodIR);
 
 

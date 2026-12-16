@@ -40,6 +40,8 @@ import { getSubjectsWithTopic } from './SubjectsService'
 import logger from '../logger'
 import { isPlatformBanType } from '../utils/ban-utils'
 import { daysInMs } from '../utils/time-utils'
+import { getHoursWaitingInQueue } from '../utils/queue-waiting-span-utils'
+import { getQueueWaitingSpansForPeriod } from '../models/QueueWaitingSpan'
 
 export interface HourSummaryStats {
   totalCoachingHours: number
@@ -47,6 +49,7 @@ export interface HourSummaryStats {
   totalElapsedAvailability: number
   totalVolunteerHours: number
   totalReferralMinutes: number
+  hoursWaitingInQueue: number
 }
 
 export type VolunteerSubjectPresenceMap = { [subjectName: string]: number }
@@ -66,36 +69,49 @@ export async function totalReferralMinutes(volunteerId: string) {
   return totalReferredVolunteers * VOLUNTEER_MINUTES_EARNED_PER_REFERRAL
 }
 
+/**
+ * Calculates the volunteer hours earned for various standard coaching activities:
+ * sessions, elapsed availability, quizzes, and time spent in queue.
+ */
 export async function getHourSummaryStats(
   volunteerId: Uuid,
   fromDate: Date,
   toDate: Date
 ): Promise<HourSummaryStats> {
   // TODO: promise.all fails fast, do we want this? - handle error?
-  const [quizzesPassed, elapsedAvailability, timeTutoredMS] = await Promise.all(
-    [
+  const [quizzesPassed, elapsedAvailability, timeTutoredMS, queueSpans] =
+    await Promise.all([
       getQuizzesPassedForDateRangeById(volunteerId, fromDate, toDate),
       getTotalElapsedAvailabilityForDateRange(volunteerId, fromDate, toDate),
       getTimeTutoredForDateRange(volunteerId, fromDate, toDate),
-    ]
-  )
-  logger.info('Calculating volunteer hourly summay stats', {
+      getQueueWaitingSpansForPeriod(volunteerId, fromDate, toDate),
+    ])
+  logger.info('Calculating volunteer hourly summary stats', {
     volunteerId,
     quizzesPassed,
     elapsedAvailability,
     timeTutoredMS,
+    numQueueWaitingSpans: queueSpans.length,
     startDate: fromDate,
     endDate: toDate,
   })
 
   const timeTutoredInHours = Number(timeTutoredMS / 3600000).toFixed(2)
   const totalCoachingHours = Number(timeTutoredInHours)
-  // Total volunteer hours calculation: [sum of coaching, elapsed avail/10, and quizzes]
+
+  const hoursWaitingInQueue = getHoursWaitingInQueue(
+    queueSpans,
+    fromDate,
+    toDate
+  )
+
+  // Total volunteer hours calculation: [sum of coaching, elapsed avail/10, quizzes, and queue time]
   const totalVolunteerHours = Number(
     (
       totalCoachingHours +
       quizzesPassed +
-      Number(elapsedAvailability) * 0.1
+      Number(elapsedAvailability) * 0.1 +
+      hoursWaitingInQueue
     ).toFixed(2)
   )
 
@@ -103,8 +119,9 @@ export async function getHourSummaryStats(
     totalCoachingHours,
     totalQuizzesPassed: quizzesPassed,
     totalElapsedAvailability: elapsedAvailability,
-    totalVolunteerHours: totalVolunteerHours,
+    totalVolunteerHours,
     totalReferralMinutes: await totalReferralMinutes(volunteerId),
+    hoursWaitingInQueue,
   }
 }
 

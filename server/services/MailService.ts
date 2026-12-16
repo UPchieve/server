@@ -869,6 +869,7 @@ export async function sendHourSummaryEmail(
   totalQuizzesPassed: number,
   totalVolunteerHours: number,
   totalReferralMinutes: number,
+  hoursWaitingInQueue: number,
   sendCustomReport = false
 ): Promise<void> {
   const formattedCoachingHours = getFormattedHourSummaryTime(totalCoachingHours)
@@ -878,6 +879,7 @@ export async function sendHourSummaryEmail(
   const formattedReferralHours = getFormattedHourSummaryTime(
     totalReferralMinutes / 60
   )
+  const formattedQueueHours = getFormattedHourSummaryTime(hoursWaitingInQueue)
 
   const overrides = {
     asm: {
@@ -908,6 +910,7 @@ export async function sendHourSummaryEmail(
       totalQuizzesPassed,
       totalVolunteerTime: formattedVolunteerHours,
       totalReferralHours: formattedReferralHours,
+      timeWaitingInQueue: formattedQueueHours,
     },
     overrides
   )

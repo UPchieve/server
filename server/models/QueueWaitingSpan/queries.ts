@@ -1,8 +1,8 @@
-import { getClient, TransactionClient } from '../../db'
+import { getClient, getRoClient, TransactionClient } from '../../db'
 import { RepoCreateError, RepoReadError, RepoUpdateError } from '../Errors'
 import { getDbUlid, makeSomeRequired, Ulid } from '../pgUtils'
 import * as pgQueries from './pg.queries'
-import { OpenQueueWait, QueueLeaveReason } from './types'
+import { OpenQueueWait, QueueLeaveReason, QueueWaitingSpan } from './types'
 
 export async function openQueueWaitingSpan(
   userId: Ulid,
@@ -55,6 +55,26 @@ export async function getInQueueSince(
     const [row] = await pgQueries.getInQueueSince.run({ userId }, tc)
     if (!row) return null
     return makeSomeRequired(row, ['joinedAt']).joinedAt
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
+export async function getQueueWaitingSpansForPeriod(
+  userId: Ulid,
+  startingAt: Date,
+  endingAt: Date
+): Promise<QueueWaitingSpan[]> {
+  try {
+    const results = await pgQueries.getQueueWaitingSpansForPeriod.run(
+      {
+        userId,
+        startingAt,
+        endingAt,
+      },
+      getRoClient()
+    )
+    return results.map((row) => makeSomeRequired(row, ['userId', 'joinedAt']))
   } catch (err) {
     throw new RepoReadError(err)
   }

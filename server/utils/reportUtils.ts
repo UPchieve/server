@@ -283,16 +283,6 @@ function sumHours(acc: any): number {
   return total
 }
 
-export function emptyHours(): HourSummaryStats {
-  return {
-    totalVolunteerHours: 0,
-    totalCoachingHours: 0,
-    totalElapsedAvailability: 0,
-    totalQuizzesPassed: 0,
-    totalReferralMinutes: 0,
-  }
-}
-
 // To be used by email/update job(s) for generating telecom volunteer hours
 export async function telecomHourSummaryStats(
   volunteerId: Ulid,
@@ -312,7 +302,7 @@ export async function telecomHourSummaryStats(
       totalReferralMinutes: await totalReferralMinutes(volunteerId),
     } as HourSummaryStats
 
-    logger.info('Calculating volunteer hourly summay stats', {
+    logger.info('Calculating volunteer hourly summary stats', {
       volunteerId,
       ...stats,
       startDate: start,

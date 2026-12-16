@@ -42,3 +42,17 @@ WHERE
     user_id = :userId!
     AND left_at IS NULL;
 
+
+/* @name getQueueWaitingSpansForPeriod */
+SELECT
+    user_id,
+    joined_at,
+    left_at
+FROM
+    queue_waiting_spans
+WHERE
+    user_id = :userId!
+    AND joined_at < :endingAt!
+    AND (left_at IS NULL
+        OR left_at > :startingAt!);
+
