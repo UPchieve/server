@@ -2,11 +2,12 @@ import moment from 'moment'
 import config from '../../config'
 import * as VolunteersCtrl from '../../controllers/VolunteersCtrl'
 import * as VolunteerService from '../../services/VolunteerService'
+import * as PresenceService from '../../services/PresenceService'
 import * as SessionOfferService from '../../services/SessionOfferService'
 import { authPassport } from '../../utils/auth-utils'
 import * as cache from '../../cache'
 import type { Response, Router } from 'express'
-import { asNumber, asString } from '../../utils/type-utils'
+import { asNumber, asOptional, asString, asUuid } from '../../utils/type-utils'
 import { resError } from '../res-error'
 import {
   toCheckInPublic,
@@ -140,9 +141,19 @@ export function routeVolunteers(router: Router): void {
 
   router.post(
     '/volunteers/queue/join',
+    authPassport.isVolunteer,
     async function (req, res: Response<JoinQueueResultPublic>) {
       try {
-        const userId = extractUser(req).id
+        const { id: userId, roleContext } = extractUser(req)
+        const clientUUID = asOptional(asUuid)(req.body?.clientUUID)
+        if (clientUUID) {
+          await PresenceService.trackActivity({
+            userId,
+            clientUUID,
+            ipAddress: req.ip,
+            role: roleContext.activeRole,
+          })
+        }
         const joinedAt = await SessionOfferService.joinQueue(userId)
         res.json(toJoinQueuePublic({ joinedAt }))
       } catch (err) {

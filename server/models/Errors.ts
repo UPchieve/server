@@ -129,9 +129,14 @@ export class NotAllowedError extends CaughtError {
 
   constructor(
     message: string,
-    { code, context, cause }: ClientErrorOptions = {}
+    {
+      clientMessage = message,
+      code,
+      context,
+      cause,
+    }: ClientErrorOptions & { clientMessage?: string } = {}
   ) {
-    super({ message, clientMessage: message, code, context, cause })
+    super({ message, clientMessage, code, context, cause })
   }
 }
 export class InputError extends CaughtError {
@@ -185,6 +190,12 @@ export class TwilioError extends CustomError {
     this.message = message
     this.status = status
   }
+}
+
+export class QueueJoinError extends CaughtError {
+  readonly httpStatus = 409
+  readonly defaultClientMessage =
+    "We couldn't add you to the queue. Please refresh the page and try again."
 }
 
 export class SessionJoinError extends CaughtError {

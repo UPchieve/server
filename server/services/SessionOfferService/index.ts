@@ -1,4 +1,5 @@
 import { CurrentSession } from '../../types/session'
+import { NotAllowedError, QueueJoinError } from '../../models/Errors'
 import { captureEvent } from '../AnalyticsService'
 import { Ulid } from '../../types/shared'
 import * as MatchScoringService from '../MatchScoringService'
@@ -390,22 +391,29 @@ async function stopOffering(sessionId: Ulid): Promise<void> {
  * Returns the Date the queue was joined at if it was joined.
  * @param coachId
  */
-export async function joinQueue(coachId: Ulid): Promise<Date | undefined> {
+export async function joinQueue(coachId: Ulid): Promise<Date> {
   const isOnlineAsVolunteer = await PresenceService.isOnline(
     coachId,
     'volunteer'
   )
   if (!isOnlineAsVolunteer) {
-    logger.warn('Non-volunteer attempted to join queue', { userId: coachId })
-    return
+    throw new NotAllowedError('Non-volunteer attempted to join queue', {
+      context: { userId: coachId },
+      clientMessage: 'You must be online as a volunteer to join the queue.',
+    })
   }
-  const joinedAt = await Queue.addToQueue(coachId)
-  if (joinedAt) {
-    SocketService.getInstance().emitJoinedQueue(coachId, joinedAt)
-    captureEvent(coachId, EVENTS.QUEUE_JOINED)
-  } else {
-    logger.warn('User was not joined to queue', { userId: coachId })
+
+  const joinedAt =
+    (await Queue.addToQueue(coachId)) ?? (await Queue.getInQueueSince(coachId))
+  if (!joinedAt) {
+    throw new QueueJoinError({
+      message: 'Coach was already queued but the join time could not be found',
+      context: { userId: coachId },
+    })
   }
+
+  SocketService.getInstance().emitJoinedQueue(coachId, joinedAt)
+  captureEvent(coachId, EVENTS.QUEUE_JOINED)
   return joinedAt
 }
 
@@ -467,12 +475,8 @@ export async function maybeRejoinQueue(coachId: Ulid) {
     ])
     const isEligible = canCoach(coachEligibilities[0])
     if (isOnlineInCoachMode && isEligible) {
-      const joinedAt = await joinQueue(coachId)
-      if (joinedAt) {
-        captureEvent(coachId, EVENTS.AUTO_REJOINED_QUEUE, {
-          userId: coachId,
-        })
-      }
+      await joinQueue(coachId)
+      captureEvent(coachId, EVENTS.AUTO_REJOINED_QUEUE, { userId: coachId })
     }
   } catch (err) {
     Logger.error('maybeRejoinQueue failed', { err, coachId })

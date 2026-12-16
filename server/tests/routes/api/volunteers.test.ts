@@ -9,6 +9,8 @@ import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeVolunteers } from '../../../router/api/volunteers'
 import * as VolunteersCtrl from '../../../controllers/VolunteersCtrl'
 import * as VolunteerService from '../../../services/VolunteerService'
+import * as PresenceService from '../../../services/PresenceService'
+import * as UserActionService from '../../../services/UserActionService'
 import * as cache from '../../../cache'
 import config from '../../../config'
 import {
@@ -18,7 +20,7 @@ import {
   buildVolunteerToReviewPublic,
 } from '../../mocks/generate'
 import { getUuid } from '../../../models/pgUtils'
-import { DAYS, HOURS } from '../../../constants'
+import { ACCOUNT_USER_ACTIONS, DAYS, HOURS } from '../../../constants'
 import moment from 'moment'
 import * as Queue from '../../../services/SessionOfferService/queue'
 import { redisClient } from '../../../services/RedisService'
@@ -36,6 +38,7 @@ function isAdmin(
 
 vi.mock(import('../../../controllers/VolunteersCtrl'))
 vi.mock(import('../../../services/VolunteerService'))
+vi.mock(import('../../../services/UserActionService'))
 vi.mock(import('../../../cache'))
 vi.mock(import('../../../logger'))
 vi.mock(import('../../../services/AnalyticsService'))
@@ -44,9 +47,9 @@ vi.mock(
   async () => await vi.importActual('../../mocks/queue-waiting-span')
 )
 vi.mock(import('../../../services/SocketService'))
-vi.mock(import('../../../utils/auth-utils'), async () => {
-  const { mockAuthPassport } = await import('../../mocks/auth-passport')
-  return { authPassport: mockAuthPassport({ isAdmin }) }
+vi.mock(import('../../../utils/auth-utils'), async (importOriginal) => {
+  const { authPassport } = await importOriginal()
+  return { authPassport: { ...authPassport, isAdmin } }
 })
 
 const mockedVolunteersCtrl = vi.mocked(VolunteersCtrl)
@@ -56,7 +59,7 @@ const mockedCache = vi.mocked(cache)
 const router = mockRouter()
 routeVolunteers(router)
 
-const mockUser = buildUser()
+let mockUser = buildUser()
 
 const app = mockApp()
 app.use(mockPassportMiddleware(() => mockUser))
@@ -273,6 +276,85 @@ describe('routeVolunteers', () => {
       const response = await sendGet('/api/volunteers/past-students')
 
       expect(response.status).toBe(500)
+    })
+  })
+
+  describe('POST /api/volunteers/queue/join', () => {
+    const path = '/api/volunteers/queue/join'
+    const emitJoinedQueue = vi.fn()
+
+    beforeEach(async () => {
+      useFakeDate()
+      await redisClient.flushall()
+      mockUser = buildUser({ isVolunteer: true, roles: ['volunteer'] })
+      vi.mocked(SocketService.getInstance).mockReturnValue({
+        emitJoinedQueue,
+      } as unknown as SocketService)
+    })
+
+    afterEach(() => {
+      mockUser = buildUser()
+      vi.useRealTimers()
+    })
+
+    test('marks the coach as online before joining queue', async () => {
+      expect(await PresenceService.isOnline(mockUser.id, 'volunteer')).toBe(
+        false
+      )
+
+      const clientUUID = getUuid()
+      const joinedAt = new Date().toISOString()
+      const resp = await sendPost(path, { clientUUID })
+
+      expect(resp.status).toBe(200)
+      expect(resp.body).toEqual({ joinedAt })
+      expect(await PresenceService.isOnline(mockUser.id, 'volunteer')).toBe(
+        true
+      )
+      expect(UserActionService.createAccountAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: mockUser.id,
+          clientUUID,
+          action: ACCOUNT_USER_ACTIONS.ACTIVE_ON_SITE,
+        })
+      )
+    })
+
+    test('returns an error if we never get `joinedAt` for the coach', async () => {
+      const addToQueue = vi
+        .spyOn(Queue, 'addToQueue')
+        .mockResolvedValueOnce(undefined)
+      try {
+        const response = await sendPost(path, { clientUUID: getUuid() })
+
+        expect(response.status).toBe(409)
+        expect(response.body.clientMessage).toBe(
+          "We couldn't add you to the queue. Please refresh the page and try again."
+        )
+        expect(response.body).not.toHaveProperty('joinedAt')
+        expect(emitJoinedQueue).not.toHaveBeenCalled()
+      } finally {
+        addToQueue.mockRestore()
+      }
+    })
+
+    test('returns a 403 if the coach is offline when joining (in case where no clientUUID and could not be marked online)', async () => {
+      const isOnline = vi
+        .spyOn(PresenceService, 'isOnline')
+        .mockResolvedValueOnce(false)
+      try {
+        const response = await sendPost(path, { clientUUID: getUuid() })
+
+        expect(response.status).toBe(403)
+        expect(response.body.clientMessage).toBe(
+          'You must be online as a volunteer to join the queue.'
+        )
+        expect(response.body).not.toHaveProperty('joinedAt')
+        expect(await Queue.isUserInQueue(mockUser.id)).toBe(false)
+        expect(emitJoinedQueue).not.toHaveBeenCalled()
+      } finally {
+        isOnline.mockRestore()
+      }
     })
   })
 

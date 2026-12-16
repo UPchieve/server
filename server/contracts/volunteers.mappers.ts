@@ -41,10 +41,10 @@ export function toPastStudentPublic(
 }
 
 export function toJoinQueuePublic(data: {
-  joinedAt: Date | undefined
+  joinedAt: Date
 }): JoinQueueResultPublic {
   return {
-    joinedAt: data.joinedAt?.toISOString() ?? null,
+    joinedAt: data.joinedAt.toISOString(),
   }
 }
 

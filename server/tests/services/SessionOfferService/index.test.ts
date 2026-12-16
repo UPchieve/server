@@ -9,6 +9,7 @@ import {
   vi,
 } from 'vitest'
 import * as SessionOfferService from '../../../services/SessionOfferService'
+import { NotAllowedError } from '../../../models/Errors'
 import * as Queue from '../../../services/SessionOfferService/queue'
 import {
   OFFERING_PERIOD_MS,
@@ -283,8 +284,9 @@ describe('getInQueueSince', () => {
     await joinQueueAsOnlineCoach(coachId)
     vi.advanceTimersByTime(5 * 60 * 1000)
 
-    await joinQueueAsOnlineCoach(coachId)
+    const joinedAt = await SessionOfferService.joinQueue(coachId)
 
+    expect(joinedAt).toEqual(JOINED_AT)
     expect(await SessionOfferService.getInQueueSince(coachId)).toEqual(
       JOINED_AT
     )
@@ -308,9 +310,9 @@ describe('joinQueue', () => {
   test('does not add a coach who is not online', async () => {
     const coachId = getDbUlid()
 
-    const joinedAt = await SessionOfferService.joinQueue(coachId)
-
-    expect(joinedAt).toBeUndefined()
+    await expect(SessionOfferService.joinQueue(coachId)).rejects.toThrow(
+      NotAllowedError
+    )
     expect(await SessionOfferService.isInQueue(coachId)).toBe(false)
     expect(AnalyticsService.captureEvent).not.toHaveBeenCalledWith(
       coachId,
@@ -322,9 +324,9 @@ describe('joinQueue', () => {
     const userId = getDbUlid()
     await PresenceService.markOnline(userId, 'student', getUuid())
 
-    const joinedAt = await SessionOfferService.joinQueue(userId)
-
-    expect(joinedAt).toBeUndefined()
+    await expect(SessionOfferService.joinQueue(userId)).rejects.toThrow(
+      NotAllowedError
+    )
     expect(await SessionOfferService.isInQueue(userId)).toBe(false)
     expect(AnalyticsService.captureEvent).not.toHaveBeenCalledWith(
       userId,
@@ -943,7 +945,9 @@ describe('joinQueue', () => {
   it('Does not emit the queue joined event if NOT actually joined to the queue', async () => {
     const coachId = await bringCoachOnlineAndJoinQueue()
     await PresenceService.markOffline(coachId)
-    await SessionOfferService.joinQueue(coachId)
+    await expect(SessionOfferService.joinQueue(coachId)).rejects.toThrow(
+      NotAllowedError
+    )
     expect(mockedSocketService.emitJoinedQueue).not.toHaveBeenCalled()
   })
 })
@@ -1094,13 +1098,14 @@ describe('maybeRejoinQueue', () => {
     )
   })
 
-  test('does not tell the coach they rejoined when joining the queue returns no Date', async () => {
-    // addToQueue returns no Date when the coach is already in the queue or was unable to be added
+  test('does not report a rejoin when the join time cannot be found', async () => {
     const coachId = await coachInSessionFromQueue()
     vi.spyOn(Queue, 'addToQueue').mockResolvedValue(undefined)
+    vi.mocked(AnalyticsService.captureEvent).mockClear()
 
     await SessionOfferService.maybeRejoinQueue(coachId)
 
+    expect(AnalyticsService.captureEvent).not.toHaveBeenCalled()
     expect(mockedSocketService.emitJoinedQueue).not.toHaveBeenCalled()
   })
 })

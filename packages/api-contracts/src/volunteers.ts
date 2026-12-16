@@ -77,5 +77,5 @@ export type CheckInToQueueResponse = {
 }
 
 export type JoinQueueResultPublic = {
-  joinedAt: ISODateString | null
+  joinedAt: ISODateString
 }
