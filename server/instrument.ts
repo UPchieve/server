@@ -7,6 +7,8 @@ Sentry.init({
   environment: config.NODE_ENV,
   release: `uc-server@${config.version}`,
   integrations: [nodeProfilingIntegration()],
-  tracesSampleRate: 1.0,
-  profilesSampleRate: 1.0,
+  tracesSampleRate: 0.05,
+  profileSessionSampleRate: 0.05,
+  profileLifecycle: 'trace',
+  transportOptions: { keepAlive: true },
 })
