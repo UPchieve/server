@@ -40,6 +40,7 @@ describe('ReportService', () => {
       totalQuizzesPassed: 10,
       totalElapsedAvailability: 10,
       totalVolunteerHours: 10,
+      hoursWaitingInQueue: 10,
     })
     mockGetVolunteersForAnalyticsReport =
       VolunteerRepo.getVolunteersForAnalyticsReport as Mock

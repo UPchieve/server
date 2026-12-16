@@ -389,6 +389,7 @@ export interface AnalyticsReportRow {
   totalTrainingHours: number
   totalElapsedAvailabilityHours: number
   totalVolunteerHours: number
+  totalQueueHours: number
   dateRangeTextsReceived: number
   dateRangeSessionsCompleted: number
   dateRangePartnerSessionsCompleted?: number
@@ -398,6 +399,7 @@ export interface AnalyticsReportRow {
   dateRangePartnerStudentsTutoringHours?: number
   dateRangeTrainingHours: number
   dateRangeElapsedAvailabilityHours: number
+  dateRangeQueueHours: number
   dateRangeVolunteerHours: number
   dateOnboarded?: string // hack only used for summary
   partnerOrg: string
@@ -442,6 +444,9 @@ export function getAnalyticsReportRow(
   row.totalElapsedAvailabilityHours = Number(
     (volunteer.hourSummaryTotal.totalElapsedAvailability * 0.1).toFixed(1)
   )
+  row.totalQueueHours = Number(
+    volunteer.hourSummaryTotal.hoursWaitingInQueue.toFixed(2)
+  )
   row.totalVolunteerHours = volunteer.hourSummaryTotal.totalVolunteerHours || 0
 
   // Volunteer impact within date range
@@ -460,6 +465,9 @@ export function getAnalyticsReportRow(
   row.dateRangeTrainingHours = volunteer.hourSummaryDateRange.totalQuizzesPassed
   row.dateRangeElapsedAvailabilityHours = Number(
     (volunteer.hourSummaryDateRange.totalElapsedAvailability * 0.1).toFixed(1)
+  )
+  row.dateRangeQueueHours = Number(
+    volunteer.hourSummaryDateRange.hoursWaitingInQueue.toFixed(2)
   )
   row.dateRangeVolunteerHours =
     volunteer.hourSummaryDateRange.totalVolunteerHours
@@ -617,6 +625,7 @@ const analyticsReportDataHeaderMapping = {
     'Total tutoring hours with partner students',
   totalTrainingHours: 'Total training hours',
   totalElapsedAvailabilityHours: 'Total elapsed availability hours',
+  totalQueueHours: 'Total hours in coach queue',
   totalVolunteerHours: 'Total hours',
   dateRangeTextsReceived: 'Texts received within date range',
   dateRangeSessionsCompleted: 'Sessions completed within date range',
@@ -631,6 +640,7 @@ const analyticsReportDataHeaderMapping = {
   dateRangeTrainingHours: 'Training hours within date range',
   dateRangeElapsedAvailabilityHours:
     'Elapsed availability hours within date range',
+  dateRangeQueueHours: 'Hours in coach queue within date range',
   dateRangeVolunteerHours: 'Total hours within date range',
 }
 
@@ -674,9 +684,9 @@ export function applyAnalyticsReportDataStyles(worksheet: exceljs.Worksheet) {
   // Update styling on cells that were overriden due to specific column styles being applied
   worksheet.getCell('G2').style = overridenCellStyle
   worksheet.getCell('J2').style = overridenCellStyle
-  worksheet.getCell('N2').style = overridenCellStyle
-  worksheet.getCell('Q2').style = overridenCellStyle
-  worksheet.getCell('U2').style = overridenCellStyle
+  worksheet.getCell('O2').style = overridenCellStyle
+  worksheet.getCell('R2').style = overridenCellStyle
+  worksheet.getCell('W2').style = overridenCellStyle
 }
 
 export function applyAnalyticsReportSummaryStyles(
@@ -757,37 +767,37 @@ export function processAnalyticsReportDataSheet(
     worksheet.getCell('A1').value = sectionalHeaders.volunteerInformation
     worksheet.getCell('H1').value = sectionalHeaders.totalImpact
     worksheet.getCell('M1').value = sectionalHeaders.totalVolunteerHours
-    worksheet.getCell('R1').value = sectionalHeaders.dateRangeImpact
-    worksheet.getCell('W1').value = sectionalHeaders.dateRangeHours
+    worksheet.getCell('S1').value = sectionalHeaders.dateRangeImpact
+    worksheet.getCell('X1').value = sectionalHeaders.dateRangeHours
     worksheet.getCell('J2').value =
       `Total sessions with ${partnerName} students`
     worksheet.getCell('L2').value =
       `Total unique ${partnerName} students helped`
     worksheet.getCell('N2').value =
       `Total tutoring hours with ${partnerName} students`
-    worksheet.getCell('T2').value =
+    worksheet.getCell('U2').value =
       `Sessions completed with ${partnerName} students within date range`
-    worksheet.getCell('V2').value =
+    worksheet.getCell('W2').value =
       `Unique ${partnerName} students impacted within date range`
-    worksheet.getCell('X2').value =
+    worksheet.getCell('Y2').value =
       `Tutoring hours with ${partnerName} students within date range`
     worksheet.mergeCells('A1:G1')
     worksheet.mergeCells('H1:L1')
-    worksheet.mergeCells('M1:Q1')
-    worksheet.mergeCells('R1:V1')
-    worksheet.mergeCells('W1:AA1')
+    worksheet.mergeCells('M1:R1')
+    worksheet.mergeCells('S1:W1')
+    worksheet.mergeCells('X1:AC1')
   } else {
     // Create sectional headers in the first row for other partner eports
     worksheet.getCell('A1').value = sectionalHeaders.volunteerInformation
     worksheet.getCell('H1').value = sectionalHeaders.totalImpact
     worksheet.getCell('K1').value = sectionalHeaders.totalVolunteerHours
-    worksheet.getCell('O1').value = sectionalHeaders.dateRangeImpact
-    worksheet.getCell('R1').value = sectionalHeaders.dateRangeHours
+    worksheet.getCell('P1').value = sectionalHeaders.dateRangeImpact
+    worksheet.getCell('S1').value = sectionalHeaders.dateRangeHours
     worksheet.mergeCells('A1:G1')
     worksheet.mergeCells('H1:J1')
-    worksheet.mergeCells('K1:N1')
-    worksheet.mergeCells('O1:Q1')
-    worksheet.mergeCells('R1:U1')
+    worksheet.mergeCells('K1:O1')
+    worksheet.mergeCells('P1:R1')
+    worksheet.mergeCells('S1:W1')
   }
 
   applyAnalyticsReportDataStyles(worksheet)

@@ -46,37 +46,6 @@ const fsPromises = fs.promises
 const getReportFilePath = (fileName: string) =>
   `${config.fileWorkRootPath}/${uuidv4()}/${fileName}.xlsx`
 
-export type SessionReport = {
-  Topic: string
-  Subtopic: string
-  'Created at': string | Date
-  Messages: string
-  'First name': string
-  'Last name': string
-  Email: string
-  Volunteer: string
-  'Volunteer join date': string | Date
-  'Ended at': string | Date
-  'Wait time'?: string
-  'Session rating'?: string
-}
-
-export type UsageReport = {
-  'First name': string
-  'Last name': string
-  Email: string
-  'Minutes over date range': number
-  'Total minutes': number
-  'Join date': string | Date
-  'Total sessions': number
-  'Sessions over date range': number
-  'High school name': string
-  'Partner site': string
-  'HS/College': string
-  'Sponsor Org': string | undefined
-  'Partner Org': string
-}
-
 function dateStringToDateEST(dateString: string): Date {
   const currentUSEasternTime = moment.tz('America/New_York')
   const minutesOffset = currentUSEasternTime.utcOffset()
