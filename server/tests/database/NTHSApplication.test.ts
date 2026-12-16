@@ -946,6 +946,23 @@ describe('foundGroup', () => {
   })
 
   test.each([
+    ['a chosen name', 'My Chapter', true],
+    ['a generated name', undefined, false],
+  ])('records naming only for %s', async (_label, name, expected) => {
+    const userId = await createEligibleCoach()
+    await submit(userId)
+    await decide(userId, NTHSCandidateApplicationStatus.approved)
+    const group = await NTHSGroupsService.foundGroup(userId, name)
+    const actions = await client.query(
+      `SELECT 1 FROM nths_group_actions ga
+       JOIN nths_actions a ON a.id = ga.nths_action_id
+       WHERE ga.nths_group_id = $1 AND a.name = 'NAMED YOUR TEAM'`,
+      [group.groupInfo.id]
+    )
+    expect(actions.rowCount).toBe(expected ? 1 : 0)
+  })
+
+  test.each([
     ['just before the approval runs out', -minutesInMs(1), true],
     ['just after the approval runs out', minutesInMs(1), false],
   ])('founding %s after approval', async (_label, msPastExpiry, allowed) => {

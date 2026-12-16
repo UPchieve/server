@@ -77,7 +77,7 @@ function sendDelete(path: string): Promise<Response> {
 
 const groupId = getUuid()
 const memberId = getUuid()
-const actionName = 'NAMED YOUR TEAM'
+const actionName = 'REVIEWED RESOURCES'
 const DAY_MS = 24 * 60 * 60 * 1000
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS)
 const schoolYear = {
@@ -641,6 +641,7 @@ describe('routeNTHSGroups', () => {
     )
 
     test.each([
+      'NAMED YOUR TEAM',
       'ADVISOR VERIFIED',
       'SCHOOL AFFILIATION DENIED',
       'SUBMITTED ADVISOR CONTACT INFO',
@@ -693,6 +694,7 @@ describe('routeNTHSGroups', () => {
     )
 
     test.each([
+      'NAMED YOUR TEAM',
       'MARKED SCHOOL AFFILIATION IN PROGRESS',
       'OPTED OUT',
       'ADVISOR VERIFIED',

@@ -40,6 +40,63 @@ beforeEach(() => {
     return callback(transactionClient)
   })
 })
+
+describe('updateGroupName', () => {
+  it('records naming in the same transaction as the name change', async () => {
+    mockedNTHSRepo.getGroupById.mockResolvedValueOnce({
+      id: 'group-id',
+      name: 'Old name',
+      key: 'key',
+      inviteCode: 'code',
+      createdAt: new Date(),
+    })
+    mockedNTHSRepo.getNthsGroupActionsByGroupId.mockResolvedValueOnce([])
+    await NTHSService.updateGroupName('group-id', 'New name')
+    expect(mockedNTHSRepo.updateGroupName).toHaveBeenCalledWith(
+      'group-id',
+      'New name',
+      transactionClient
+    )
+    expect(mockedNTHSRepo.insertNthsGroupAction).toHaveBeenCalledWith(
+      'group-id',
+      'NAMED YOUR TEAM',
+      transactionClient
+    )
+  })
+
+  it('does not duplicate an existing naming action', async () => {
+    mockedNTHSRepo.getGroupById.mockResolvedValueOnce({
+      id: 'group-id',
+      name: 'Old name',
+      key: 'key',
+      inviteCode: 'code',
+      createdAt: new Date(),
+    })
+    mockedNTHSRepo.getNthsGroupActionsByGroupId.mockResolvedValueOnce([
+      {
+        id: 1,
+        groupId: 'group-id',
+        actionId: 1,
+        actionName: 'NAMED YOUR TEAM',
+        createdAt: new Date(),
+      },
+    ])
+    await NTHSService.updateGroupName('group-id', 'New name')
+    expect(mockedNTHSRepo.insertNthsGroupAction).not.toHaveBeenCalled()
+  })
+
+  it('does not record naming when the name is unchanged', async () => {
+    mockedNTHSRepo.getGroupById.mockResolvedValueOnce({
+      id: 'group-id',
+      name: 'New name',
+      key: 'key',
+      inviteCode: 'code',
+      createdAt: new Date(),
+    })
+    await NTHSService.updateGroupName('group-id', 'New name')
+    expect(mockedNTHSRepo.insertNthsGroupAction).not.toHaveBeenCalled()
+  })
+})
 describe('makeChaptersSchoolOfficial', () => {
   const baseContact1 = {
     nthsGroupId: 'group-id-1',

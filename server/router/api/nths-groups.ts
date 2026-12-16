@@ -106,7 +106,6 @@ async function requireClearedToViewMemberInfo(
 // that are intended to be set via other endpoints
 export const GROUP_ADMIN_ACTIONS: ReadonlySet<string> = new Set<NTHSActionName>(
   [
-    'NAMED YOUR TEAM',
     'REVIEWED RESOURCES',
     'ATTENDED ORIENTATION',
     'RECRUITMENT SPRINT',
@@ -119,7 +118,6 @@ export const GROUP_ADMIN_ACTIONS: ReadonlySet<string> = new Set<NTHSActionName>(
 // nths_group_actions doubles as that status's history log.
 export const GROUP_ADMIN_REMOVABLE_ACTIONS: ReadonlySet<string> =
   new Set<NTHSActionName>([
-    'NAMED YOUR TEAM',
     'REVIEWED RESOURCES',
     'ATTENDED ORIENTATION',
     'RECRUITMENT SPRINT',

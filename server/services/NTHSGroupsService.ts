@@ -158,6 +158,13 @@ export async function foundGroup(
       { inviteCode, name, key },
       tc
     )
+    if (requestedName) {
+      await NTHSGroupsRepo.insertNthsGroupAction(
+        group.id,
+        'NAMED YOUR TEAM',
+        tc
+      )
+    }
 
     const creator = await NTHSGroupsRepo.joinGroupById(
       { groupId: group.id, userId, title: 'President' },
@@ -226,8 +233,19 @@ export async function foundGroup(
 }
 
 export async function updateGroupName(groupId: Ulid, name: string) {
-  const group = await NTHSGroupsRepo.updateGroupName(groupId, name)
-  return group
+  return runInTransaction(async (tc) => {
+    const current = await NTHSGroupsRepo.getGroupById(groupId, tc)
+    const group = await NTHSGroupsRepo.updateGroupName(groupId, name, tc)
+    if (!current || current.name === name) return group
+    const actions = await NTHSGroupsRepo.getNthsGroupActionsByGroupId(
+      groupId,
+      tc
+    )
+    if (!actions.some(({ actionName }) => actionName === 'NAMED YOUR TEAM')) {
+      await NTHSGroupsRepo.insertNthsGroupAction(groupId, 'NAMED YOUR TEAM', tc)
+    }
+    return group
+  })
 }
 
 export async function getNTHSGroupByInviteCode(

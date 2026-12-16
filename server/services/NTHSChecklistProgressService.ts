@@ -78,5 +78,22 @@ export async function updateChecklistItemProgress(args: {
   if (args.status === 'complete' && !item.checkable)
     throw new InputError('NTHS checklist item cannot be checked')
 
+  if (args.itemKey === 'name-your-chapter' && args.status !== 'incomplete') {
+    const [actions, progress] = await Promise.all([
+      NTHSGroupsRepo.getNthsGroupActionsByGroupId(args.nthsGroupId),
+      NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId(
+        args.nthsGroupId
+      ),
+    ])
+    const hasPreviousProgress = progress.some(
+      (entry) => entry.itemKey === args.itemKey
+    )
+    if (
+      !hasPreviousProgress &&
+      !actions.some(({ actionName }) => actionName === 'NAMED YOUR TEAM')
+    )
+      throw new InputError('Choose a chapter name before completing this item')
+  }
+
   return NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress(args)
 }

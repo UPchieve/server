@@ -211,6 +211,89 @@ describe('getChecklistWithProgress', () => {
 })
 
 describe('updateChecklistItemProgress', () => {
+  test('preserves an existing completion when unchecked and checked again', async () => {
+    vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+      ...checklist,
+      sections: [
+        {
+          ...checklist.sections[0],
+          items: [
+            { ...checklist.sections[0].items[0], key: 'name-your-chapter' },
+          ],
+        },
+      ],
+    })
+    const entry = { ...savedProgress, itemKey: 'name-your-chapter' }
+    vi.mocked(
+      NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
+    ).mockResolvedValue([{ ...entry, status: 'incomplete' }])
+    const args = {
+      nthsGroupId: 'group-id',
+      itemKey: 'name-your-chapter',
+      updatedByUserId: 'user-id',
+    }
+
+    await updateChecklistItemProgress({ ...args, status: 'incomplete' })
+    expect(NTHSGroupsRepo.insertNthsGroupAction).not.toHaveBeenCalled()
+    expect(
+      NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+    ).toHaveBeenCalledWith({ ...args, status: 'incomplete' })
+
+    await expect(
+      updateChecklistItemProgress({ ...args, status: 'complete' })
+    ).resolves.not.toThrow()
+  })
+
+  test.each([
+    { action: false, existing: false, allowed: false },
+    { action: true, existing: false, allowed: true },
+    { action: false, existing: true, allowed: true },
+  ])(
+    'validates naming with action=$action and existing=$existing',
+    async ({ action, existing, allowed }) => {
+      vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+        ...checklist,
+        sections: [
+          {
+            ...checklist.sections[0],
+            items: [
+              { ...checklist.sections[0].items[0], key: 'name-your-chapter' },
+            ],
+          },
+        ],
+      })
+      vi.mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue(
+        action
+          ? [
+              {
+                id: 1,
+                groupId: 'group-id',
+                actionId: 1,
+                actionName: 'NAMED YOUR TEAM',
+                createdAt: new Date(),
+              },
+            ]
+          : []
+      )
+      vi.mocked(
+        NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
+      ).mockResolvedValue(
+        existing ? [{ ...savedProgress, itemKey: 'name-your-chapter' }] : []
+      )
+      const update = updateChecklistItemProgress({
+        nthsGroupId: 'group-id',
+        itemKey: 'name-your-chapter',
+        status: 'complete',
+        updatedByUserId: 'user-id',
+      })
+      if (allowed) await expect(update).resolves.not.toThrow()
+      else await expect(update).rejects.toThrow(InputError)
+      expect(
+        NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+      ).toHaveBeenCalledTimes(allowed ? 1 : 0)
+    }
+  )
+
   test.each(['complete', 'incomplete'] as const)(
     'stores %s for a checkable item',
     async (status) => {
