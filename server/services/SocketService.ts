@@ -26,6 +26,7 @@ import {
   SessionOfferEvent,
 } from '../types/socket-types'
 import { CheckIn, LeaveQueueReason } from './SessionOfferService/types'
+import type { SessionTranslationEvent } from './SessionTranslationService'
 
 /**
  * This room receives broadcasts of unfulfilled sessions.
@@ -273,6 +274,12 @@ class SocketService {
   async emitTutorBotMessage(sessionId: Ulid, messageData: any): Promise<void> {
     const socketRoom = getSessionRoom(sessionId)
     this.io.in(socketRoom).emit('tutorBotConversationMessage', messageData)
+  }
+
+  emitSessionTranslation(translation: SessionTranslationEvent) {
+    this.io
+      .in(getSessionRoom(translation.sessionId))
+      .emit('sessionTranslation', translation)
   }
 
   emitSessionOffer(volunteerId: Ulid, offer: SessionOfferEvent) {

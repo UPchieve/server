@@ -85,6 +85,7 @@ import type { CurrentSession } from '../types/session'
 import { hoursInSeconds, minutesInMs, secondsInMs } from '../utils/time-utils'
 import * as ModerationService from './ModerationService'
 import * as SessionOfferService from './SessionOfferService'
+import * as SessionTranslationService from './SessionTranslationService'
 import * as PresenceService from './PresenceService'
 import { PRACTICE_SESSION_SUBJECT } from '../constants/subjects'
 
@@ -963,6 +964,17 @@ export async function getSessionNotifications(data: unknown) {
   return NotificationRepo.getSessionNotificationsWithSessionId(sessionId)
 }
 
+async function translateEarlierMessages(sessionId: Uuid) {
+  try {
+    const translations =
+      await SessionTranslationService.translateEarlierMessages(sessionId)
+    for (const translation of translations)
+      SocketService.getInstance().emitSessionTranslation(translation)
+  } catch (err) {
+    logger.error('Failed to send earlier translations', { err, sessionId })
+  }
+}
+
 export async function joinSession(
   user: UserContactInfo,
   sessionId: Ulid,
@@ -1005,6 +1017,8 @@ export async function joinSession(
         cause: err,
       })
     }
+
+    void translateEarlierMessages(session.id)
 
     try {
       await SessionOfferService.onSessionJoined(session.id, user.id)

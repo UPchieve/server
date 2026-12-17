@@ -19,7 +19,29 @@ WHERE
 
 /* @name insertSessionMessageTranslation */
 INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)
-    VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!);
+    VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)
+ON CONFLICT
+    DO NOTHING;
+
+
+/* @name getUntranslatedStudentMessages */
+SELECT
+    session_messages.id,
+    session_messages.sender_id,
+    session_messages.contents
+FROM
+    session_messages
+    JOIN sessions ON sessions.id = session_messages.session_id
+        AND sessions.student_id = session_messages.sender_id
+WHERE
+    session_messages.session_id = :sessionId!
+    AND NOT EXISTS (
+        SELECT
+            1
+        FROM
+            session_message_translations translations
+        WHERE
+            translations.session_message_id = session_messages.id);
 
 
 /* @name getSessionMessageTranslations */

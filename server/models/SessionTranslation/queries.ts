@@ -30,6 +30,20 @@ export async function insertSessionTranslationLanguages(data: {
   }
 }
 
+export async function getUntranslatedStudentMessages(sessionId: Uuid) {
+  try {
+    const rows = await pgQueries.getUntranslatedStudentMessages.run(
+      { sessionId },
+      getClient()
+    )
+    return rows.map((row) =>
+      makeSomeRequired(row, ['id', 'senderId', 'contents'])
+    )
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
 export async function getSessionMessageTranslations(sessionId: Uuid) {
   try {
     const rows = await pgQueries.getSessionMessageTranslations.run(

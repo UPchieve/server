@@ -5,6 +5,7 @@ import { insertSessionAudioTranscriptMessage } from '../../models/SessionAudioTr
 import {
   getSessionMessageTranslations,
   getSessionTranslationLanguages,
+  getUntranslatedStudentMessages,
   insertSessionMessageTranslation,
   insertSessionTranslationLanguages,
 } from '../../models/SessionTranslation'
@@ -52,6 +53,32 @@ test("reads a session's languages, then the pair of languages decided", async ()
     decided: true,
     ...pair,
   })
+})
+
+// TODO: Review test.
+test("finds the student's untranslated messages", async () => {
+  const sessionId = await insertSession()
+  const translated = await addMessageToSessionById(sessionId, studentId, 'hola')
+  const untranslated = await addMessageToSessionById(
+    sessionId,
+    studentId,
+    'ayuda'
+  )
+  await addMessageToSessionById(sessionId, volunteerId, 'hi')
+  const translation = {
+    sessionId,
+    sessionMessageId: translated,
+    targetLanguage: 'en',
+    translatedText: 'hello',
+    outcome: 'translated' as const,
+  }
+  await insertSessionMessageTranslation(translation)
+  // Sent as the coach joined, a message can get translated twice.
+  await insertSessionMessageTranslation(translation)
+
+  expect(await getUntranslatedStudentMessages(sessionId)).toEqual([
+    { id: untranslated, senderId: studentId, contents: 'ayuda' },
+  ])
 })
 
 test('loads each translation, translated or failed, with its message', async () => {

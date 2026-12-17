@@ -58,6 +58,7 @@ import * as NotifyVolunteerService from '../../services/NotifyVolunteerService'
 import SocketService from '../../services/SocketService'
 import * as SessionFlagsService from '../../services/SessionFlagsService'
 import * as SessionOfferService from '../../services/SessionOfferService'
+import * as SessionTranslationService from '../../services/SessionTranslationService'
 import { minutesInMs } from '../../utils/time-utils'
 import * as VolunteerService from '../../services/VolunteerService'
 import * as VolunteerRepo from '../../models/Volunteer'
@@ -78,6 +79,7 @@ vi.mock(import('../../services/NotifyVolunteerService'))
 vi.mock(import('../../services/SocketService'))
 vi.mock(import('../../services/SessionHoldsService'))
 vi.mock(import('../../services/SessionOfferService'))
+vi.mock(import('../../services/SessionTranslationService'))
 vi.mock(import('../../services/PresenceService'))
 vi.mock(import('../../cache'))
 vi.mock(import('../../services/VolunteerService'))
@@ -550,6 +552,47 @@ describe('SessionService', () => {
       expect(
         vi.mocked(SessionOfferService).onSessionJoined
       ).not.toHaveBeenCalled()
+    })
+
+    describe('translating what the student wrote before the coach joined', () => {
+      const translation = {
+        sessionId: 'session',
+        user: 'student',
+        contents: 'hola',
+        translation: 'hello',
+        outcome: 'translated' as const,
+      }
+
+      // TODO: Review test.
+      test('sends the translations once, on the first join', async () => {
+        const { volunteer, session } = setup(undefined)
+        const emitSessionTranslation = vi.fn()
+        mockedSocketService.getInstance.mockReturnValue({
+          emitSessionChange: vi.fn(),
+          emitSessionTranslation,
+        } as any)
+        vi.mocked(
+          SessionTranslationService.translateEarlierMessages
+        ).mockResolvedValue([translation])
+
+        await SessionService.joinSession(volunteer, session.id, {})
+        await SessionService.joinSession(volunteer, session.id, {})
+
+        expect(emitSessionTranslation).toHaveBeenCalledTimes(1)
+        expect(emitSessionTranslation).toHaveBeenCalledWith(translation)
+      })
+
+      // TODO: Review test.
+      test("doesn't hold up the join", async () => {
+        const { volunteer, session } = setup(undefined)
+        vi.mocked(
+          SessionTranslationService.translateEarlierMessages
+        ).mockReturnValue(new Promise(() => {}))
+
+        expect(
+          await SessionService.joinSession(volunteer, session.id, {})
+        ).toMatchObject({ id: session.id })
+      })
     })
 
     describe('scheduling the coach to rejoin the queue', () => {

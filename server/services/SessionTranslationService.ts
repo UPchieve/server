@@ -222,6 +222,31 @@ export async function translateMessage(message: {
   }
 }
 
+/** Translates what the student wrote before the coach joined. */
+export async function translateEarlierMessages(
+  sessionId: Uuid
+): Promise<SessionTranslationEvent[]> {
+  try {
+    if (!(await getOrDecideLanguagePair(sessionId))) return []
+    const messages =
+      await SessionTranslationRepo.getUntranslatedStudentMessages(sessionId)
+    const translations = await Promise.all(
+      messages.map(({ id, senderId, contents }) =>
+        translateMessage({
+          sessionId,
+          messageId: id,
+          senderId,
+          message: contents,
+        })
+      )
+    )
+    return translations.filter((translation) => !!translation)
+  } catch (err) {
+    logger.error('Failed to translate earlier messages', { err, sessionId })
+    return []
+  }
+}
+
 export async function getSavedTranslations(sessionId: Uuid, userId: Uuid) {
   const session = await SessionRepo.getSessionById(sessionId)
   if (!isSessionParticipant(session.studentId, session.volunteerId, userId))

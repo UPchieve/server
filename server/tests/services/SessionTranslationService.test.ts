@@ -299,6 +299,52 @@ describe('translateMessage', () => {
   })
 })
 
+describe('translateEarlierMessages', () => {
+  beforeEach(() => {
+    repo.getUntranslatedStudentMessages.mockResolvedValue([
+      { id: 'first', senderId: studentId, contents: 'hola' },
+      { id: 'math', senderId: studentId, contents: 'LATEX:x^2' },
+      { id: 'second', senderId: studentId, contents: 'ayuda' },
+    ])
+  })
+
+  // TODO: Review test.
+  test('translates what the student wrote before the coach joined', async () => {
+    repo.getSessionTranslationLanguages.mockResolvedValueOnce(undecided)
+
+    expect(
+      await SessionTranslationService.translateEarlierMessages(sessionId)
+    ).toEqual(
+      ['hola', 'ayuda'].map((contents) => ({
+        sessionId,
+        user: studentId,
+        contents,
+        translation: 'in en',
+        outcome: 'translated',
+      }))
+    )
+    expect(repo.insertSessionTranslationLanguages).toHaveBeenCalledTimes(1)
+    expect(repo.insertSessionMessageTranslation).toHaveBeenCalledTimes(2)
+  })
+
+  // TODO: Review test.
+  test('translates nothing in a session with no pair', async () => {
+    sessionWithPair(undefined)
+    expect(
+      await SessionTranslationService.translateEarlierMessages(sessionId)
+    ).toEqual([])
+    expect(repo.getUntranslatedStudentMessages).not.toHaveBeenCalled()
+  })
+
+  // TODO: Review test.
+  test("gives nothing when the messages can't be read", async () => {
+    repo.getUntranslatedStudentMessages.mockRejectedValue(new Error('db down'))
+    expect(
+      await SessionTranslationService.translateEarlierMessages(sessionId)
+    ).toEqual([])
+  })
+})
+
 describe('getSavedTranslations', () => {
   beforeEach(() => {
     vi.mocked(SessionRepo.getSessionById).mockResolvedValue({

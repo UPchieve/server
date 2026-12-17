@@ -80,16 +80,66 @@ export interface IInsertSessionMessageTranslationQuery {
   result: IInsertSessionMessageTranslationResult;
 }
 
-const insertSessionMessageTranslationIR: any = {"usedParamSet":{"id":true,"sessionId":true,"sessionMessageId":true,"audioTranscriptMessageId":true,"sourceLanguage":true,"targetLanguage":true,"translatedText":true,"outcome":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":179,"b":182}]},{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":185,"b":195}]},{"name":"sessionMessageId","required":false,"transform":{"type":"scalar"},"locs":[{"a":198,"b":214}]},{"name":"audioTranscriptMessageId","required":false,"transform":{"type":"scalar"},"locs":[{"a":217,"b":241}]},{"name":"sourceLanguage","required":false,"transform":{"type":"scalar"},"locs":[{"a":244,"b":258}]},{"name":"targetLanguage","required":true,"transform":{"type":"scalar"},"locs":[{"a":261,"b":276}]},{"name":"translatedText","required":false,"transform":{"type":"scalar"},"locs":[{"a":279,"b":293}]},{"name":"outcome","required":true,"transform":{"type":"scalar"},"locs":[{"a":296,"b":304}]}],"statement":"INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)\n    VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)"};
+const insertSessionMessageTranslationIR: any = {"usedParamSet":{"id":true,"sessionId":true,"sessionMessageId":true,"audioTranscriptMessageId":true,"sourceLanguage":true,"targetLanguage":true,"translatedText":true,"outcome":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":179,"b":182}]},{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":185,"b":195}]},{"name":"sessionMessageId","required":false,"transform":{"type":"scalar"},"locs":[{"a":198,"b":214}]},{"name":"audioTranscriptMessageId","required":false,"transform":{"type":"scalar"},"locs":[{"a":217,"b":241}]},{"name":"sourceLanguage","required":false,"transform":{"type":"scalar"},"locs":[{"a":244,"b":258}]},{"name":"targetLanguage","required":true,"transform":{"type":"scalar"},"locs":[{"a":261,"b":276}]},{"name":"translatedText","required":false,"transform":{"type":"scalar"},"locs":[{"a":279,"b":293}]},{"name":"outcome","required":true,"transform":{"type":"scalar"},"locs":[{"a":296,"b":304}]}],"statement":"INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)\n    VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)\nON CONFLICT\n    DO NOTHING"};
 
 /**
  * Query generated from SQL:
  * ```
  * INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)
  *     VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)
+ * ON CONFLICT
+ *     DO NOTHING
  * ```
  */
 export const insertSessionMessageTranslation = new PreparedQuery<IInsertSessionMessageTranslationParams,IInsertSessionMessageTranslationResult>(insertSessionMessageTranslationIR);
+
+
+/** 'GetUntranslatedStudentMessages' parameters type */
+export interface IGetUntranslatedStudentMessagesParams {
+  sessionId: string;
+}
+
+/** 'GetUntranslatedStudentMessages' return type */
+export interface IGetUntranslatedStudentMessagesResult {
+  /** not_pii: Text content of the chat message */
+  contents: string;
+  /** not_pii: Primary key */
+  id: string;
+  /** not_pii: Foreign key to upchieve.users (the message sender) */
+  senderId: string;
+}
+
+/** 'GetUntranslatedStudentMessages' query type */
+export interface IGetUntranslatedStudentMessagesQuery {
+  params: IGetUntranslatedStudentMessagesParams;
+  result: IGetUntranslatedStudentMessagesResult;
+}
+
+const getUntranslatedStudentMessagesIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":284,"b":294}]}],"statement":"SELECT\n    session_messages.id,\n    session_messages.sender_id,\n    session_messages.contents\nFROM\n    session_messages\n    JOIN sessions ON sessions.id = session_messages.session_id\n        AND sessions.student_id = session_messages.sender_id\nWHERE\n    session_messages.session_id = :sessionId!\n    AND NOT EXISTS (\n        SELECT\n            1\n        FROM\n            session_message_translations translations\n        WHERE\n            translations.session_message_id = session_messages.id)"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     session_messages.id,
+ *     session_messages.sender_id,
+ *     session_messages.contents
+ * FROM
+ *     session_messages
+ *     JOIN sessions ON sessions.id = session_messages.session_id
+ *         AND sessions.student_id = session_messages.sender_id
+ * WHERE
+ *     session_messages.session_id = :sessionId!
+ *     AND NOT EXISTS (
+ *         SELECT
+ *             1
+ *         FROM
+ *             session_message_translations translations
+ *         WHERE
+ *             translations.session_message_id = session_messages.id)
+ * ```
+ */
+export const getUntranslatedStudentMessages = new PreparedQuery<IGetUntranslatedStudentMessagesParams,IGetUntranslatedStudentMessagesResult>(getUntranslatedStudentMessagesIR);
 
 
 /** 'GetSessionMessageTranslations' parameters type */
