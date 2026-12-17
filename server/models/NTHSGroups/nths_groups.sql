@@ -208,11 +208,9 @@ WHERE
     AND deactivated_at IS NULL;
 
 
-/* @name groupsCount */
+/* @name nextDefaultChapterNumber */
 SELECT
-    count(*)
-FROM
-    nths_groups;
+    nextval('upchieve.nths_chapter_number_seq')::int AS "number!";
 
 
 /* @name createGroup */

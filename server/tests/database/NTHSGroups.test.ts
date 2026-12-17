@@ -31,6 +31,7 @@ import {
   NthsHighSchoolEligibilityError,
 } from '../../services/NTHSEligibilityService'
 import {
+  InputError,
   NTHSChapterClosedError,
   NTHSFormerMemberJoinError,
   RepoReadError,
@@ -581,6 +582,83 @@ describe('updateGroupMember', () => {
       [groupId, memberId]
     )
     expect(rows[0]).toEqual({ title: 'President', role_name: 'admin' })
+  })
+})
+
+describe('updateGroupName reserved names', () => {
+  const groupIds: Ulid[] = []
+
+  async function chapterNamed(currentName: string) {
+    const groupId = await createChapter(client)
+    groupIds.push(groupId)
+    // A reserved current name can't be set through the service.
+    await client.query('UPDATE nths_groups SET name = $2 WHERE id = $1', [
+      groupId,
+      currentName,
+    ])
+    return groupId
+  }
+
+  afterEach(async () => {
+    for (const groupId of groupIds.splice(0)) {
+      await client.query(
+        'DELETE FROM nths_group_actions WHERE nths_group_id = $1',
+        [groupId]
+      )
+      await client.query('DELETE FROM nths_groups WHERE id = $1', [groupId])
+    }
+  })
+
+  test.each([
+    ['a default-style name', 'Lincoln', 'NTHS Chapter 500'],
+    ['another capitalization', 'Lincoln', 'nths chapter 500'],
+    ['two spaces', 'Lincoln', 'NTHS  Chapter 500'],
+    ['surrounding spaces', 'Lincoln', ' NTHS Chapter 500 '],
+    ['a leading zero', 'Lincoln', 'NTHS Chapter 0500'],
+    ['another default number', 'NTHS Chapter 9012', 'NTHS Chapter 9013'],
+    ['the same number in new casing', 'NTHS Chapter 9012', 'nths chapter 9012'],
+  ])('refuses %s', async (_label, currentName, newName) => {
+    const groupId = await chapterNamed(currentName)
+
+    await expect(
+      NTHSGroupsService.updateGroupName(groupId, newName)
+    ).rejects.toBeInstanceOf(InputError)
+
+    const group = await NTHSGroupsService.getNTHSGroupByID(groupId, client)
+    expect(group?.name).toBe(currentName)
+  })
+
+  test.each([
+    ['a dash', 'Lincoln', 'NTHS Chapter - 500'],
+    ['a suffix', 'Lincoln', 'NTHS Chapter 500 Lincoln'],
+    ['a prefix', 'Lincoln', 'Lincoln NTHS Chapter 5'],
+    ['no number', 'Lincoln', 'NTHS Chapter'],
+    ['the current name unchanged', 'NTHS Chapter 9012', 'NTHS Chapter 9012'],
+  ])('allows %s', async (_label, currentName, newName) => {
+    const groupId = await chapterNamed(currentName)
+
+    await expect(
+      NTHSGroupsService.updateGroupName(groupId, newName)
+    ).resolves.toMatchObject({ name: newName })
+  })
+
+  test('the refusal suggests the typed number without leading zeros', async () => {
+    const groupId = await createChapter(client)
+
+    await expect(
+      NTHSGroupsService.updateGroupName(groupId, 'NTHS Chapter 0500')
+    ).rejects.toThrow('"NTHS Chapter - 500"')
+  })
+
+  test('the refusal keeps every digit of a long number', async () => {
+    const groupId = await createChapter(client)
+
+    await expect(
+      NTHSGroupsService.updateGroupName(
+        groupId,
+        'NTHS Chapter 000012345678901234567890'
+      )
+    ).rejects.toThrow('"NTHS Chapter - 12345678901234567890"')
   })
 })
 

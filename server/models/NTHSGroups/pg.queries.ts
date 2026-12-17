@@ -651,32 +651,30 @@ const updateNthsGroupMemberTitleIR: any = {"usedParamSet":{"title":true,"userId"
 export const updateNthsGroupMemberTitle = new PreparedQuery<IUpdateNthsGroupMemberTitleParams,IUpdateNthsGroupMemberTitleResult>(updateNthsGroupMemberTitleIR);
 
 
-/** 'GroupsCount' parameters type */
-export type IGroupsCountParams = void;
+/** 'NextDefaultChapterNumber' parameters type */
+export type INextDefaultChapterNumberParams = void;
 
-/** 'GroupsCount' return type */
-export interface IGroupsCountResult {
-  count: string | null;
+/** 'NextDefaultChapterNumber' return type */
+export interface INextDefaultChapterNumberResult {
+  number: number;
 }
 
-/** 'GroupsCount' query type */
-export interface IGroupsCountQuery {
-  params: IGroupsCountParams;
-  result: IGroupsCountResult;
+/** 'NextDefaultChapterNumber' query type */
+export interface INextDefaultChapterNumberQuery {
+  params: INextDefaultChapterNumberParams;
+  result: INextDefaultChapterNumberResult;
 }
 
-const groupsCountIR: any = {"usedParamSet":{},"params":[],"statement":"SELECT\n    count(*)\nFROM\n    nths_groups"};
+const nextDefaultChapterNumberIR: any = {"usedParamSet":{},"params":[],"statement":"SELECT\n    nextval('upchieve.nths_chapter_number_seq')::int AS \"number!\""};
 
 /**
  * Query generated from SQL:
  * ```
  * SELECT
- *     count(*)
- * FROM
- *     nths_groups
+ *     nextval('upchieve.nths_chapter_number_seq')::int AS "number!"
  * ```
  */
-export const groupsCount = new PreparedQuery<IGroupsCountParams,IGroupsCountResult>(groupsCountIR);
+export const nextDefaultChapterNumber = new PreparedQuery<INextDefaultChapterNumberParams,INextDefaultChapterNumberResult>(nextDefaultChapterNumberIR);
 
 
 /** 'CreateGroup' parameters type */

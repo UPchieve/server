@@ -487,11 +487,13 @@ describe('routeNTHSGroups', () => {
   })
 
   describe('POST /api/nths-groups/new', () => {
-    test('creates a new group', async () => {
+    test('creates a new group and ignores a name in the body', async () => {
       const group = buildNTHSGroupWithMemberInfo()
       mockedNTHSGroupsService.foundGroup.mockResolvedValueOnce(group)
 
-      const response = await sendPost('/api/nths-groups/new')
+      const response = await sendPost('/api/nths-groups/new', {
+        name: 'Typed Name',
+      })
       expect(response.status).toBe(200)
       expect(mockedNTHSGroupsService.foundGroup).toHaveBeenCalledWith(
         mockUser.id

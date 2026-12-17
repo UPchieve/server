@@ -131,6 +131,19 @@ export async function createChapterMember(
   return id
 }
 
+// Raw SQL because Retool, not a service, approves applications today.
+export async function createApprovedCoach(
+  client: TransactionClient
+): Promise<Ulid> {
+  const user = await createTestUser(client)
+  await client.query(
+    `INSERT INTO nths_candidate_applications (user_id, status, form_version, responses, decided_at, activated_at)
+     VALUES ($1, 'approved', 1, '{}', NOW(), NOW())`,
+    [user.id]
+  )
+  return user.id
+}
+
 export function sqlText(args: unknown[]): string {
   return typeof args[0] === 'string'
     ? args[0]

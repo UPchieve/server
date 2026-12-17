@@ -48,6 +48,7 @@ import {
   NTHSChapterClosedError,
   NTHSFormerMemberJoinError,
   NTHSApprovalExpiredError,
+  RepoCreateError,
 } from '../models/Errors'
 import { EVENTS, GRADES } from '../constants'
 import logger from '../logger'
@@ -122,11 +123,46 @@ export async function syncChangedMembers(userIds: Ulid[]) {
   }
 }
 
+function defaultChapterName(chapterNumber: number) {
+  return `NTHS Chapter ${chapterNumber}`
+}
+
+function defaultChapterKey(chapterNumber: number) {
+  return `nths-chapter-${chapterNumber}`
+}
+
+function isNameOrKeyClash(err: unknown) {
+  return (
+    err instanceof RepoCreateError &&
+    (err.message.includes('unique_name') || err.message.includes('unique_key'))
+  )
+}
+
 export async function foundGroup(
-  userId: Ulid,
-  requestedName?: string
+  userId: Ulid
 ): Promise<NTHSGroupWithMemberInfo> {
-  const result = await runInTransaction(async (tc: TransactionClient) => {
+  let result: NTHSGroupWithMemberInfo
+  try {
+    result = await insertFoundedGroup(userId)
+  } catch (err) {
+    if (!isNameOrKeyClash(err)) {
+      throw err
+    }
+    // A staff edit made outside the app can hold the number the sequence just
+    // handed out; the retry draws the next one.
+    result = await insertFoundedGroup(userId)
+  }
+  await syncNthsUserToSendGrid(userId)
+  return result
+}
+
+async function insertFoundedGroup(
+  userId: Ulid
+): Promise<NTHSGroupWithMemberInfo> {
+  return await runInTransaction(async (tc: TransactionClient) => {
+    // The membership check below can't see a chapter another request from
+    // this coach hasn't committed yet, so their foundings take turns.
+    await tc.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId])
     const groups = await NTHSGroupsRepo.getGroupsByUser(userId, tc)
 
     // For now, let's enforce single group membership
@@ -151,20 +187,15 @@ export async function foundGroup(
     }
 
     const inviteCode = generateAlphanumericOfLength(6)
-    const defaultName = `NTHS Chapter ${Number(await NTHSGroupsRepo.groupsCount(tc)) + 1}`
-    const name = requestedName ?? defaultName
-    const key = defaultName.split(' ').join('-').toLowerCase()
+    const chapterNumber = await NTHSGroupsRepo.nextDefaultChapterNumber(tc)
     const group = await NTHSGroupsRepo.createGroup(
-      { inviteCode, name, key },
+      {
+        inviteCode,
+        name: defaultChapterName(chapterNumber),
+        key: defaultChapterKey(chapterNumber),
+      },
       tc
     )
-    if (requestedName) {
-      await NTHSGroupsRepo.insertNthsGroupAction(
-        group.id,
-        'NAMED YOUR TEAM',
-        tc
-      )
-    }
 
     const creator = await NTHSGroupsRepo.joinGroupById(
       { groupId: group.id, userId, title: 'President' },
@@ -228,13 +259,19 @@ export async function foundGroup(
 
     return result
   })
-  await syncNthsUserToSendGrid(userId)
-  return result
 }
+
+const RESERVED_CHAPTER_NAME = /^nths\s+chapter\s+(\d+)$/i
 
 export async function updateGroupName(groupId: Ulid, name: string) {
   return runInTransaction(async (tc) => {
     const current = await NTHSGroupsRepo.getGroupById(groupId, tc)
+    const reserved = RESERVED_CHAPTER_NAME.exec(name.trim())
+    if (reserved && current?.name !== name) {
+      throw new InputError(
+        `Sorry, that name is reserved. Try something like "NTHS Chapter - ${reserved[1].replace(/^0+(?=\d)/, '')}".`
+      )
+    }
     const group = await NTHSGroupsRepo.updateGroupName(groupId, name, tc)
     if (!current || current.name === name) return group
     const actions = await NTHSGroupsRepo.getNthsGroupActionsByGroupId(

@@ -357,12 +357,14 @@ export async function getActiveNthsGroupMember(
   }
 }
 
-export async function groupsCount(tc: TransactionClient = getClient()) {
+export async function nextDefaultChapterNumber(
+  tc: TransactionClient
+): Promise<number> {
   try {
-    const results = await pgQueries.groupsCount.run(undefined, tc)
-    return results[0].count ?? 0
+    const results = await pgQueries.nextDefaultChapterNumber.run(undefined, tc)
+    return results[0].number
   } catch (err) {
-    throw new RepoReadError(err)
+    throw new RepoUpdateError(err)
   }
 }
 

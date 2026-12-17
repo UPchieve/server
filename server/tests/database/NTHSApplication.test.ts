@@ -945,21 +945,19 @@ describe('foundGroup', () => {
     expect(group.groupInfo.id).toBeDefined()
   })
 
-  test.each([
-    ['a chosen name', 'My Chapter', true],
-    ['a generated name', undefined, false],
-  ])('records naming only for %s', async (_label, name, expected) => {
+  test('saves the default name without recording naming', async () => {
     const userId = await createEligibleCoach()
     await submit(userId)
     await decide(userId, NTHSCandidateApplicationStatus.approved)
-    const group = await NTHSGroupsService.foundGroup(userId, name)
+    const group = await NTHSGroupsService.foundGroup(userId)
     const actions = await client.query(
       `SELECT 1 FROM nths_group_actions ga
        JOIN nths_actions a ON a.id = ga.nths_action_id
        WHERE ga.nths_group_id = $1 AND a.name = 'NAMED YOUR TEAM'`,
       [group.groupInfo.id]
     )
-    expect(actions.rowCount).toBe(expected ? 1 : 0)
+    expect(group.groupInfo.name).toMatch(/^NTHS Chapter \d+$/)
+    expect(actions.rowCount).toBe(0)
   })
 
   test.each([
