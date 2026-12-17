@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict awQWuiNcjceNBwIt1obA4F9j81YUQEAl472KOHGyp6nSvYlVlaCawMayGWO2TBv
+\restrict EiedcBnhbFrl792FbFxksY2L4uPkSVEyjaoPIAAKwEzOrPiMUz4sKCHJCALQEIH
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
 -- Dumped by pg_dump version 15.19 (Homebrew)
@@ -122,5 +122,5 @@ COPY public.seed_migrations (version) FROM stdin;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict awQWuiNcjceNBwIt1obA4F9j81YUQEAl472KOHGyp6nSvYlVlaCawMayGWO2TBv
+\unrestrict EiedcBnhbFrl792FbFxksY2L4uPkSVEyjaoPIAAKwEzOrPiMUz4sKCHJCALQEIH
 

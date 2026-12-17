@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Ua0QLoE4hmXAL3fQbqmgcG7dwc19iZJqtTiFmdYpLWSdMysOd0zcrjDjMrhn32Q
+\restrict Z2zInuUyMqA0ySaQN4O1JDfhfJmBmZYVoE0WAm1fCkkz9PfCU5EuiBmEJ8nfLd8
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
 -- Dumped by pg_dump version 15.19 (Homebrew)
@@ -6627,6 +6627,14 @@ COPY upchieve.question_types (id, name, created_at, updated_at) FROM stdin;
 
 
 --
+-- Data for Name: queue_waiting_spans; Type: TABLE DATA; Schema: upchieve; Owner: admin
+--
+
+COPY upchieve.queue_waiting_spans (id, user_id, joined_at, left_at, leave_reason, created_at) FROM stdin;
+\.
+
+
+--
 -- Data for Name: quizzes; Type: TABLE DATA; Schema: upchieve; Owner: admin
 --
 
@@ -10165,6 +10173,13 @@ SELECT pg_catalog.setval('upchieve.nths_candidate_applications_id_seq', 1, false
 
 
 --
+-- Name: nths_chapter_number_seq; Type: SEQUENCE SET; Schema: upchieve; Owner: admin
+--
+
+SELECT pg_catalog.setval('upchieve.nths_chapter_number_seq', 1, false);
+
+
+--
 -- Name: nths_chapter_statuses_id_seq; Type: SEQUENCE SET; Schema: upchieve; Owner: admin
 --
 
@@ -10434,5 +10449,5 @@ SELECT pg_catalog.setval('upchieve.weekdays_id_seq', 1, false);
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Ua0QLoE4hmXAL3fQbqmgcG7dwc19iZJqtTiFmdYpLWSdMysOd0zcrjDjMrhn32Q
+\unrestrict Z2zInuUyMqA0ySaQN4O1JDfhfJmBmZYVoE0WAm1fCkkz9PfCU5EuiBmEJ8nfLd8
 

@@ -3357,6 +3357,18 @@ ALTER TABLE upchieve.nths_candidate_applications ALTER COLUMN id ADD GENERATED A
 
 
 --
+-- Name: nths_chapter_number_seq; Type: SEQUENCE; Schema: upchieve; Owner: -
+--
+
+CREATE SEQUENCE upchieve.nths_chapter_number_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
 -- Name: nths_chapter_statuses; Type: TABLE; Schema: upchieve; Owner: -
 --
 
@@ -16968,4 +16980,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261208152122'),
     ('20261208153000'),
     ('20261208155954'),
-    ('20261214154832');
+    ('20261214154832'),
+    ('20261217130849');
