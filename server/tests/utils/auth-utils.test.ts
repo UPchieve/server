@@ -79,6 +79,7 @@ describe('email validator', () => {
     await expect(check).rejects.toHaveProperty('context', {
       blockedEmailDomain: 'mailshan.com',
     })
+    await expect(check).rejects.toHaveProperty('code', 'BLOCKED_EMAIL_DOMAIN')
   })
 })
 

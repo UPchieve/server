@@ -353,6 +353,7 @@ export async function checkEmail(email: string) {
 
   if (await isBlockedEmailDomain(email)) {
     throw new NotAllowedError('Something went wrong - please try again later', {
+      code: 'BLOCKED_EMAIL_DOMAIN',
       context: { blockedEmailDomain: getEmailDomain(email) },
     })
   }
