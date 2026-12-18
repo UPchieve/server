@@ -7,8 +7,17 @@ import { COMMITMENTS } from '../../services/NTHSApplicationService'
 import { getNthsRenewalState } from '../../models/NTHSRenewal'
 import { leaveGroup } from '../../services/NTHSGroupsService'
 import { insertNthsGroupAction } from '../../models/NTHSGroups/queries'
+import {
+  getNTHSChecklistProgressByGroupId,
+  upsertNTHSChecklistItemProgress,
+} from '../../models/NTHSChecklistProgress'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as NTHSRenewalDatesService from '../../services/NTHSRenewalDatesService'
+import * as NTHSChecklistService from '../../services/NTHSChecklistService'
+import {
+  getChecklistWithProgress,
+  updateChecklistItemProgress,
+} from '../../services/NTHSChecklistProgressService'
 import {
   acceptPresidency,
   closeDueChapter,
@@ -27,6 +36,7 @@ import {
 } from './seed-utils'
 
 vi.mock(import('../../services/NTHSRenewalDatesService'))
+vi.mock(import('../../services/NTHSChecklistService'))
 vi.mock(import('../../services/MailService'))
 
 const client = getClient()
@@ -185,6 +195,42 @@ async function refuses(
 }
 
 beforeEach(() => {
+  vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+    spreadsheetId: 'test',
+    sections: [
+      {
+        id: 1,
+        title: 'Recruitment',
+        order: 1,
+        items: [
+          {
+            key: 'three-members-tutoring',
+            order: 1,
+            title: 'Three members',
+            checkable: true,
+            skippable: false,
+            resources: [],
+          },
+          {
+            key: 'text-five-friends-or-peers',
+            order: 2,
+            title: 'Text friends',
+            checkable: true,
+            skippable: false,
+            resources: [],
+          },
+          {
+            key: 'follow-up-with-recruits',
+            order: 3,
+            title: 'Follow up',
+            checkable: true,
+            skippable: false,
+            resources: [],
+          },
+        ],
+      },
+    ],
+  })
   vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockResolvedValue(
     true
   )
@@ -300,6 +346,37 @@ describe('acceptPresidency', () => {
       const caller = await addMember(groupId, callerOptions)
       await insertNthsGroupAction(groupId, 'ATTENDED ORIENTATION', client)
       await insertNthsGroupAction(groupId, 'NAMED YOUR TEAM', client)
+      await insertNthsGroupAction(groupId, 'RECRUITMENT SPRINT', client)
+      await upsertNTHSChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'some-task',
+        status: 'complete',
+        updatedByUserId: caller,
+      })
+      await upsertNTHSChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'name-your-chapter',
+        status: 'complete',
+        updatedByUserId: caller,
+      })
+      await upsertNTHSChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'text-five-friends-or-peers',
+        status: 'complete',
+        updatedByUserId: caller,
+      })
+      await upsertNTHSChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'three-members-tutoring',
+        status: 'complete',
+        updatedByUserId: caller,
+      })
+      await upsertNTHSChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'follow-up-with-recruits',
+        status: 'incomplete',
+        updatedByUserId: caller,
+      })
       let result: Awaited<ReturnType<typeof acceptPresidency>> | undefined
 
       await othersUnchanged(groupId, caller, async () => {
@@ -310,9 +387,29 @@ describe('acceptPresidency', () => {
         (action) => action.actionName
       )
       expect(actionNames).toContain('NAMED YOUR TEAM')
+      expect(actionNames).toContain('RECRUITMENT SPRINT')
       expect(actionNames.includes('ATTENDED ORIENTATION')).toBe(
         callerOptions.admin === true && callerOptions.title === 'President'
       )
+      const progress = await getNTHSChecklistProgressByGroupId(groupId, client)
+      if (callerOptions.admin && callerOptions.title === 'President') {
+        expect(progress).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              itemKey: 'some-task',
+              status: 'complete',
+            }),
+          ])
+        )
+      } else {
+        expect(
+          progress.map(({ itemKey, status }) => ({ itemKey, status }))
+        ).toEqual([
+          { itemKey: 'follow-up-with-recruits', status: 'incomplete' },
+          { itemKey: 'name-your-chapter', status: 'complete' },
+          { itemKey: 'text-five-friends-or-peers', status: 'complete' },
+        ])
+      }
 
       expect(await candidate(groupId, caller)).toMatchObject({
         commitments: ALL_COMMITMENTS,
@@ -323,6 +420,150 @@ describe('acceptPresidency', () => {
       })
     }
   )
+
+  test('keeps the recruitment action when a new president takes over a chapter with three active members', async () => {
+    const groupId = await chapter()
+    await addMember(groupId, PRESIDENT)
+    const caller = await addMember(groupId)
+    await addMember(groupId)
+    await insertNthsGroupAction(groupId, 'RECRUITMENT SPRINT', client)
+    await upsertNTHSChecklistItemProgress({
+      nthsGroupId: groupId,
+      itemKey: 'text-five-friends-or-peers',
+      status: 'complete',
+      updatedByUserId: caller,
+    })
+
+    const result = await acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
+
+    expect(result.groupActions.map(({ actionName }) => actionName)).toContain(
+      'RECRUITMENT SPRINT'
+    )
+    expect(await getNTHSChecklistProgressByGroupId(groupId, client)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          itemKey: 'text-five-friends-or-peers',
+          status: 'complete',
+        }),
+      ])
+    )
+  })
+
+  test.each(['complete', 'incomplete'] as const)(
+    'after takeover, three members complete the member item previously marked %s',
+    async (status) => {
+      const groupId = await chapter()
+      await addMember(groupId, PRESIDENT)
+      const caller = await addMember(groupId)
+      await addMember(groupId)
+      await upsertNTHSChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'three-members-tutoring',
+        status,
+        updatedByUserId: caller,
+      })
+
+      await acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
+
+      const { progress } = await getChecklistWithProgress(groupId, caller)
+      expect(progress).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            itemKey: 'three-members-tutoring',
+            status: 'complete',
+          }),
+        ])
+      )
+    }
+  )
+
+  test('requires three active members to recheck the member item after takeover', async () => {
+    const groupId = await chapter()
+    await addMember(groupId, PRESIDENT)
+    const caller = await addMember(groupId)
+    await upsertNTHSChecklistItemProgress({
+      nthsGroupId: groupId,
+      itemKey: 'three-members-tutoring',
+      status: 'complete',
+      updatedByUserId: caller,
+    })
+
+    await acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
+
+    await expect(
+      updateChecklistItemProgress({
+        nthsGroupId: groupId,
+        itemKey: 'three-members-tutoring',
+        status: 'complete',
+        updatedByUserId: caller,
+      })
+    ).rejects.toThrow('At least three chapter members')
+  })
+
+  test('loads the recruitment checklist for a step-up with three members', async () => {
+    const groupId = await chapter()
+    const caller = await addMember(groupId)
+    await addMember(groupId)
+    await addMember(groupId)
+    await upsertNTHSChecklistItemProgress({
+      nthsGroupId: groupId,
+      itemKey: 'text-five-friends-or-peers',
+      status: 'complete',
+      updatedByUserId: caller,
+    })
+
+    await expect(
+      acceptPresidency(caller, groupId, { ...ACCEPT, reason: 'step-up' }, JULY)
+    ).resolves.toMatchObject({ outcome: 'accepted' })
+    expect(await getNTHSChecklistProgressByGroupId(groupId, client)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          itemKey: 'text-five-friends-or-peers',
+          status: 'complete',
+        }),
+      ])
+    )
+  })
+
+  test('leaves the chapter unchanged when the checklist cannot be loaded', async () => {
+    const groupId = await chapter()
+    await addMember(groupId, PRESIDENT)
+    const caller = await addMember(groupId)
+    await addMember(groupId)
+    await insertNthsGroupAction(groupId, 'ATTENDED ORIENTATION', client)
+    vi.mocked(NTHSChecklistService.getChecklist).mockRejectedValueOnce(
+      new Error('Checklist unavailable')
+    )
+    withRealTransaction()
+
+    await expect(
+      acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
+    ).rejects.toThrow('Checklist unavailable')
+    expect(await memberState(groupId, caller)).toEqual({
+      title: 'Member',
+      role: 'member',
+    })
+    expect(await candidate(groupId, caller)).toBeUndefined()
+  })
+
+  test('allows the takeover if the recruitment section cannot be identified', async () => {
+    const groupId = await chapter()
+    await addMember(groupId, PRESIDENT)
+    const caller = await addMember(groupId)
+    await addMember(groupId)
+    await insertNthsGroupAction(groupId, 'ATTENDED ORIENTATION', client)
+    vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValueOnce({
+      spreadsheetId: 'test',
+      sections: [],
+    })
+    await expect(
+      acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
+    ).resolves.toMatchObject({ outcome: 'accepted' })
+    expect(await memberState(groupId, caller)).toEqual({
+      title: 'President',
+      role: 'admin',
+    })
+  })
 
   test('a member of a confirmed chapter who never answered gets has_president and nothing is written', async () => {
     const groupId = await chapter()

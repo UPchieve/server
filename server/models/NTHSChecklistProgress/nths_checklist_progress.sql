@@ -15,6 +15,12 @@ ORDER BY
     item_key;
 
 
+/* @name deleteNTHSChecklistProgressByGroupId */
+DELETE FROM nths_group_checklist_item_progress
+WHERE nths_group_id = :nthsGroupId!
+    AND NOT (item_key = ANY (:preservedItemKeys!::text[]));
+
+
 /* @name insertNTHSChecklistItemProgressIfMissing */
 INSERT INTO nths_group_checklist_item_progress (nths_group_id, item_key, status, updated_by_user_id)
     VALUES (:nthsGroupId!, :itemKey!, :status!, :updatedByUserId!)

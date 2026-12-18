@@ -54,6 +54,17 @@ export async function getNTHSChecklistProgressByGroupId(
   }
 }
 
+export async function deleteNTHSChecklistProgressByGroupId(
+  nthsGroupId: Ulid,
+  preservedItemKeys: string[],
+  tc: TransactionClient
+): Promise<void> {
+  await pgQueries.deleteNthsChecklistProgressByGroupId.run(
+    { nthsGroupId, preservedItemKeys },
+    tc
+  )
+}
+
 export async function upsertNTHSChecklistItemProgress(
   args: {
     nthsGroupId: Ulid

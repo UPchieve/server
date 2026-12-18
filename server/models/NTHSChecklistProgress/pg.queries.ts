@@ -1,6 +1,8 @@
 /** Types generated for queries found in "server/models/NTHSChecklistProgress/nths_checklist_progress.sql" */
 import { PreparedQuery } from '@pgtyped/runtime';
 
+export type stringArray = (string)[];
+
 /** 'GetNthsChecklistProgressByGroupId' parameters type */
 export interface IGetNthsChecklistProgressByGroupIdParams {
   nthsGroupId: string;
@@ -52,6 +54,34 @@ const getNthsChecklistProgressByGroupIdIR: any = {"usedParamSet":{"nthsGroupId":
  * ```
  */
 export const getNthsChecklistProgressByGroupId = new PreparedQuery<IGetNthsChecklistProgressByGroupIdParams,IGetNthsChecklistProgressByGroupIdResult>(getNthsChecklistProgressByGroupIdIR);
+
+
+/** 'DeleteNthsChecklistProgressByGroupId' parameters type */
+export interface IDeleteNthsChecklistProgressByGroupIdParams {
+  nthsGroupId: string;
+  preservedItemKeys: stringArray;
+}
+
+/** 'DeleteNthsChecklistProgressByGroupId' return type */
+export type IDeleteNthsChecklistProgressByGroupIdResult = void;
+
+/** 'DeleteNthsChecklistProgressByGroupId' query type */
+export interface IDeleteNthsChecklistProgressByGroupIdQuery {
+  params: IDeleteNthsChecklistProgressByGroupIdParams;
+  result: IDeleteNthsChecklistProgressByGroupIdResult;
+}
+
+const deleteNthsChecklistProgressByGroupIdIR: any = {"usedParamSet":{"nthsGroupId":true,"preservedItemKeys":true},"params":[{"name":"nthsGroupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":69,"b":81}]},{"name":"preservedItemKeys","required":true,"transform":{"type":"scalar"},"locs":[{"a":112,"b":130}]}],"statement":"DELETE FROM nths_group_checklist_item_progress\nWHERE nths_group_id = :nthsGroupId!\n    AND NOT (item_key = ANY (:preservedItemKeys!::text[]))"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * DELETE FROM nths_group_checklist_item_progress
+ * WHERE nths_group_id = :nthsGroupId!
+ *     AND NOT (item_key = ANY (:preservedItemKeys!::text[]))
+ * ```
+ */
+export const deleteNthsChecklistProgressByGroupId = new PreparedQuery<IDeleteNthsChecklistProgressByGroupIdParams,IDeleteNthsChecklistProgressByGroupIdResult>(deleteNthsChecklistProgressByGroupIdIR);
 
 
 /** 'InsertNthsChecklistItemProgressIfMissing' parameters type */

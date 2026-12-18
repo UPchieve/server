@@ -6,6 +6,7 @@ import type { NTHSTitle } from '../../constants/nths-titles'
 import { COMMITMENTS } from '../../services/NTHSApplicationService'
 import * as FeatureFlagService from '../../services/FeatureFlagService'
 import * as NTHSRenewalDatesService from '../../services/NTHSRenewalDatesService'
+import * as NTHSChecklistService from '../../services/NTHSChecklistService'
 import { getGroups } from '../../services/NTHSGroupsService'
 import {
   getGroupMembers,
@@ -25,6 +26,7 @@ import {
 import { createChapter, createChapterMember } from './seed-utils'
 
 vi.mock(import('../../services/NTHSRenewalDatesService'))
+vi.mock(import('../../services/NTHSChecklistService'))
 vi.mock(import('../../services/MailService'))
 
 const client = getClient()
@@ -148,6 +150,10 @@ async function changesNothing(groupId: Ulid, act: () => Promise<unknown>) {
 }
 
 beforeEach(() => {
+  vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+    spreadsheetId: 'test',
+    sections: [],
+  })
   vi.mocked(FeatureFlagService.isNthsChapterRenewalEnabled).mockResolvedValue(
     true
   )

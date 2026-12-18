@@ -10,6 +10,8 @@ import type {
   NTHSGroupWithMemberInfo,
 } from '../models/NTHSGroups'
 import * as NTHSRenewalRepo from '../models/NTHSRenewal'
+import * as NTHSChecklistProgressRepo from '../models/NTHSChecklistProgress'
+import { getChecklist } from './NTHSChecklistService'
 import type { NTHSRenewalState } from '../models/NTHSRenewal'
 import {
   getNthsChapterRenewalDates,
@@ -60,6 +62,14 @@ export type RenewalPromptInput = {
 }
 
 const PRESIDENT: NTHSTitle = 'President'
+
+async function getRecruitmentItemKeys() {
+  const checklist = await getChecklist()
+  const recruitmentSection = checklist.sections.find((section) =>
+    section.items.some((item) => item.key === 'three-members-tutoring')
+  )
+  return recruitmentSection?.items.map((item) => item.key) ?? []
+}
 
 export type NTHSRenewalCycle = {
   year: number
@@ -465,9 +475,16 @@ async function writeAcceptance(
   schoolYearStartsOn: string,
   commitments: Record<string, true>,
   recordAnswer: boolean,
+  recruitmentItemKeys: string[],
   tc: TransactionClient
 ): Promise<Ulid[]> {
   const { userId, nthsGroupId } = member
+  const isCurrentPresident =
+    member.roleName === 'admin' && member.title === PRESIDENT
+  const counts = isCurrentPresident
+    ? []
+    : await NTHSGroupsRepo.getActiveMemberCounts([nthsGroupId], tc)
+  const hasThreeMembers = (counts[0]?.membersCount ?? 0) >= 3
   if (recordAnswer) {
     await NTHSRenewalRepo.upsertRenewalAnswer(
       {
@@ -479,10 +496,21 @@ async function writeAcceptance(
       tc
     )
   }
-  if (member.roleName === 'admin' && member.title === PRESIDENT) return []
+  if (isCurrentPresident) return []
   await NTHSGroupsRepo.deleteNthsGroupAction(
     nthsGroupId,
     'ATTENDED ORIENTATION',
+    tc
+  )
+  const preservedItemKeys = [
+    'name-your-chapter',
+    ...recruitmentItemKeys.filter(
+      (itemKey) => itemKey !== 'three-members-tutoring' || hasThreeMembers
+    ),
+  ]
+  await NTHSChecklistProgressRepo.deleteNTHSChecklistProgressByGroupId(
+    nthsGroupId,
+    preservedItemKeys,
     tc
   )
   await NTHSGroupsRepo.upsertNthsGroupMemberRole(
@@ -536,6 +564,7 @@ export async function acceptPresidency(
     return await stepUp(userId, groupId, acceptance.commitments, now)
   }
   const { dates, cycle } = await getOpenRenewal(userId, now)
+  const recruitmentItemKeys = await getRecruitmentItemKeys()
   const { outcome, changedUserIds } = await runInTransaction(async (tc) => {
     const state = await lockRenewingChapter(userId, groupId, cycle, tc)
     const stage = renewalStage(state, cycle, now)
@@ -564,6 +593,7 @@ export async function acceptPresidency(
         schoolYearDate(cycle),
         commitments,
         true,
+        recruitmentItemKeys,
         tc
       ),
     }
@@ -600,6 +630,7 @@ async function stepUp(
   }
   const cycle = stepUpCycle(dates, now)
   const schoolYearStartsOn = schoolYearDate(cycle)
+  const recruitmentItemKeys = await getRecruitmentItemKeys()
   const { outcome, changedUserIds } = await runInTransaction(async (tc) => {
     await NTHSGroupsRepo.lockGroupForMemberChange(groupId, tc)
     const state = await NTHSRenewalRepo.getNthsRenewalState(
@@ -624,6 +655,7 @@ async function stepUp(
         schoolYearStartsOn,
         agreedCommitments(commitments),
         unconfirmedSince(state, cycle, cycle.successorConfirmationAt, now),
+        recruitmentItemKeys,
         tc
       ),
     }

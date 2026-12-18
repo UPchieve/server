@@ -53,10 +53,42 @@ export async function getChecklistWithProgress(
       })
     )
 
-    return NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId(
-      nthsGroupId,
-      tc
-    )
+    const progress =
+      await NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId(
+        nthsGroupId,
+        tc
+      )
+    if (checklistItemKeys.has('three-members-tutoring')) {
+      const counts = await NTHSGroupsRepo.getActiveMemberCounts(
+        [nthsGroupId],
+        tc
+      )
+      const existing = progress.find(
+        (entry) => entry.itemKey === 'three-members-tutoring'
+      )
+      if (
+        (counts[0]?.membersCount ?? 0) >= 3 &&
+        (!existing || existing.status === 'incomplete')
+      ) {
+        const saved =
+          await NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress(
+            {
+              nthsGroupId,
+              itemKey: 'three-members-tutoring',
+              status: 'complete',
+              updatedByUserId,
+            },
+            tc
+          )
+        return [
+          ...progress.filter(
+            (entry) => entry.itemKey !== 'three-members-tutoring'
+          ),
+          saved,
+        ]
+      }
+    }
+    return progress
   })
   return { checklist, progress, groupCreatedAt: group.createdAt }
 }

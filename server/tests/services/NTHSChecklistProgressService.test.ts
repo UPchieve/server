@@ -64,6 +64,9 @@ beforeEach(() => {
   )
   vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue(checklist)
   vi.mocked(NTHSGroupsRepo.getNthsGroupActionsByGroupId).mockResolvedValue([])
+  vi.mocked(
+    NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
+  ).mockResolvedValue([])
   vi.mocked(NTHSGroupsRepo.getGroupById).mockResolvedValue({
     id: 'group-id',
     name: 'Chapter',
@@ -87,6 +90,84 @@ describe('LEGACY_CHECKLIST_ACTION_TO_ITEM_KEY', () => {
 })
 
 describe('getChecklistWithProgress', () => {
+  test.each([
+    [2, false],
+    [3, true],
+  ])(
+    'automatically records the three-member milestone with %i active members',
+    async (membersCount, expected) => {
+      vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+        ...checklist,
+        sections: [
+          {
+            ...checklist.sections[0],
+            items: [
+              {
+                ...checklist.sections[0].items[0],
+                key: 'three-members-tutoring',
+              },
+            ],
+          },
+        ],
+      })
+      vi.mocked(NTHSGroupsRepo.getActiveMemberCounts).mockResolvedValue([
+        { groupId: 'group-id', membersCount },
+      ])
+
+      await getChecklistWithProgress('group-id', 'user-id')
+
+      expect(
+        NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+      ).toHaveBeenCalledTimes(expected ? 1 : 0)
+      if (expected)
+        expect(
+          NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+        ).toHaveBeenCalledWith(
+          {
+            nthsGroupId: 'group-id',
+            itemKey: 'three-members-tutoring',
+            status: 'complete',
+            updatedByUserId: 'user-id',
+          },
+          transactionClient
+        )
+    }
+  )
+  test.each([
+    [2, 'incomplete', false],
+    [3, 'incomplete', true],
+    [3, 'complete', false],
+  ] as const)(
+    'updates existing %s-member progress with status %s only when needed',
+    async (membersCount, status, shouldComplete) => {
+      vi.mocked(NTHSChecklistService.getChecklist).mockResolvedValue({
+        ...checklist,
+        sections: [
+          {
+            ...checklist.sections[0],
+            items: [
+              {
+                ...checklist.sections[0].items[0],
+                key: 'three-members-tutoring',
+              },
+            ],
+          },
+        ],
+      })
+      vi.mocked(NTHSGroupsRepo.getActiveMemberCounts).mockResolvedValue([
+        { groupId: 'group-id', membersCount },
+      ])
+      vi.mocked(
+        NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
+      ).mockResolvedValue([
+        { ...savedProgress, itemKey: 'three-members-tutoring', status },
+      ])
+      await getChecklistWithProgress('group-id', 'user-id')
+      expect(
+        NTHSChecklistProgressRepo.upsertNTHSChecklistItemProgress
+      ).toHaveBeenCalledTimes(shouldComplete ? 1 : 0)
+    }
+  )
   test('loads the checklist definition and chapter progress', async () => {
     vi.mocked(
       NTHSChecklistProgressRepo.getNTHSChecklistProgressByGroupId
