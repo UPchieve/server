@@ -28,9 +28,11 @@ const JOB = {
 function president(
   overrides: Partial<NTHSActiveCampaignPresident> = {}
 ): NTHSActiveCampaignPresident {
+  const userId = overrides.userId ?? '00000000-0000-0000-0000-000000000001'
   return {
     applicationId: 1,
-    userId: '00000000-0000-0000-0000-000000000001',
+    userId,
+    campaignUserIds: [userId],
     approvedAt: new Date('2026-10-12T14:00:00.000Z'),
     firstName: 'Taylor',
     email: 'taylor@example.com',
@@ -167,6 +169,41 @@ describe('NTHSCandidateEngagement v3', () => {
 
     expect(mockedMail.sendNTHSCampaignEmail).not.toHaveBeenCalled()
     expect(mockedNotifications.createEmailNotification).not.toHaveBeenCalled()
+  })
+
+  test('continues the chapter campaign using a former president’s history', async () => {
+    const formerUserId = '00000000-0000-0000-0000-000000000002'
+    const candidate = president({
+      chapterId: '10000000-0000-0000-0000-000000000001',
+      chapterStatus: 'PENDING',
+      campaignUserIds: [formerUserId, '00000000-0000-0000-0000-000000000001'],
+    })
+    mockedApplications.getActiveCampaignPresidents.mockResolvedValue([
+      candidate,
+    ])
+    mockedGroups.getActiveMemberCounts.mockResolvedValue([
+      { groupId: candidate.chapterId!, membersCount: 3 },
+    ])
+    mockedNotifications.getLatestEmailNotifications.mockResolvedValue([
+      {
+        userId: formerUserId,
+        emailTemplateId: config.sendgrid.nthsCandidateEngagment.activationA1,
+        sentAt: new Date('2026-10-10T14:00:00.000Z'),
+      },
+    ])
+
+    await candidateEngagementCampaign(JOB)
+
+    expect(
+      mockedNotifications.getLatestEmailNotifications
+    ).toHaveBeenCalledWith(candidate.campaignUserIds, expect.any(Array))
+    expect(mockedMail.sendNTHSCampaignEmail).toHaveBeenCalledWith(
+      'activationA2',
+      [expect.objectContaining({ to: candidate.email })]
+    )
+    expect(mockedNotifications.createEmailNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: candidate.userId })
+    )
   })
 
   test('builds the R4 member invitation link from the chapter invite code', async () => {

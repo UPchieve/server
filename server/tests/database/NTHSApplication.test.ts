@@ -1146,7 +1146,7 @@ describe('getActiveCampaignPresidents', () => {
     return { applicationId: application.rows[0].id, userId: user.id }
   }
 
-  async function createApplicantChapter(userId: Ulid, title?: string) {
+  async function createApplicantChapter(userId: Ulid, title = 'President') {
     const chapterId = await createChapter(client, null, getUuid())
     await client.query(
       `INSERT INTO nths_group_members (nths_group_id, user_id, title)
@@ -1179,7 +1179,7 @@ describe('getActiveCampaignPresidents', () => {
     )
   })
 
-  test('uses the approved applicant as president without checking their membership title', async () => {
+  test('uses the approved applicant when they are the current president', async () => {
     const president = await createApprovedApplication(
       '2026-10-16T14:00:00.000Z'
     )
@@ -1200,6 +1200,69 @@ describe('getActiveCampaignPresidents', () => {
         }),
       ])
     )
+  })
+
+  test('selects the latest active president even after the applicant leaves', async () => {
+    const applicant = await createApprovedApplication(
+      '2026-10-16T14:00:00.000Z'
+    )
+    const chapterId = await createApplicantChapter(applicant.userId)
+    await NTHSGroupsService.insertNthsChapterStatus(chapterId, 'PENDING')
+    const successor = await createTestUser(client)
+    const newest = await createTestUser(client)
+    const departed = await createTestUser(client)
+    for (const user of [successor, newest, departed]) {
+      await client.query(
+        `INSERT INTO nths_group_members (nths_group_id, user_id, title) VALUES ($1, $2, 'President')`,
+        [chapterId, user.id]
+      )
+    }
+    await client.query(
+      `UPDATE nths_group_member_title_histories SET recorded_at = CASE user_id WHEN $1 THEN '2026-01-01'::timestamptz WHEN $2 THEN '2026-02-01'::timestamptz WHEN $3 THEN '2026-03-01'::timestamptz ELSE '2026-04-01'::timestamptz END WHERE nths_group_id = $4`,
+      [applicant.userId, successor.id, newest.id, chapterId]
+    )
+    await client.query(
+      `UPDATE nths_group_members SET deactivated_at = NOW() WHERE nths_group_id = $1 AND user_id = ANY($2::uuid[])`,
+      [chapterId, [applicant.userId, departed.id]]
+    )
+
+    const results = await NTHSApplicationRepo.getActiveCampaignPresidents(
+      cohortStart,
+      client
+    )
+    const result = results.find(
+      (entry) => entry.applicationId === applicant.applicationId
+    )
+    expect(result).toEqual(
+      expect.objectContaining({
+        userId: newest.id,
+        chapterId,
+        campaignUserIds: expect.arrayContaining([
+          applicant.userId,
+          successor.id,
+          newest.id,
+        ]),
+      })
+    )
+  })
+
+  test('does not send a pending chapter campaign when there is no active president', async () => {
+    const applicant = await createApprovedApplication(
+      '2026-10-16T14:00:00.000Z'
+    )
+    const chapterId = await createApplicantChapter(applicant.userId)
+    await NTHSGroupsService.insertNthsChapterStatus(chapterId, 'PENDING')
+    await client.query(
+      `UPDATE nths_group_members SET deactivated_at = NOW() WHERE nths_group_id = $1`,
+      [chapterId]
+    )
+    const results = await NTHSApplicationRepo.getActiveCampaignPresidents(
+      cohortStart,
+      client
+    )
+    expect(
+      results.some((entry) => entry.applicationId === applicant.applicationId)
+    ).toBe(false)
   })
 
   test('excludes presidents whose latest chapter status is official', async () => {

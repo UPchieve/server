@@ -239,7 +239,11 @@ export default async function (job: Job<JobData>) {
   const [memberCounts, notifications] = await Promise.all([
     NTHSGroupsService.getActiveMemberCounts(groupIds),
     NotificationService.getLatestEmailNotifications(
-      presidents.map(({ userId }) => userId),
+      [
+        ...new Set(
+          presidents.flatMap(({ campaignUserIds }) => campaignUserIds)
+        ),
+      ],
       templateIds
     ),
   ])
@@ -249,6 +253,15 @@ export default async function (job: Job<JobData>) {
   const sentByUser = mapSentEmails(notifications)
   const now = new Date()
   const selections = presidents.flatMap((president) => {
+    const sentAt: NTHSCampaignState['sentAt'] = {}
+    for (const userId of president.campaignUserIds) {
+      for (const [email, date] of Object.entries(
+        sentByUser.get(userId) ?? {}
+      )) {
+        const key = email as NTHSCampaignEmail
+        if (date && (!sentAt[key] || date > sentAt[key]!)) sentAt[key] = date
+      }
+    }
     const membersCount = president.chapterId
       ? (membersByGroupId.get(president.chapterId) ?? 0)
       : 0
@@ -257,7 +270,7 @@ export default async function (job: Job<JobData>) {
         approvedAt: president.approvedAt,
         chapterId: president.chapterId,
         membersCount,
-        sentAt: sentByUser.get(president.userId) ?? {},
+        sentAt,
       },
       now
     )

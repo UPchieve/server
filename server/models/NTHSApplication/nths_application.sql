@@ -174,10 +174,20 @@ WHERE
 /* @name activeCampaignPresidents */
 SELECT
     application.id AS application_id,
-    application.user_id,
+    COALESCE(president.user_id, application.user_id) AS user_id,
     application.activated_at AS approved_at,
-    users.first_name,
-    COALESCE(users.proxy_email, users.email) AS "email!",
+    COALESCE(president.first_name, users.first_name) AS first_name,
+    COALESCE(president.email, users.proxy_email, users.email) AS "email!",
+    ARRAY ( SELECT DISTINCT
+            history.user_id
+        FROM
+            nths_group_member_title_histories history
+        WHERE
+            history.nths_group_id = chapter.id
+            AND history.title = 'President'
+        UNION
+        SELECT
+            application.user_id) AS campaign_user_ids,
     chapter.id AS chapter_id,
     chapter.name AS chapter_name,
     chapter.key AS chapter_key,
@@ -187,8 +197,37 @@ FROM
     nths_candidate_applications application
     JOIN users ON users.id = application.user_id
     LEFT JOIN nths_group_members membership ON membership.user_id = application.user_id
-        AND membership.deactivated_at IS NULL
     LEFT JOIN nths_groups chapter ON chapter.id = membership.nths_group_id
+    LEFT JOIN LATERAL (
+        SELECT
+            member.user_id,
+            account.first_name,
+            COALESCE(account.proxy_email, account.email) AS email
+        FROM
+            nths_group_members member
+            JOIN users account ON account.id = member.user_id
+            LEFT JOIN LATERAL (
+                SELECT
+                    recorded_at
+                FROM
+                    nths_group_member_title_histories history
+                WHERE
+                    history.nths_group_id = member.nths_group_id
+                    AND history.user_id = member.user_id
+                    AND history.title = 'President'
+                ORDER BY
+                    recorded_at DESC
+                LIMIT 1) appointment ON TRUE
+        WHERE
+            member.nths_group_id = chapter.id
+            AND member.title = 'President'
+            AND member.deactivated_at IS NULL
+            AND account.deleted IS NOT TRUE
+            AND account.deactivated IS NOT TRUE
+        ORDER BY
+            COALESCE(appointment.recorded_at, member.joined_at) DESC,
+            member.user_id
+        LIMIT 1) president ON TRUE
     LEFT JOIN LATERAL (
         SELECT
             statuses.name AS status_name
@@ -204,7 +243,11 @@ WHERE
     application.activated_at IS NOT NULL
     AND application.activated_at >= :cohortStart!
     AND (chapter.id IS NULL
-        OR latest_status.status_name = 'PENDING')
+        AND users.deleted IS NOT TRUE
+        AND users.deactivated IS NOT TRUE
+        OR chapter.closed_at IS NULL
+        AND latest_status.status_name = 'PENDING'
+        AND president.user_id IS NOT NULL)
 ORDER BY
     application.activated_at,
     application.id;

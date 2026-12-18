@@ -272,6 +272,7 @@ export async function getActiveCampaignPresidents(
         'approvedAt',
         'firstName',
         'email',
+        'campaignUserIds',
       ])
       return {
         ...president,
