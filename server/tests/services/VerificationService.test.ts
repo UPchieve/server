@@ -5,6 +5,7 @@ import { VERIFICATION_METHOD, VERIFICATION_TYPE } from '../../constants'
 import * as TwilioClient from '../../clients/twilio'
 import * as MailService from '../../services/MailService'
 import * as UserService from '../../services/UserService'
+import * as NTHSGroupsRepo from '../../models/NTHSGroups'
 import logger from '../../logger'
 import {
   AlreadyInUseError,
@@ -23,6 +24,7 @@ vi.mock(import('../../clients/twilio'))
 vi.mock(import('../../services/MailService'))
 vi.mock(import('../../services/StudentService'))
 vi.mock(import('../../services/UserService'))
+vi.mock(import('../../models/NTHSGroups'))
 vi.mock(import('../../logger'))
 
 const mockedTwilioClient = vi.mocked(TwilioClient)
@@ -276,6 +278,87 @@ describe('VerificationService', () => {
         expect(
           mockedMailService.sendStudentOnboardingWelcomeEmail
         ).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('volunteer welcome email', () => {
+      const req = {
+        sendTo: 'member@example.com',
+        verificationMethod: VERIFICATION_METHOD.EMAIL,
+        verificationCode: '123456',
+        forSignup: true,
+      }
+      const volunteer = buildUserContactInfo({
+        id: userId,
+        email: 'member@example.com',
+        firstName: 'Alex',
+        roleContext: new RoleContext(['volunteer'], 'volunteer', 'volunteer'),
+      })
+
+      beforeEach(() => {
+        mockedUserService.getUserContactInfo.mockResolvedValue(volunteer)
+      })
+
+      it('sends the NTHS welcome instead of the open-volunteer welcome', async () => {
+        vi.mocked(NTHSGroupsRepo.getNTHSWelcomeEmailContext).mockResolvedValue({
+          chapterName: 'Maple Chapter',
+          presidentFirstName: 'Jordan',
+        })
+
+        await VerificationService.confirmVerification(user, req)
+
+        expect(
+          mockedMailService.sendNTHSMemberWelcomeEmail
+        ).toHaveBeenCalledWith(
+          'member@example.com',
+          'Alex',
+          'Maple Chapter',
+          'Jordan'
+        )
+        expect(
+          mockedMailService.sendOpenVolunteerWelcomeEmail
+        ).not.toHaveBeenCalled()
+      })
+
+      it('uses a fallback when the chapter has no active president', async () => {
+        vi.mocked(NTHSGroupsRepo.getNTHSWelcomeEmailContext).mockResolvedValue({
+          chapterName: 'Maple Chapter',
+          presidentFirstName: null,
+        })
+        await VerificationService.confirmVerification(user, req)
+        expect(
+          mockedMailService.sendNTHSMemberWelcomeEmail
+        ).toHaveBeenCalledWith(
+          'member@example.com',
+          'Alex',
+          'Maple Chapter',
+          'your chapter president'
+        )
+      })
+
+      it('keeps the regular welcome for an open volunteer without a chapter', async () => {
+        vi.mocked(NTHSGroupsRepo.getNTHSWelcomeEmailContext).mockResolvedValue(
+          undefined
+        )
+        await VerificationService.confirmVerification(user, req)
+        expect(
+          mockedMailService.sendOpenVolunteerWelcomeEmail
+        ).toHaveBeenCalledWith('member@example.com', 'Alex')
+        expect(
+          mockedMailService.sendNTHSMemberWelcomeEmail
+        ).not.toHaveBeenCalled()
+      })
+
+      it('keeps the partner welcome for a partner volunteer', async () => {
+        mockedUserService.getUserContactInfo.mockResolvedValue({
+          ...volunteer,
+          volunteerPartnerOrg: 'Partner',
+        })
+        await VerificationService.confirmVerification(user, req)
+        expect(
+          mockedMailService.sendPartnerVolunteerWelcomeEmail
+        ).toHaveBeenCalledWith('member@example.com', 'Alex')
+        expect(NTHSGroupsRepo.getNTHSWelcomeEmailContext).not.toHaveBeenCalled()
       })
     })
 

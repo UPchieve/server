@@ -298,6 +298,26 @@ export async function sendOpenVolunteerWelcomeEmail(
   )
 }
 
+export async function sendNTHSMemberWelcomeEmail(
+  email: string,
+  firstName: string,
+  chapterName: string,
+  presidentFirstName: string
+): Promise<void> {
+  await sendEmail(
+    email,
+    config.mail.senders.nths,
+    'UPchieve',
+    config.sendgrid.nthsMemberWelcomeTemplate,
+    {
+      firstName,
+      chapter_name: chapterName,
+      president_first_name: presidentFirstName,
+    },
+    { categories: ['volunteer welcome email'] }
+  )
+}
+
 export async function sendPartnerVolunteerWelcomeEmail(
   email: string,
   volunteerName: string

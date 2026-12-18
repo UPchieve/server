@@ -71,6 +71,77 @@ const getGroupsByUserIR: any = {"usedParamSet":{"userId":true},"params":[{"name"
 export const getGroupsByUser = new PreparedQuery<IGetGroupsByUserParams,IGetGroupsByUserResult>(getGroupsByUserIR);
 
 
+/** 'GetNthsWelcomeEmailContext' parameters type */
+export interface IGetNthsWelcomeEmailContextParams {
+  userId: string;
+}
+
+/** 'GetNthsWelcomeEmailContext' return type */
+export interface IGetNthsWelcomeEmailContextResult {
+  /** not_pii: Human-readable name */
+  chapterName: string;
+  /** pii: First name */
+  presidentFirstName: string;
+}
+
+/** 'GetNthsWelcomeEmailContext' query type */
+export interface IGetNthsWelcomeEmailContextQuery {
+  params: IGetNthsWelcomeEmailContextParams;
+  result: IGetNthsWelcomeEmailContextResult;
+}
+
+const getNthsWelcomeEmailContextIR: any = {"usedParamSet":{"userId":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":1285,"b":1292}]}],"statement":"SELECT\n    chapter.name AS \"chapterName!\",\n    president.first_name AS \"presidentFirstName\"\nFROM\n    nths_group_members member\n    JOIN nths_groups chapter ON chapter.id = member.nths_group_id\n    LEFT JOIN LATERAL (\n        SELECT\n            users.first_name\n        FROM\n            nths_group_members president\n            JOIN users ON users.id = president.user_id\n            LEFT JOIN LATERAL (\n                SELECT\n                    recorded_at\n                FROM\n                    nths_group_member_title_histories histories\n                WHERE\n                    histories.nths_group_id = president.nths_group_id\n                    AND histories.user_id = president.user_id\n                    AND histories.title = 'President'\n                ORDER BY\n                    recorded_at DESC\n                LIMIT 1) appointment ON TRUE\n        WHERE\n            president.nths_group_id = chapter.id\n            AND president.title = 'President'\n            AND president.deactivated_at IS NULL\n            AND users.deleted IS NOT TRUE\n            AND users.deactivated IS NOT TRUE\n        ORDER BY\n            COALESCE(appointment.recorded_at, president.joined_at) DESC,\n            president.user_id\n        LIMIT 1) president ON TRUE\nWHERE\n    member.user_id = :userId!\n    AND member.deactivated_at IS NULL\n    AND chapter.closed_at IS NULL\nORDER BY\n    member.joined_at DESC,\n    chapter.id\nLIMIT 1"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     chapter.name AS "chapterName!",
+ *     president.first_name AS "presidentFirstName"
+ * FROM
+ *     nths_group_members member
+ *     JOIN nths_groups chapter ON chapter.id = member.nths_group_id
+ *     LEFT JOIN LATERAL (
+ *         SELECT
+ *             users.first_name
+ *         FROM
+ *             nths_group_members president
+ *             JOIN users ON users.id = president.user_id
+ *             LEFT JOIN LATERAL (
+ *                 SELECT
+ *                     recorded_at
+ *                 FROM
+ *                     nths_group_member_title_histories histories
+ *                 WHERE
+ *                     histories.nths_group_id = president.nths_group_id
+ *                     AND histories.user_id = president.user_id
+ *                     AND histories.title = 'President'
+ *                 ORDER BY
+ *                     recorded_at DESC
+ *                 LIMIT 1) appointment ON TRUE
+ *         WHERE
+ *             president.nths_group_id = chapter.id
+ *             AND president.title = 'President'
+ *             AND president.deactivated_at IS NULL
+ *             AND users.deleted IS NOT TRUE
+ *             AND users.deactivated IS NOT TRUE
+ *         ORDER BY
+ *             COALESCE(appointment.recorded_at, president.joined_at) DESC,
+ *             president.user_id
+ *         LIMIT 1) president ON TRUE
+ * WHERE
+ *     member.user_id = :userId!
+ *     AND member.deactivated_at IS NULL
+ *     AND chapter.closed_at IS NULL
+ * ORDER BY
+ *     member.joined_at DESC,
+ *     chapter.id
+ * LIMIT 1
+ * ```
+ */
+export const getNthsWelcomeEmailContext = new PreparedQuery<IGetNthsWelcomeEmailContextParams,IGetNthsWelcomeEmailContextResult>(getNthsWelcomeEmailContextIR);
+
+
 /** 'GetInviteCodeForGroup' parameters type */
 export interface IGetInviteCodeForGroupParams {
   id: string;

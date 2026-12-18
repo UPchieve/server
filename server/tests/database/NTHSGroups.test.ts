@@ -1062,6 +1062,85 @@ describe('the counted-session rule, across every reader', () => {
 
 // Every chapter route guard relies on this to reject a departed member, whose
 // nths_group_member_roles row stays behind when they leave.
+describe('getNTHSWelcomeEmailContext', () => {
+  test('chooses the most recently appointed active president', async () => {
+    const groupId = await createChapter(client)
+    await client.query('UPDATE nths_groups SET name = $2 WHERE id = $1', [
+      groupId,
+      'Oak Chapter',
+    ])
+    const memberId = await addMember(groupId)
+    const olderPresident = await addMember(groupId, {
+      title: 'President',
+      admin: true,
+    })
+    const newerPresident = await addMember(groupId, {
+      title: 'President',
+      admin: true,
+    })
+    const departedPresident = await addMember(groupId, {
+      title: 'President',
+      admin: true,
+      deactivatedAt: '2026-10-01',
+    })
+    await client.query('UPDATE users SET first_name = $2 WHERE id = $1', [
+      olderPresident,
+      'Older',
+    ])
+    await client.query('UPDATE users SET first_name = $2 WHERE id = $1', [
+      newerPresident,
+      'Jordan',
+    ])
+    await client.query('UPDATE users SET first_name = $2 WHERE id = $1', [
+      departedPresident,
+      'Departed',
+    ])
+    await client.query(
+      'UPDATE nths_group_member_title_histories SET recorded_at = $2 WHERE user_id = $1',
+      [olderPresident, '2025-01-01']
+    )
+    await client.query(
+      'UPDATE nths_group_member_title_histories SET recorded_at = $2 WHERE user_id = $1',
+      [newerPresident, '2026-01-01']
+    )
+    await client.query(
+      'UPDATE nths_group_member_title_histories SET recorded_at = $2 WHERE user_id = $1',
+      [departedPresident, '2027-01-01']
+    )
+
+    expect(
+      await NTHSGroupsRepo.getNTHSWelcomeEmailContext(memberId, client)
+    ).toEqual({
+      chapterName: 'Oak Chapter',
+      presidentFirstName: 'Jordan',
+    })
+  })
+
+  test('returns no president when none is active and excludes departed members', async () => {
+    const groupId = await createChapter(client)
+    await client.query('UPDATE nths_groups SET name = $2 WHERE id = $1', [
+      groupId,
+      'Maple Chapter',
+    ])
+    const memberId = await addMember(groupId)
+    const departedId = await addMember(groupId, { deactivatedAt: '2026-10-01' })
+    await addMember(groupId, {
+      title: 'President',
+      admin: true,
+      deactivated: true,
+    })
+    expect(
+      await NTHSGroupsRepo.getNTHSWelcomeEmailContext(memberId, client)
+    ).toEqual({
+      chapterName: 'Maple Chapter',
+      presidentFirstName: null,
+    })
+    expect(
+      await NTHSGroupsRepo.getNTHSWelcomeEmailContext(departedId, client)
+    ).toBeUndefined()
+  })
+})
+
 describe('getActiveGroupMember', () => {
   test('finds a current member and their role, but not one who has left', async () => {
     const groupId = await createChapter(client)

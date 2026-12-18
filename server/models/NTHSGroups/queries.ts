@@ -87,6 +87,23 @@ export async function getGroupsByUser(
   }
 }
 
+export async function getNTHSWelcomeEmailContext(
+  userId: Ulid,
+  tc: TransactionClient = getClient()
+): Promise<
+  { chapterName: string; presidentFirstName: string | null } | undefined
+> {
+  try {
+    const [result] = await pgQueries.getNthsWelcomeEmailContext.run(
+      { userId },
+      tc
+    )
+    return result
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
 export async function getInviteCodeForGroup(groupId: Ulid) {
   try {
     const results = await pgQueries.getInviteCodeForGroup.run(

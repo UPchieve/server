@@ -25,6 +25,7 @@ import {
 } from '../models/User/queries'
 import isValidInternationalPhoneNumber from '../utils/is-valid-international-phone-number'
 import * as UserService from './UserService'
+import * as NTHSGroupsRepo from '../models/NTHSGroups'
 import logger from '../logger'
 import { UserContactInfo } from '../models/User'
 
@@ -186,10 +187,20 @@ async function sendOnboardingEmails(userId: Ulid): Promise<void> {
         user.firstName
       )
     } else {
-      await MailService.sendOpenVolunteerWelcomeEmail(
-        user.email,
-        user.firstName
-      )
+      const chapter = await NTHSGroupsRepo.getNTHSWelcomeEmailContext(userId)
+      if (chapter) {
+        await MailService.sendNTHSMemberWelcomeEmail(
+          user.email,
+          user.firstName,
+          chapter.chapterName,
+          chapter.presidentFirstName || 'your chapter president'
+        )
+      } else {
+        await MailService.sendOpenVolunteerWelcomeEmail(
+          user.email,
+          user.firstName
+        )
+      }
     }
   } else if (user.roleContext.isActiveRole('student')) {
     await MailService.sendStudentOnboardingWelcomeEmail(
