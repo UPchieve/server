@@ -29,6 +29,7 @@ export type SendDirectMessagePayload = {
 
 export type NewDirectMessageEvent = DirectMessagePublic & {
   clientMessageId?: string
+  senderRole: 'student' | 'volunteer'
 }
 
 export type DirectMessageErrorEvent = {

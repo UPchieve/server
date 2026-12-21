@@ -554,6 +554,10 @@ export function routeSockets(io: Server): void {
             const messageData: NewDirectMessageEvent = {
               ...toDirectMessagePublic(message),
               clientMessageId,
+              senderRole:
+                message.senderId === conversation.studentId
+                  ? 'student'
+                  : 'volunteer',
             }
             // Don't send message to volunteer if it was sent while student was shadowbanned
             const recipients = message.sentWhileShadowbanned

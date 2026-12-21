@@ -122,8 +122,11 @@ FROM
             AND dm.sent_while_shadowbanned IS NOT TRUE
         LIMIT 1) unread
 WHERE
-    dmc.student_id = :userId!
-    OR dmc.volunteer_id = :userId!;
+    CASE WHEN :asStudent!::boolean THEN
+        dmc.student_id = :userId!
+    ELSE
+        dmc.volunteer_id = :userId!
+    END;
 
 
 /* @name getPendingReviewCount */

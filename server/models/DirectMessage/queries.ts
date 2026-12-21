@@ -142,11 +142,12 @@ export async function updateConversationLastSeen(
 
 export async function getUnreadDirectMessageSenderIds(
   userId: Uuid,
+  asStudent: boolean,
   client?: TransactionClient
 ): Promise<Uuid[]> {
   try {
     const result = await pgQueries.getUnreadDirectMessageSenderIds.run(
-      { userId },
+      { userId, asStudent },
       client ?? getClient()
     )
     return result.map((row) => makeSomeRequired(row, ['senderId']).senderId)

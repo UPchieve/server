@@ -303,6 +303,7 @@ export const updateConversationLastSeen = new PreparedQuery<IUpdateConversationL
 
 /** 'GetUnreadDirectMessageSenderIds' parameters type */
 export interface IGetUnreadDirectMessageSenderIdsParams {
+  asStudent: boolean;
   userId: string;
 }
 
@@ -318,7 +319,7 @@ export interface IGetUnreadDirectMessageSenderIdsQuery {
   result: IGetUnreadDirectMessageSenderIdsResult;
 }
 
-const getUnreadDirectMessageSenderIdsIR: any = {"usedParamSet":{"userId":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":318,"b":325},{"a":505,"b":512},{"a":620,"b":627},{"a":655,"b":662}]}],"statement":"SELECT\n    unread.sender_id\nFROM\n    direct_message_conversations dmc\n    CROSS JOIN LATERAL (\n        SELECT\n            dm.sender_id\n        FROM\n            direct_messages dm\n        WHERE\n            dm.conversation_id = dmc.id\n            AND dm.created_at > COALESCE(\n                CASE WHEN dmc.student_id = :userId! THEN\n                    dmc.student_last_seen\n                ELSE\n                    dmc.volunteer_last_seen\n                END, '-infinity')\n            AND dm.sender_id != :userId!\n            AND dm.sent_while_shadowbanned IS NOT TRUE\n        LIMIT 1) unread\nWHERE\n    dmc.student_id = :userId!\n    OR dmc.volunteer_id = :userId!"};
+const getUnreadDirectMessageSenderIdsIR: any = {"usedParamSet":{"userId":true,"asStudent":true},"params":[{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":318,"b":325},{"a":505,"b":512},{"a":664,"b":671},{"a":709,"b":716}]},{"name":"asStudent","required":true,"transform":{"type":"scalar"},"locs":[{"a":613,"b":623}]}],"statement":"SELECT\n    unread.sender_id\nFROM\n    direct_message_conversations dmc\n    CROSS JOIN LATERAL (\n        SELECT\n            dm.sender_id\n        FROM\n            direct_messages dm\n        WHERE\n            dm.conversation_id = dmc.id\n            AND dm.created_at > COALESCE(\n                CASE WHEN dmc.student_id = :userId! THEN\n                    dmc.student_last_seen\n                ELSE\n                    dmc.volunteer_last_seen\n                END, '-infinity')\n            AND dm.sender_id != :userId!\n            AND dm.sent_while_shadowbanned IS NOT TRUE\n        LIMIT 1) unread\nWHERE\n    CASE WHEN :asStudent!::boolean THEN\n        dmc.student_id = :userId!\n    ELSE\n        dmc.volunteer_id = :userId!\n    END"};
 
 /**
  * Query generated from SQL:
@@ -344,8 +345,11 @@ const getUnreadDirectMessageSenderIdsIR: any = {"usedParamSet":{"userId":true},"
  *             AND dm.sent_while_shadowbanned IS NOT TRUE
  *         LIMIT 1) unread
  * WHERE
- *     dmc.student_id = :userId!
- *     OR dmc.volunteer_id = :userId!
+ *     CASE WHEN :asStudent!::boolean THEN
+ *         dmc.student_id = :userId!
+ *     ELSE
+ *         dmc.volunteer_id = :userId!
+ *     END
  * ```
  */
 export const getUnreadDirectMessageSenderIds = new PreparedQuery<IGetUnreadDirectMessageSenderIdsParams,IGetUnreadDirectMessageSenderIdsResult>(getUnreadDirectMessageSenderIdsIR);

@@ -238,5 +238,8 @@ export async function markConversationSeen(
 export async function getUnreadMessageSenderIds(
   user: UserContactInfo
 ): Promise<Ulid[]> {
-  return DirectMessageRepo.getUnreadDirectMessageSenderIds(user.id)
+  return DirectMessageRepo.getUnreadDirectMessageSenderIds(
+    user.id,
+    user.roleContext.isActiveRole('student')
+  )
 }

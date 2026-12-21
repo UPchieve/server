@@ -723,7 +723,7 @@ describe('DirectMessageService', () => {
 
       expect(
         mockedDirectMessageRepo.getUnreadDirectMessageSenderIds
-      ).toHaveBeenCalledWith(user.id)
+      ).toHaveBeenCalledWith(user.id, true)
       expect(result).toEqual(senderIds)
     })
   })

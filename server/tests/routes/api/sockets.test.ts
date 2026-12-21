@@ -157,6 +157,7 @@ describe('routeSockets', () => {
         ...message,
         createdAt: '2026-10-01T12:00:00.000Z',
         clientMessageId: 'client-1',
+        senderRole: 'student',
       })
       expect(socket.emit).not.toHaveBeenCalledWith(
         'direct-message:error',
@@ -194,6 +195,7 @@ describe('routeSockets', () => {
         ...publicMessage,
         createdAt: '2026-10-01T12:00:00.000Z',
         clientMessageId: 'client-1',
+        senderRole: 'student',
       })
     })
 

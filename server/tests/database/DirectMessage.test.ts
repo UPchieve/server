@@ -510,7 +510,7 @@ describe('direct messages', () => {
       await insertMessage(conversationId, volunteerId, 'Hi!', beforeLastSeen)
 
       expect(
-        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId, true)
       ).toEqual([volunteerId])
     })
 
@@ -520,7 +520,10 @@ describe('direct messages', () => {
       await insertMessage(conversationId, studentId, 'Hi!', beforeLastSeen)
 
       expect(
-        await DirectMessageRepo.getUnreadDirectMessageSenderIds(volunteerId)
+        await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+          volunteerId,
+          false
+        )
       ).toEqual([studentId])
     })
 
@@ -532,7 +535,7 @@ describe('direct messages', () => {
       await insertMessage(conversationId, volunteerId, 'new', afterLastSeen)
 
       expect(
-        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId, true)
       ).toEqual([volunteerId])
     })
 
@@ -543,7 +546,7 @@ describe('direct messages', () => {
       await insertMessage(conversationId, volunteerId, 'two', afterLastSeen)
 
       expect(
-        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId, true)
       ).toEqual([volunteerId])
     })
 
@@ -559,8 +562,10 @@ describe('direct messages', () => {
       await insertMessage(conversationId, volunteerId, 'Hi!', afterLastSeen)
       await insertMessage(other!.id, otherVolunteer.id, 'Hey!', afterLastSeen)
 
-      const senderIds =
-        await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+      const senderIds = await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+        studentId,
+        true
+      )
 
       expect(senderIds).toHaveLength(2)
       expect(senderIds).toEqual(
@@ -587,7 +592,10 @@ describe('direct messages', () => {
       )
 
       expect(
-        await DirectMessageRepo.getUnreadDirectMessageSenderIds(volunteerId)
+        await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+          volunteerId,
+          false
+        )
       ).toEqual([studentId])
     })
 
@@ -604,7 +612,10 @@ describe('direct messages', () => {
         )
 
         expect(
-          await DirectMessageRepo.getUnreadDirectMessageSenderIds(volunteerId)
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            volunteerId,
+            false
+          )
         ).toEqual([])
       })
 
@@ -615,7 +626,10 @@ describe('direct messages', () => {
         await insertMessage(conversationId, volunteerId, 'Hi!', beforeLastSeen)
 
         expect(
-          await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            studentId,
+            true
+          )
         ).toEqual([])
       })
 
@@ -624,7 +638,10 @@ describe('direct messages', () => {
         await insertMessage(conversationId, studentId, 'Hi!', afterLastSeen)
 
         expect(
-          await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            studentId,
+            true
+          )
         ).toEqual([])
       })
 
@@ -636,7 +653,10 @@ describe('direct messages', () => {
         await insertMessage(conversationId, volunteerId, 'Hi!', lastSeenAt)
 
         expect(
-          await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            studentId,
+            true
+          )
         ).toEqual([])
       })
 
@@ -644,7 +664,23 @@ describe('direct messages', () => {
         const { studentId } = await createConversation()
 
         expect(
-          await DirectMessageRepo.getUnreadDirectMessageSenderIds(studentId)
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            studentId,
+            true
+          )
+        ).toEqual([])
+      })
+
+      test('for conversations where the user is on the other side', async () => {
+        const { studentId, volunteerId, conversationId } =
+          await createConversation()
+        await insertMessage(conversationId, studentId, 'Hi!', afterLastSeen)
+
+        expect(
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            volunteerId,
+            true
+          )
         ).toEqual([])
       })
 
@@ -654,7 +690,10 @@ describe('direct messages', () => {
         await insertMessage(conversationId, volunteerId, 'Hi!', afterLastSeen)
 
         expect(
-          await DirectMessageRepo.getUnreadDirectMessageSenderIds(otherUser.id)
+          await DirectMessageRepo.getUnreadDirectMessageSenderIds(
+            otherUser.id,
+            true
+          )
         ).toEqual([])
       })
     })
