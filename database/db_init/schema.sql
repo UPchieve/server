@@ -3691,7 +3691,7 @@ COMMENT ON COLUMN upchieve.nths_group_member_title_histories.user_id IS 'not_pii
 -- Name: COLUMN nths_group_member_title_histories.title; Type: COMMENT; Schema: upchieve; Owner: -
 --
 
-COMMENT ON COLUMN upchieve.nths_group_member_title_histories.title IS 'not_pii: Title the member was given';
+COMMENT ON COLUMN upchieve.nths_group_member_title_histories.title IS 'not_pii: Title the member was given; NULL means no title';
 
 
 --
@@ -3740,7 +3740,7 @@ COMMENT ON COLUMN upchieve.nths_group_members.user_id IS 'not_pii: Foreign key t
 -- Name: COLUMN nths_group_members.title; Type: COMMENT; Schema: upchieve; Owner: -
 --
 
-COMMENT ON COLUMN upchieve.nths_group_members.title IS 'not_pii: Title of the user in the NTHS group';
+COMMENT ON COLUMN upchieve.nths_group_members.title IS 'not_pii: Title of the user in the NTHS group; NULL means no title';
 
 
 --
@@ -12898,6 +12898,14 @@ ALTER TABLE ONLY upchieve.nths_group_members
 
 
 --
+-- Name: nths_group_members nths_group_members_title_check; Type: CHECK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE upchieve.nths_group_members
+    ADD CONSTRAINT nths_group_members_title_check CHECK ((title = ANY (ARRAY['President'::text, 'Vice President'::text, 'Executive Board Member'::text]))) NOT VALID;
+
+
+--
 -- Name: nths_group_renewal_candidates nths_group_renewal_candidates_group_school_year_user_key; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -16981,4 +16989,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261208153000'),
     ('20261208155954'),
     ('20261214154832'),
-    ('20261217130849');
+    ('20261217130849'),
+    ('20261221120000');

@@ -25,7 +25,7 @@ export interface IGetGroupsByUserResult {
   inviteCode: string;
   /** not_pii: Timestamp when the member joined the group */
   joinedAt: Date;
-  /** not_pii: Title of the user in the NTHS group */
+  /** not_pii: Title of the user in the NTHS group; NULL means no title */
   memberTitle: string | null;
   /** not_pii: Human-readable name */
   roleName: string | null;
@@ -450,7 +450,7 @@ export interface IJoinGroupByIdResult {
   joinedAt: Date;
   /** not_pii: Foreign key to upchieve.nths_groups */
   nthsGroupId: string;
-  /** not_pii: Title of the user in the NTHS group */
+  /** not_pii: Title of the user in the NTHS group; NULL means no title */
   title: string | null;
   /** not_pii: Timestamp when the record was last updated */
   updatedAt: Date;
@@ -593,7 +593,7 @@ export interface IGetActiveGroupMemberResult {
   nthsGroupId: string;
   /** not_pii: Human-readable name */
   roleName: string | null;
-  /** not_pii: Title of the user in the NTHS group */
+  /** not_pii: Title of the user in the NTHS group; NULL means no title */
   title: string | null;
   /** not_pii: Timestamp when the record was last updated */
   updatedAt: Date;
@@ -648,7 +648,7 @@ export interface IGetGroupMembersResult {
   nthsGroupId: string;
   /** not_pii: Human-readable name */
   roleName: string | null;
-  /** not_pii: Title of the user in the NTHS group */
+  /** not_pii: Title of the user in the NTHS group; NULL means no title */
   title: string | null;
   /** not_pii: Timestamp when the record was last updated */
   updatedAt: Date;
@@ -1491,7 +1491,7 @@ export interface IGetNthsChapterRosterResult {
   sessionsThisYear: number | null;
   studentsHelpedThisYear: number | null;
   subjects: stringArray | null;
-  /** not_pii: Title of the user in the NTHS group */
+  /** not_pii: Title of the user in the NTHS group; NULL means no title */
   title: string | null;
   trainingComplete: boolean | null;
   /** not_pii: Foreign key to upchieve.users */
