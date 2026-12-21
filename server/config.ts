@@ -109,6 +109,7 @@ const config = {
       'd-781878be86f94e6c9ce3fbc7d336d6bd',
     nthsCandidateApplicationApproved: 'd-7bb5abafa4d14d6cb53540bd514447a7',
     nthsCandidateApplicationDenied: 'd-0db5c4e5f4de45de9c8ce7106765f0e9',
+    nthsMemberDay3: 'd-b9a93f527ff348f69dbd80cdc588ae48',
     nthsCandidateEngagment: {
       setupDay3: 'd-cb7f431a01934b23b2c02eff6db915d2',
       recruitingDay3: 'd-9508e313abb74a919d0c56e3c0032e55',

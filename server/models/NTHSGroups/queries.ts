@@ -1058,3 +1058,25 @@ export async function getSchoolHasOpenChapter(
     throw new RepoReadError(err)
   }
 }
+
+export async function getMemberDay3Recipients(
+  tc: TransactionClient = getClient()
+) {
+  try {
+    const rows = await pgQueries.getMemberDay3Recipients.run(
+      { emailTemplateId: config.sendgrid.nthsMemberDay3 },
+      tc
+    )
+    return rows.map((row) =>
+      makeSomeRequired(row, [
+        'userId',
+        'email',
+        'chapterName',
+        'groupId',
+        'onboarded',
+      ])
+    )
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}

@@ -76,6 +76,7 @@ import executeModerationAction from './executeModerationAction'
 import deleteProxyEmailsIdenticalToEmails from './deleteProxyEmailsIdenticalToEmails'
 import notifyVolunteersAboutEssayReviewSubmission from './volunteer-emails/notifyVolunteerAboutEssayReviewSubmission'
 import candidateEngagementCampaign from './nths/candidateEngagementCampaign'
+import memberDay3 from './nths/memberDay3'
 import applicationStatusNotification from './nths/applicationStatusNotification'
 import chapterRenewal from './nths/chapterRenewal'
 import spawnChapterRenewal from './nths/spawnChapterRenewal'
@@ -163,6 +164,7 @@ export const jobProcessors = {
   NotifyVolunteersAboutEssayReviewSubmission:
     notifyVolunteersAboutEssayReviewSubmission,
   NTHSCandidateEngagement: candidateEngagementCampaign,
+  NTHSMemberDay3: memberDay3,
   NTHSChapterRenewal: chapterRenewal,
   SpawnNTHSChapterRenewal: spawnChapterRenewal,
   NTHSStaffChapterClosed: staffChapterClosed,

@@ -772,3 +772,43 @@ SELECT
             AND aff.released_at IS NULL
             AND ng.closed_at IS NULL) AS has_open_chapter;
 
+
+/* @name getMemberDay3Recipients */
+SELECT
+    m.user_id,
+    COALESCE(u.proxy_email, u.email) AS "email!",
+    g.name AS chapter_name,
+    g.id AS group_id,
+    u.first_name,
+    COALESCE(vp.onboarded, FALSE) AS "onboarded!"
+FROM
+    nths_group_members m
+    JOIN users u ON u.id = m.user_id
+    JOIN nths_groups g ON g.id = m.nths_group_id
+    LEFT JOIN volunteer_profiles vp ON vp.user_id = m.user_id
+WHERE
+    m.joined_at <= NOW() - INTERVAL '3 days'
+    AND m.deactivated_at IS NULL
+    AND g.closed_at IS NULL
+    AND u.deactivated IS NOT TRUE
+    AND u.deleted IS NOT TRUE
+    AND m.title IS DISTINCT FROM 'President'
+    AND NOT EXISTS (
+        SELECT
+            1
+        FROM
+            sessions s
+        WHERE
+            s.volunteer_id = m.user_id
+            AND s.volunteer_joined_at >= m.joined_at
+            AND s.time_tutored > 0)
+    AND NOT EXISTS (
+        SELECT
+            1
+        FROM
+            notifications n
+        WHERE
+            n.user_id = m.user_id
+            AND n.email_template_id = :emailTemplateId!
+            AND n.sent_at >= m.joined_at);
+

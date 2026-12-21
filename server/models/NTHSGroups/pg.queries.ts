@@ -2032,3 +2032,75 @@ const getSchoolHasOpenChapterIR: any = {"usedParamSet":{"schoolId":true},"params
 export const getSchoolHasOpenChapter = new PreparedQuery<IGetSchoolHasOpenChapterParams,IGetSchoolHasOpenChapterResult>(getSchoolHasOpenChapterIR);
 
 
+/** 'GetMemberDay3Recipients' parameters type */
+export interface IGetMemberDay3RecipientsParams {
+  emailTemplateId: string;
+}
+
+/** 'GetMemberDay3Recipients' return type */
+export interface IGetMemberDay3RecipientsResult {
+  /** not_pii: Human-readable name */
+  chapterName: string;
+  email: string;
+  /** pii: First name */
+  firstName: string;
+  /** not_pii: Primary key */
+  groupId: string;
+  onboarded: boolean;
+  /** not_pii: Foreign key to upchieve.users */
+  userId: string;
+}
+
+/** 'GetMemberDay3Recipients' query type */
+export interface IGetMemberDay3RecipientsQuery {
+  params: IGetMemberDay3RecipientsParams;
+  result: IGetMemberDay3RecipientsResult;
+}
+
+const getMemberDay3RecipientsIR: any = {"usedParamSet":{"emailTemplateId":true},"params":[{"name":"emailTemplateId","required":true,"transform":{"type":"scalar"},"locs":[{"a":994,"b":1010}]}],"statement":"SELECT\n    m.user_id,\n    COALESCE(u.proxy_email, u.email) AS \"email!\",\n    g.name AS chapter_name,\n    g.id AS group_id,\n    u.first_name,\n    COALESCE(vp.onboarded, FALSE) AS \"onboarded!\"\nFROM\n    nths_group_members m\n    JOIN users u ON u.id = m.user_id\n    JOIN nths_groups g ON g.id = m.nths_group_id\n    LEFT JOIN volunteer_profiles vp ON vp.user_id = m.user_id\nWHERE\n    m.joined_at <= NOW() - INTERVAL '3 days'\n    AND m.deactivated_at IS NULL\n    AND g.closed_at IS NULL\n    AND u.deactivated IS NOT TRUE\n    AND u.deleted IS NOT TRUE\n    AND m.title IS DISTINCT FROM 'President'\n    AND NOT EXISTS (\n        SELECT\n            1\n        FROM\n            sessions s\n        WHERE\n            s.volunteer_id = m.user_id\n            AND s.volunteer_joined_at >= m.joined_at\n            AND s.time_tutored > 0)\n    AND NOT EXISTS (\n        SELECT\n            1\n        FROM\n            notifications n\n        WHERE\n            n.user_id = m.user_id\n            AND n.email_template_id = :emailTemplateId!\n            AND n.sent_at >= m.joined_at)"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     m.user_id,
+ *     COALESCE(u.proxy_email, u.email) AS "email!",
+ *     g.name AS chapter_name,
+ *     g.id AS group_id,
+ *     u.first_name,
+ *     COALESCE(vp.onboarded, FALSE) AS "onboarded!"
+ * FROM
+ *     nths_group_members m
+ *     JOIN users u ON u.id = m.user_id
+ *     JOIN nths_groups g ON g.id = m.nths_group_id
+ *     LEFT JOIN volunteer_profiles vp ON vp.user_id = m.user_id
+ * WHERE
+ *     m.joined_at <= NOW() - INTERVAL '3 days'
+ *     AND m.deactivated_at IS NULL
+ *     AND g.closed_at IS NULL
+ *     AND u.deactivated IS NOT TRUE
+ *     AND u.deleted IS NOT TRUE
+ *     AND m.title IS DISTINCT FROM 'President'
+ *     AND NOT EXISTS (
+ *         SELECT
+ *             1
+ *         FROM
+ *             sessions s
+ *         WHERE
+ *             s.volunteer_id = m.user_id
+ *             AND s.volunteer_joined_at >= m.joined_at
+ *             AND s.time_tutored > 0)
+ *     AND NOT EXISTS (
+ *         SELECT
+ *             1
+ *         FROM
+ *             notifications n
+ *         WHERE
+ *             n.user_id = m.user_id
+ *             AND n.email_template_id = :emailTemplateId!
+ *             AND n.sent_at >= m.joined_at)
+ * ```
+ */
+export const getMemberDay3Recipients = new PreparedQuery<IGetMemberDay3RecipientsParams,IGetMemberDay3RecipientsResult>(getMemberDay3RecipientsIR);
+
+

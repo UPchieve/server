@@ -109,6 +109,10 @@ export default async function addScheduledJobs() {
       options: { repeat: { cron: '0 * * * *' } },
     },
     {
+      name: 'NTHSMemberDay3',
+      options: { repeat: { cron: '0 6 * * *', tz: 'America/New_York' } },
+    },
+    {
       name: 'CloseAbandonedQueueWaits',
       options: { repeat: { cron: '*/5 * * * *' } },
     },

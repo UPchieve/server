@@ -1743,6 +1743,24 @@ export type NthsRenewalEmailData = {
   isPresident?: boolean
 }
 
+export async function sendNthsMemberDay3Email(
+  email: string,
+  data: {
+    chapter_name: string
+    firstName: string
+    onboarded: boolean
+    tutorsNeeded: number
+  }
+) {
+  await sendEmail(
+    email,
+    config.mail.senders.nths,
+    'UPchieve',
+    config.sendgrid.nthsMemberDay3,
+    data
+  )
+}
+
 export async function sendNthsRenewalEmail(
   email: string,
   templateId: string,
