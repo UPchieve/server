@@ -540,7 +540,7 @@ describe('acceptPresidency', () => {
       acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
     ).rejects.toThrow('Checklist unavailable')
     expect(await memberState(groupId, caller)).toEqual({
-      title: 'Member',
+      title: null,
       role: 'member',
     })
     expect(await candidate(groupId, caller)).toBeUndefined()

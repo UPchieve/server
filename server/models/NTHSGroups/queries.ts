@@ -35,6 +35,14 @@ import { camelCaseKeys } from '../../tests/db-utils'
 import logger from '../../logger'
 import config from '../../config'
 
+function toStoredTitle(title: NTHSTitle): Exclude<NTHSTitle, 'Member'> | null {
+  return title === 'Member' ? null : title
+}
+
+function fromStoredTitle(title?: string | null): NTHSTitle {
+  return (title ?? 'Member') as NTHSTitle
+}
+
 export async function getGroupsByUser(
   userId: Ulid,
   tc: TransactionClient = getRoClient()
@@ -55,10 +63,9 @@ export async function getGroupsByUser(
         'hasSchoolOnRecord',
         'inviteCode',
         'joinedAt',
-        'memberTitle',
         'roleName',
       ])
-      const memberTitle = camelCased.memberTitle as NTHSTitle
+      const memberTitle = fromStoredTitle(camelCased.memberTitle)
       return {
         ...camelCased,
         memberTitle,
@@ -278,7 +285,7 @@ export async function joinGroupById(
       {
         userId,
         groupId,
-        title,
+        title: toStoredTitle(title),
       },
       tc
     )
@@ -286,11 +293,10 @@ export async function joinGroupById(
     const row = makeSomeRequired(results[0], [
       'nthsGroupId',
       'userId',
-      'title',
       'joinedAt',
       'updatedAt',
     ])
-    return { ...row, title: row.title as NTHSTitle }
+    return { ...row, title: fromStoredTitle(row.title) }
   } catch (err) {
     throw new RepoCreateError(err)
   }
@@ -305,7 +311,10 @@ export async function updateNthsGroupMemberTitle(
   tc: TransactionClient = getClient()
 ) {
   try {
-    await pgQueries.updateNthsGroupMemberTitle.run(args, tc)
+    await pgQueries.updateNthsGroupMemberTitle.run(
+      { ...args, title: toStoredTitle(args.title) },
+      tc
+    )
   } catch (err) {
     throw new RepoUpdateError(err)
   }
@@ -365,7 +374,7 @@ export async function getActiveNthsGroupMember(
       ])
       return {
         ...member,
-        title: member.title as NTHSTitle,
+        title: fromStoredTitle(member.title),
         roleName: camelCaseKeys(results[0]).roleName as NTHSGroupRoleName,
       }
     }
@@ -404,7 +413,7 @@ export async function getGroupMembers(
       ])
       return {
         ...camelCased,
-        title: camelCased.title as NTHSTitle,
+        title: fromStoredTitle(camelCased.title),
         roleName: camelCased.roleName as NTHSGroupRoleName,
       }
     })
@@ -896,7 +905,7 @@ export async function getNthsChapterRoster(
         ...member,
         rangeHours: hoursRange,
         rangeSessions: sessionsRange,
-        title: member.title as NTHSTitle,
+        title: fromStoredTitle(member.title),
         roleName: member.roleName as NTHSGroupRoleName,
         periodHours: {
           thisWeek: hoursThisWeek,

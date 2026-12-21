@@ -22,15 +22,15 @@ describe('nths_group_members title history', () => {
   test.each([
     {
       name: 'a new membership records its title',
-      initial: 'Member',
+      initial: 'Vice President',
       update: null,
-      expected: ['Member'],
+      expected: ['Vice President'],
     },
     {
       name: 'a title change records the new title',
-      initial: 'Member',
+      initial: 'Vice President',
       update: `UPDATE nths_group_members SET title = 'President'`,
-      expected: ['Member', 'President'],
+      expected: ['Vice President', 'President'],
     },
     {
       name: 'a title set where there was none is recorded',
@@ -40,9 +40,21 @@ describe('nths_group_members title history', () => {
     },
     {
       name: 'saving the same title records nothing',
-      initial: 'Member',
-      update: `UPDATE nths_group_members SET title = 'Member'`,
-      expected: ['Member'],
+      initial: 'President',
+      update: `UPDATE nths_group_members SET title = 'President'`,
+      expected: ['President'],
+    },
+    {
+      name: 'a title cleared to NULL is recorded',
+      initial: 'President',
+      update: `UPDATE nths_group_members SET title = NULL`,
+      expected: ['President', null],
+    },
+    {
+      name: 'saving NULL over NULL records nothing',
+      initial: null,
+      update: `UPDATE nths_group_members SET title = NULL`,
+      expected: [null],
     },
   ])('$name', async ({ initial, update, expected }) => {
     const groupId = await createChapter(client)

@@ -398,7 +398,7 @@ describe('handoff email', () => {
 describe('confirm email', () => {
   test.each([
     ['the President title', 'President', true],
-    ['another title', 'Member', false],
+    ['no title', null, false],
   ])(
     'goes once to a cleared admin with %s, with isPresident and the close date',
     async (_label, title, isPresident) => {

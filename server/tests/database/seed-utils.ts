@@ -118,7 +118,7 @@ export async function createChapterMember(
     [
       groupId,
       id,
-      options.title === undefined ? 'Member' : options.title,
+      options.title ?? null,
       options.joinedAt ?? null,
       options.deactivatedAt ?? null,
     ]
@@ -240,4 +240,17 @@ export function withRealTransaction(wrapClient?: (tc: any) => any) {
       }
     }
   )
+}
+
+// The model maps a NULL title to 'Member', so only the raw column shows what is stored.
+export async function getStoredMemberTitle(
+  client: TransactionClient,
+  groupId: Ulid,
+  userId: Ulid
+): Promise<string | null> {
+  const { rows } = await client.query(
+    `SELECT title FROM nths_group_members WHERE nths_group_id = $1 AND user_id = $2`,
+    [groupId, userId]
+  )
+  return rows[0].title
 }

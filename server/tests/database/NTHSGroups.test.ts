@@ -16,6 +16,7 @@ import {
   createChapter,
   createChapterMember,
   createTestUser,
+  getStoredMemberTitle,
   sqlText,
   withRealTransaction,
 } from './seed-utils'
@@ -1162,6 +1163,73 @@ describe('getActiveGroupMember', () => {
   })
 })
 
+describe('member title reads', () => {
+  test.each([
+    [
+      'getGroupsByUser',
+      async (groupId: Ulid, userId: Ulid) =>
+        (await NTHSGroupsRepo.getGroupsByUser(userId, client))[0].memberTitle,
+    ],
+    [
+      'getActiveNthsGroupMember',
+      async (groupId: Ulid, userId: Ulid) =>
+        (await NTHSGroupsRepo.getActiveNthsGroupMember(userId, groupId, client))
+          ?.title,
+    ],
+    [
+      'getGroupMembers',
+      async (groupId: Ulid, userId: Ulid) =>
+        (await NTHSGroupsRepo.getGroupMembers(groupId, client)).find(
+          (m) => m.userId === userId
+        )?.title,
+    ],
+    [
+      'getChapterRoster',
+      async (groupId: Ulid, userId: Ulid) =>
+        (await NTHSGroupsService.getChapterRoster(groupId, NOW)).members.find(
+          (m) => m.userId === userId
+        )?.title,
+    ],
+  ])('%s reads a member with no title as Member', async (_name, read) => {
+    const groupId = await createChapter(client)
+    const memberId = await addMember(groupId, { title: null })
+
+    expect(await read(groupId, memberId)).toBe('Member')
+  })
+})
+
+describe('stored member title', () => {
+  const getStoredTitle = (groupId: Ulid, userId: Ulid) =>
+    getStoredMemberTitle(client, groupId, userId)
+
+  test('joining stores NULL and still reads as Member', async () => {
+    const groupId = await createChapter(client)
+    const { id: userId } = await createTestUser(client)
+
+    await NTHSGroupsService.joinGroupAsMemberByGroupId(userId, groupId)
+
+    expect(await getStoredTitle(groupId, userId)).toBeNull()
+    const member = await NTHSGroupsRepo.getActiveNthsGroupMember(
+      userId,
+      groupId,
+      client
+    )
+    expect(member?.title).toBe('Member')
+  })
+
+  test('updating a title to Member stores NULL', async () => {
+    const groupId = await createChapter(client)
+    const userId = await addMember(groupId, { title: 'President' })
+
+    await NTHSGroupsRepo.updateNthsGroupMemberTitle(
+      { userId, nthsGroupId: groupId, title: 'Member' },
+      client
+    )
+
+    expect(await getStoredTitle(groupId, userId)).toBeNull()
+  })
+})
+
 // Feeds the OFFICIAL-status and school-affiliation-approved admin emails, so a
 // departed admin's role row (which stays behind, like getActiveGroupMember's)
 // must not put them back on the recipient list.
@@ -1457,7 +1525,7 @@ describe('joinGroupAsMemberByGroupId', () => {
     )
     expect(rows).toHaveLength(1)
     expect(rows[0].deactivated_at).not.toBeNull()
-    expect(rows[0].title).toBe('Member')
+    expect(rows[0].title).toBeNull()
   })
 
   test('holds the chapter open until the join commits', async () => {

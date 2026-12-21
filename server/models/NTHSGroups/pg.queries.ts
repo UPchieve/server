@@ -438,7 +438,7 @@ export const getAdvisorContactInfo = new PreparedQuery<IGetAdvisorContactInfoPar
 /** 'JoinGroupById' parameters type */
 export interface IJoinGroupByIdParams {
   groupId: string;
-  title: string;
+  title?: string | null | void;
   userId: string;
 }
 
@@ -464,13 +464,13 @@ export interface IJoinGroupByIdQuery {
   result: IJoinGroupByIdResult;
 }
 
-const joinGroupByIdIR: any = {"usedParamSet":{"groupId":true,"userId":true,"title":true},"params":[{"name":"groupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":81,"b":89}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":92,"b":99}]},{"name":"title","required":true,"transform":{"type":"scalar"},"locs":[{"a":102,"b":108}]}],"statement":"INSERT INTO nths_group_members (\"nths_group_id\", \"user_id\", \"title\")\n    VALUES (:groupId!, :userId!, :title!)\nRETURNING\n    *"};
+const joinGroupByIdIR: any = {"usedParamSet":{"groupId":true,"userId":true,"title":true},"params":[{"name":"groupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":81,"b":89}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":92,"b":99}]},{"name":"title","required":false,"transform":{"type":"scalar"},"locs":[{"a":102,"b":107}]}],"statement":"INSERT INTO nths_group_members (\"nths_group_id\", \"user_id\", \"title\")\n    VALUES (:groupId!, :userId!, :title)\nRETURNING\n    *"};
 
 /**
  * Query generated from SQL:
  * ```
  * INSERT INTO nths_group_members ("nths_group_id", "user_id", "title")
- *     VALUES (:groupId!, :userId!, :title!)
+ *     VALUES (:groupId!, :userId!, :title)
  * RETURNING
  *     *
  * ```
@@ -690,7 +690,7 @@ export const getGroupMembers = new PreparedQuery<IGetGroupMembersParams,IGetGrou
 /** 'UpdateNthsGroupMemberTitle' parameters type */
 export interface IUpdateNthsGroupMemberTitleParams {
   nthsGroupId: string;
-  title: string;
+  title?: string | null | void;
   userId: string;
 }
 
@@ -703,7 +703,7 @@ export interface IUpdateNthsGroupMemberTitleQuery {
   result: IUpdateNthsGroupMemberTitleResult;
 }
 
-const updateNthsGroupMemberTitleIR: any = {"usedParamSet":{"title":true,"userId":true,"nthsGroupId":true},"params":[{"name":"title","required":true,"transform":{"type":"scalar"},"locs":[{"a":46,"b":52}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":98,"b":105}]},{"name":"nthsGroupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":131,"b":143}]}],"statement":"UPDATE\n    nths_group_members\nSET\n    title = :title!,\n    updated_at = NOW()\nWHERE\n    user_id = :userId!\n    AND nths_group_id = :nthsGroupId!\n    AND deactivated_at IS NULL"};
+const updateNthsGroupMemberTitleIR: any = {"usedParamSet":{"title":true,"userId":true,"nthsGroupId":true},"params":[{"name":"title","required":false,"transform":{"type":"scalar"},"locs":[{"a":46,"b":51}]},{"name":"userId","required":true,"transform":{"type":"scalar"},"locs":[{"a":97,"b":104}]},{"name":"nthsGroupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":130,"b":142}]}],"statement":"UPDATE\n    nths_group_members\nSET\n    title = :title,\n    updated_at = NOW()\nWHERE\n    user_id = :userId!\n    AND nths_group_id = :nthsGroupId!\n    AND deactivated_at IS NULL"};
 
 /**
  * Query generated from SQL:
@@ -711,7 +711,7 @@ const updateNthsGroupMemberTitleIR: any = {"usedParamSet":{"title":true,"userId"
  * UPDATE
  *     nths_group_members
  * SET
- *     title = :title!,
+ *     title = :title,
  *     updated_at = NOW()
  * WHERE
  *     user_id = :userId!

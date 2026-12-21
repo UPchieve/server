@@ -167,7 +167,7 @@ WHERE
 
 /* @name joinGroupById */
 INSERT INTO nths_group_members ("nths_group_id", "user_id", "title")
-    VALUES (:groupId!, :userId!, :title!)
+    VALUES (:groupId!, :userId!, :title)
 RETURNING
     *;
 
@@ -245,7 +245,7 @@ WHERE
 UPDATE
     nths_group_members
 SET
-    title = :title!,
+    title = :title,
     updated_at = NOW()
 WHERE
     user_id = :userId!
