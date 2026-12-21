@@ -342,7 +342,7 @@ export async function joinGroupAsMemberByGroupId(
       {
         userId,
         groupId,
-        title: 'Member',
+        title: null,
       },
       client
     )
@@ -412,7 +412,7 @@ export async function addAtLargeMember(userId: string): Promise<void> {
       {
         userId,
         groupId: chapterId,
-        title: 'Member',
+        title: null,
       },
       tc
     )
@@ -535,7 +535,7 @@ export async function joinStudentByInvite(
       )
     }
     await NTHSGroupsRepo.joinGroupById(
-      { userId, groupId: chapter.id, title: 'Member' },
+      { userId, groupId: chapter.id, title: null },
       tc
     )
     await NTHSGroupsRepo.upsertNthsGroupMemberRole(
@@ -593,7 +593,7 @@ export async function joinGroupAtSignup(
 
 export type UpdateGroupMemberRequest = {
   role?: NTHSGroupRoleName
-  title?: NTHSTitle
+  title?: NTHSTitle | null
   isActive?: false
 }
 
@@ -602,8 +602,10 @@ export function asGroupMemberUpdate(body: unknown): UpdateGroupMemberRequest {
   if (role !== undefined && role !== 'admin' && role !== 'member') {
     throw new InputError('role must be admin or member')
   }
-  if (title !== undefined && !isNthsTitle(title)) {
-    throw new InputError(`title must be one of ${NTHS_TITLES.join(', ')}`)
+  if (title !== undefined && title !== null && !isNthsTitle(title)) {
+    throw new InputError(
+      `title must be one of ${NTHS_TITLES.join(', ')}, or null`
+    )
   }
   if (isActive !== undefined && isActive !== false) {
     throw new InputError('isActive can only be false')
@@ -677,7 +679,7 @@ async function applyGroupMemberUpdate(
     if (update.role) {
       await updateGroupMemberRole(userId, nthsGroupId, update.role, tc)
     }
-    if (title) {
+    if (title !== undefined) {
       await NTHSGroupsRepo.updateNthsGroupMemberTitle(
         { userId, nthsGroupId, title },
         tc
@@ -783,12 +785,13 @@ export async function leaveGroup(userId: Ulid, nthsGroupId: Ulid) {
 function titleToWrite(
   member: NTHSGroupMemberWithRole,
   update: UpdateGroupMemberRequest
-): NTHSTitle | undefined {
-  if (update.title) {
+): NTHSTitle | null | undefined {
+  if (update.title !== undefined) {
     if (member.deleted) {
       throw new InputError("A title can't be set on a deleted account")
     }
     if (
+      update.title !== null &&
       LEADERSHIP_TITLES.includes(update.title) &&
       (update.role ?? member.roleName) !== 'admin'
     ) {
@@ -798,8 +801,12 @@ function titleToWrite(
   }
   // A demotion sent without a title still clears a leadership title, since
   // only an admin can hold one.
-  if (update.role === 'member' && LEADERSHIP_TITLES.includes(member.title))
-    return 'Member'
+  if (
+    update.role === 'member' &&
+    member.title !== null &&
+    LEADERSHIP_TITLES.includes(member.title)
+  )
+    return null
 }
 
 async function updateGroupMemberRole(

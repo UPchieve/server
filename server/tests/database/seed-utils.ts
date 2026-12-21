@@ -242,7 +242,6 @@ export function withRealTransaction(wrapClient?: (tc: any) => any) {
   )
 }
 
-// The model maps a NULL title to 'Member', so only the raw column shows what is stored.
 export async function getStoredMemberTitle(
   client: TransactionClient,
   groupId: Ulid,

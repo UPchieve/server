@@ -683,7 +683,7 @@ describe('updateGroupMember', () => {
 describe('updateGroupMemberAsStaff', () => {
   const groupId = getDbUlid()
 
-  it('lets staff demote the last admin and retitles a President to Member', async () => {
+  it('lets staff demote the last admin and clears the title of a President', async () => {
     const soleAdmin = buildNTHSGroupMemberWithRole({
       roleName: 'admin',
       title: 'President',
@@ -702,7 +702,7 @@ describe('updateGroupMemberAsStaff', () => {
       transactionClient
     )
     expect(mockedNTHSRepo.updateNthsGroupMemberTitle).toHaveBeenCalledWith(
-      { userId: soleAdmin.userId, nthsGroupId: groupId, title: 'Member' },
+      { userId: soleAdmin.userId, nthsGroupId: groupId, title: null },
       transactionClient
     )
   })

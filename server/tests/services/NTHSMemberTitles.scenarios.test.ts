@@ -41,14 +41,14 @@ function inChapter(...members: NTHSGroupMemberWithRole[]) {
   )
 }
 
-const admin = (title: NTHSTitle, overrides = {}) =>
+const admin = (title: NTHSTitle | null, overrides = {}) =>
   buildNTHSGroupMemberWithRole({
     nthsGroupId: groupId,
     roleName: 'admin',
     title,
     ...overrides,
   })
-const plainMember = (title: NTHSTitle, overrides = {}) =>
+const plainMember = (title: NTHSTitle | null, overrides = {}) =>
   buildNTHSGroupMemberWithRole({
     nthsGroupId: groupId,
     roleName: 'member',
@@ -56,14 +56,15 @@ const plainMember = (title: NTHSTitle, overrides = {}) =>
     ...overrides,
   })
 
-function titleWritesFor(userId: string): string[] {
+function titleWritesFor(userId: string): (string | null)[] {
   return mockedNTHSRepo.updateNthsGroupMemberTitle.mock.calls
     .filter(([write]) => write.userId === userId)
     .map(([write]) => write.title)
 }
 
-function storedTitleAfter(member: NTHSGroupMemberWithRole): string {
-  return titleWritesFor(member.userId).at(-1) ?? member.title
+function storedTitleAfter(member: NTHSGroupMemberWithRole) {
+  const writes = titleWritesFor(member.userId)
+  return writes.length ? writes.at(-1) : member.title
 }
 
 function expectNothingWritten() {
@@ -74,12 +75,12 @@ function expectNothingWritten() {
 describe('removing an admin role', () => {
   it.each([
     [
-      'a co-president, sent with the title Member',
-      'Member',
+      'a co-president, sent with a null title',
+      null,
       'President',
-      { role: 'member', title: 'Member' },
+      { role: 'member', title: null },
     ],
-    ['a Vice President', 'Member', 'Vice President', { role: 'member' }],
+    ['a Vice President', null, 'Vice President', { role: 'member' }],
     [
       'an Executive Board Member',
       'Executive Board Member',
@@ -88,12 +89,12 @@ describe('removing an admin role', () => {
     ],
     [
       'a president, sent without a title',
-      'Member',
+      null,
       'President',
       { role: 'member' },
     ],
   ] as const)(
-    'from %s leaves them titled %s',
+    'from %s leaves them with title %s',
     async (_label, expected, title, update) => {
       const target = admin(title)
       const otherPresident = admin('President')
@@ -113,10 +114,10 @@ describe('removing an admin role', () => {
   )
 })
 
-it.each(NTHS_TITLES.filter((title) => title !== 'Member'))(
+it.each(NTHS_TITLES.map((title) => [title]))(
   'making a member an admin writes the chosen title %s with the role',
   async (title) => {
-    const target = plainMember('Member')
+    const target = plainMember(null)
     const president = admin('President')
     inChapter(president, target)
 
@@ -136,17 +137,17 @@ it.each(NTHS_TITLES.filter((title) => title !== 'Member'))(
 it.each([
   [
     'the presidency to a plain member',
-    plainMember('Member'),
+    plainMember(null),
     { title: 'President' },
   ],
   [
     'the presidency alongside a member role',
-    plainMember('Member'),
+    plainMember(null),
     { role: 'member', title: 'President' },
   ],
   [
     'Vice President to an admin being demoted',
-    admin('Member'),
+    admin(null),
     { role: 'member', title: 'Vice President' },
   ],
 ] as const)('refuses giving %s', async (_label, target, update) => {
@@ -161,7 +162,7 @@ it.each([
 })
 
 it('gives a plain member Executive Board Member without making them an admin', async () => {
-  const target = plainMember('Member')
+  const target = plainMember(null)
   const president = admin('President')
   inChapter(president, target)
 
@@ -178,7 +179,7 @@ it('gives a plain member Executive Board Member without making them an admin', a
 
 it('lets an admin put themselves in the presidency beside a current president, rewriting nobody else', async () => {
   const president = admin('President')
-  const self = admin('Member')
+  const self = admin(null)
   inChapter(president, self)
 
   await NTHSService.updateGroupMember(self.userId, groupId, {
@@ -193,7 +194,7 @@ it.each([
   ['a member who has left', { deactivatedAt: new Date('2026-09-01') }],
   ['a deleted account', { deleted: true }],
 ])('refuses to set a title on %s', async (_label, overrides) => {
-  const target = plainMember('Member', overrides)
+  const target = plainMember(null, overrides)
   const president = admin('President')
   inChapter(president, target)
 
@@ -212,7 +213,7 @@ it('joins a member by invite with no title', async () => {
   await NTHSService.joinGroupAsMemberByGroupId(userId, groupId)
 
   expect(mockedNTHSRepo.joinGroupById).toHaveBeenCalledWith(
-    { userId, groupId, title: 'Member' },
+    { userId, groupId, title: null },
     transactionClient
   )
 })

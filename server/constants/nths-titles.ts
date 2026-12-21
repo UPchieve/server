@@ -2,7 +2,6 @@ export const NTHS_TITLES = [
   'President',
   'Vice President',
   'Executive Board Member',
-  'Member',
 ] as const
 
 export type NTHSTitle = (typeof NTHS_TITLES)[number]

@@ -425,8 +425,32 @@ describe('routeNTHSGroups', () => {
     })
 
     test.each([
+      ['null clears the title', { title: null }, { title: null }],
+      ['a missing title stays undefined', {}, { title: undefined }],
+    ])('passes the body through when %s', async (_label, body, expected) => {
+      mockedNTHSGroupsService.getActiveGroupMember.mockResolvedValueOnce(
+        buildNTHSGroupMemberWithRole({ roleName: 'admin' })
+      )
+      mockedNTHSGroupsService.updateGroupMember.mockResolvedValueOnce()
+
+      const response = await sendPut(
+        `/api/nths-groups/${groupId}/members/${memberId}`,
+        body
+      )
+      expect(response.status).toBe(204)
+      expect(mockedNTHSGroupsService.updateGroupMember).toHaveBeenCalledWith(
+        memberId,
+        groupId,
+        expect.objectContaining(expected)
+      )
+    })
+
+    test.each([
       [{ title: 'president' }],
       [{ title: 3 }],
+      [{ title: 'Member' }],
+      [{ title: 'Co-President' }],
+      [{ title: '' }],
       [{ role: 'owner' }],
       [{ isActive: true }],
     ])('gives HTTP 422 for the body %j', async (body) => {

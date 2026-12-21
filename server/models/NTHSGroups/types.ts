@@ -7,7 +7,7 @@ export type NTHSGroupWithMemberInfo = {
   groupInfo: NTHSGroup
   memberInfo: NTHSUserInfo
   // TODO: remove all of the below fields after the frontend is pointing to these nested fields
-  memberTitle: NTHSTitle
+  memberTitle: NTHSTitle | null
   joinedAt: Date
   groupId: Ulid
   groupName: string
@@ -28,7 +28,7 @@ export type NTHSGroup = {
 }
 
 export type NTHSUserInfo = {
-  title: NTHSTitle
+  title: NTHSTitle | null
   joinedAt: Date
   roleName: NTHSGroupRoleName
 }
@@ -36,7 +36,7 @@ export type NTHSUserInfo = {
 export type NTHSGroupMember = {
   nthsGroupId: Ulid
   userId: Ulid
-  title: NTHSTitle
+  title: NTHSTitle | null
   joinedAt: Date
   updatedAt: Date
   deactivatedAt?: Date
@@ -194,7 +194,7 @@ export type NTHSChapterRosterMember = {
   firstName: string
   lastInitial: string
   roleName: NTHSGroupRoleName
-  title: NTHSTitle
+  title: NTHSTitle | null
   joinedAt: Date
   trainingComplete: boolean
   safetyApproved: boolean

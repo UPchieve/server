@@ -584,6 +584,39 @@ describe('updateGroupMember', () => {
     )
     expect(rows[0]).toEqual({ title: 'President', role_name: 'admin' })
   })
+
+  test('a missing title leaves the stored title', async () => {
+    const groupId = await createChapter(client)
+    await addMember(groupId, { admin: true })
+    const memberId = await addMember(groupId, {
+      title: 'Executive Board Member',
+    })
+
+    await NTHSGroupsService.updateGroupMember(memberId, groupId, {
+      role: 'admin',
+    })
+
+    const member = await NTHSGroupsRepo.getActiveNthsGroupMember(
+      memberId,
+      groupId,
+      client
+    )
+    expect(member?.title).toBe('Executive Board Member')
+  })
+
+  test('a null title clears the stored title', async () => {
+    const groupId = await createChapter(client)
+    await addMember(groupId, { admin: true })
+    const memberId = await addMember(groupId, {
+      title: 'Executive Board Member',
+    })
+
+    await NTHSGroupsService.updateGroupMember(memberId, groupId, {
+      title: null,
+    })
+
+    expect(await getStoredMemberTitle(client, groupId, memberId)).toBeNull()
+  })
 })
 
 describe('updateGroupName reserved names', () => {
@@ -1190,11 +1223,11 @@ describe('member title reads', () => {
           (m) => m.userId === userId
         )?.title,
     ],
-  ])('%s reads a member with no title as Member', async (_name, read) => {
+  ])('%s reads a member with no title as null', async (_name, read) => {
     const groupId = await createChapter(client)
     const memberId = await addMember(groupId, { title: null })
 
-    expect(await read(groupId, memberId)).toBe('Member')
+    expect(await read(groupId, memberId)).toBeNull()
   })
 })
 
@@ -1202,32 +1235,42 @@ describe('stored member title', () => {
   const getStoredTitle = (groupId: Ulid, userId: Ulid) =>
     getStoredMemberTitle(client, groupId, userId)
 
-  test('joining stores NULL and still reads as Member', async () => {
+  test('joining stores NULL', async () => {
     const groupId = await createChapter(client)
     const { id: userId } = await createTestUser(client)
 
     await NTHSGroupsService.joinGroupAsMemberByGroupId(userId, groupId)
 
-    expect(await getStoredTitle(groupId, userId)).toBeNull()
     const member = await NTHSGroupsRepo.getActiveNthsGroupMember(
       userId,
       groupId,
       client
     )
-    expect(member?.title).toBe('Member')
+    expect(member?.title).toBeNull()
   })
 
-  test('updating a title to Member stores NULL', async () => {
+  test('updating a title to null stores NULL', async () => {
     const groupId = await createChapter(client)
     const userId = await addMember(groupId, { title: 'President' })
 
     await NTHSGroupsRepo.updateNthsGroupMemberTitle(
-      { userId, nthsGroupId: groupId, title: 'Member' },
+      { userId, nthsGroupId: groupId, title: null },
       client
     )
 
     expect(await getStoredTitle(groupId, userId)).toBeNull()
   })
+
+  test.each(['Member', 'Co-President'])(
+    'the database refuses %s',
+    async (title) => {
+      const groupId = await createChapter(client)
+
+      await expect(addMember(groupId, { title })).rejects.toThrow(
+        /nths_group_members_title_check/
+      )
+    }
+  )
 })
 
 // Feeds the OFFICIAL-status and school-affiliation-approved admin emails, so a

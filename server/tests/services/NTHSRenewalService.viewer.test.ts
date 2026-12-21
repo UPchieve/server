@@ -76,7 +76,7 @@ describe('getRenewalsForViewer', () => {
     mockedDatesService.getNthsChapterRenewalDates.mockResolvedValue(DATES)
     mockViewer(true, { hasManager: false })
     const member = buildNTHSGroupWithMemberInfo({
-      memberInfo: { title: 'Member', joinedAt: new Date(), roleName: 'member' },
+      memberInfo: { title: null, joinedAt: new Date(), roleName: 'member' },
     })
 
     const [renewal] = await getRenewalsForViewer(
@@ -154,7 +154,7 @@ describe('getRenewalsForViewer', () => {
       'plain member',
       buildNTHSGroupWithMemberInfo({
         memberInfo: {
-          title: 'Member',
+          title: null,
           joinedAt: new Date(),
           roleName: 'member',
         },

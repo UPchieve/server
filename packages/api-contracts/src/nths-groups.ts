@@ -16,7 +16,6 @@ export type NTHSTitle =
   | 'President'
   | 'Vice President'
   | 'Executive Board Member'
-  | 'Member'
 
 export type NTHSAcceptanceOutcome = 'accepted' | 'has_president'
 
@@ -100,7 +99,7 @@ export type NTHSChapterRosterMemberPublic = {
   firstName: string
   lastInitial: string
   roleName: NTHSGroupRoleName
-  title: NTHSTitle
+  title: NTHSTitle | null
   joinedAt: ISODateString
   trainingComplete: boolean
   safetyApproved: boolean
@@ -141,7 +140,7 @@ export type NTHSGroupJoinPublic = Omit<NTHSGroupPublic, 'inviteCode'> & {
 }
 
 export type NTHSUserInfoPublic = {
-  title: NTHSTitle
+  title: NTHSTitle | null
   joinedAt: ISODateString
   roleName: NTHSGroupRoleName
 }
@@ -150,7 +149,7 @@ export type NTHSGroupWithMemberInfoPublic = {
   groupInfo: NTHSGroupPublic
   memberInfo: NTHSUserInfoPublic
   // TODO: remove all of the below fields after the frontend is pointing to these nested fields
-  memberTitle: NTHSTitle
+  memberTitle: NTHSTitle | null
   joinedAt: ISODateString
   groupId: Uuid
   groupName: string
