@@ -61,6 +61,7 @@ export type NTHSApprovedCandidate = NTHSCandidate & { activatedAt: Date }
 export type NTHSActiveCampaignPresident = NTHSCandidate & {
   applicationId: number
   approvedAt: Date
+  orientationComplete: boolean
   campaignUserIds: Ulid[]
   chapterId?: Uuid
   chapterName?: string

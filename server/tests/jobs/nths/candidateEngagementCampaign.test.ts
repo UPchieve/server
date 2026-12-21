@@ -34,6 +34,7 @@ function president(
     userId,
     campaignUserIds: [userId],
     approvedAt: new Date('2026-10-12T14:00:00.000Z'),
+    orientationComplete: true,
     firstName: 'Taylor',
     email: 'taylor@example.com',
     ...overrides,
@@ -55,6 +56,24 @@ afterEach(() => {
 })
 
 describe('NTHSCandidateEngagement v3', () => {
+  test('sends the orientation reminder to the selected president with their first name', async () => {
+    mockedApplications.getActiveCampaignPresidents.mockResolvedValue([
+      president({
+        approvedAt: new Date('2026-10-10T14:00:00Z'),
+        chapterId: '10000000-0000-0000-0000-000000000002',
+        orientationComplete: false,
+      }),
+    ])
+    await candidateEngagementCampaign(JOB)
+    expect(mockedMail.sendNTHSCampaignEmail).toHaveBeenCalledWith(
+      'orientationDay5',
+      [{ to: 'taylor@example.com', dynamicData: { firstName: 'Taylor' } }]
+    )
+    expect(mockedNotifications.createEmailNotification).toHaveBeenCalledWith({
+      userId: '00000000-0000-0000-0000-000000000001',
+      emailTemplateId: config.sendgrid.nthsCandidateEngagment.orientationDay5,
+    })
+  })
   test('loads shared state and sends one typed email for each eligible path', async () => {
     const setupPresident = president()
     const recruitingPresident = president({

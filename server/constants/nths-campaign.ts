@@ -1,5 +1,6 @@
 export const NTHS_CAMPAIGN_EMAILS = [
   'setupDay3',
+  'orientationDay5',
   'recruitingDay3',
   'recruitingDay8',
   'recruitingDay14',
@@ -31,6 +32,7 @@ type ActivationProgress = {
 
 export type NTHSCampaignMergeFieldsByEmail = {
   setupDay3: FirstName
+  orientationDay5: FirstName
   recruitingDay3: FirstName & LaunchDate
   recruitingDay8: FirstName & DaysLeft
   recruitingDay14: FirstName & DaysLeft

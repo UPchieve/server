@@ -22,12 +22,49 @@ function state(overrides: Partial<NTHSCampaignState> = {}): NTHSCampaignState {
     approvedAt: APPROVED_AT,
     chapterId: 'chapter-id',
     membersCount: 1,
+    orientationComplete: true,
     sentAt: {},
     ...overrides,
   }
 }
 
 describe('selectNTHSCampaignEmail', () => {
+  test('sends the orientation reminder from day 5 only while incomplete and only once', () => {
+    const pending = state({
+      orientationComplete: false,
+      sentAt: { recruitingDay3: atCampaignDay(3) },
+    })
+    expect(selectNTHSCampaignEmail(pending, atCampaignDay(4))).toBeUndefined()
+    expect(selectNTHSCampaignEmail(pending, atCampaignDay(5))?.email).toBe(
+      'orientationDay5'
+    )
+    expect(
+      selectNTHSCampaignEmail(
+        { ...pending, orientationComplete: true },
+        atCampaignDay(5)
+      )
+    ).toBeUndefined()
+    expect(
+      selectNTHSCampaignEmail(
+        {
+          ...pending,
+          sentAt: { ...pending.sentAt, orientationDay5: atCampaignDay(5) },
+        },
+        atCampaignDay(6)
+      )
+    ).toBeUndefined()
+    expect(
+      selectNTHSCampaignEmail(
+        state({
+          chapterId: undefined,
+          membersCount: 0,
+          orientationComplete: false,
+          sentAt: { setupDay3: atCampaignDay(3) },
+        }),
+        atCampaignDay(5)
+      )
+    ).toBeUndefined()
+  })
   test('uses whole America/New_York calendar days from approval', () => {
     expect(
       selectNTHSCampaignEmail(state(), atCampaignDay(2, 23))

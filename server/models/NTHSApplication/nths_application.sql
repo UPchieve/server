@@ -187,47 +187,70 @@ SELECT
             AND history.title = 'President'
         UNION
         SELECT
-            application.user_id) AS campaign_user_ids,
+            application.user_id
+        UNION
+        SELECT
+            president.user_id
+        WHERE
+            president.user_id IS NOT NULL) AS campaign_user_ids,
     chapter.id AS chapter_id,
     chapter.name AS chapter_name,
     chapter.key AS chapter_key,
     chapter.invite_code,
-    latest_status.status_name AS chapter_status
-FROM
-    nths_candidate_applications application
-    JOIN users ON users.id = application.user_id
-    LEFT JOIN nths_group_members membership ON membership.user_id = application.user_id
-    LEFT JOIN nths_groups chapter ON chapter.id = membership.nths_group_id
-    LEFT JOIN LATERAL (
-        SELECT
-            member.user_id,
-            account.first_name,
-            COALESCE(account.proxy_email, account.email) AS email
-        FROM
-            nths_group_members member
-            JOIN users account ON account.id = member.user_id
-            LEFT JOIN LATERAL (
+    (EXISTS (
+            SELECT
+                1
+            FROM
+                nths_group_checklist_item_progress progress
+            WHERE
+                progress.nths_group_id = chapter.id
+                AND progress.item_key = 'complete-president-orientation'
+                AND progress.status = 'complete')
+            OR EXISTS (
                 SELECT
-                    recorded_at
+                    1
                 FROM
-                    nths_group_member_title_histories history
+                    nths_group_actions group_action
+                    JOIN nths_actions action ON action.id = group_action.nths_action_id
                 WHERE
-                    history.nths_group_id = member.nths_group_id
-                    AND history.user_id = member.user_id
-                    AND history.title = 'President'
-                ORDER BY
-                    recorded_at DESC
-                LIMIT 1) appointment ON TRUE
-        WHERE
-            member.nths_group_id = chapter.id
-            AND member.title = 'President'
-            AND member.deactivated_at IS NULL
-            AND account.deleted IS NOT TRUE
-            AND account.deactivated IS NOT TRUE
-        ORDER BY
-            COALESCE(appointment.recorded_at, member.joined_at) DESC,
-            member.user_id
-        LIMIT 1) president ON TRUE
+                    group_action.nths_group_id = chapter.id
+                    AND action.name = 'ATTENDED ORIENTATION')) AS "orientation_complete!",
+        latest_status.status_name AS chapter_status
+    FROM
+        nths_candidate_applications application
+        JOIN users ON users.id = application.user_id
+        LEFT JOIN nths_group_members membership ON membership.user_id = application.user_id
+        LEFT JOIN nths_groups chapter ON chapter.id = membership.nths_group_id
+        LEFT JOIN LATERAL (
+            SELECT
+                member.user_id,
+                account.first_name,
+                COALESCE(account.proxy_email, account.email) AS email
+            FROM
+                nths_group_members member
+                JOIN users account ON account.id = member.user_id
+                LEFT JOIN LATERAL (
+                    SELECT
+                        recorded_at
+                    FROM
+                        nths_group_member_title_histories history
+                    WHERE
+                        history.nths_group_id = member.nths_group_id
+                        AND history.user_id = member.user_id
+                        AND history.title = 'President'
+                    ORDER BY
+                        recorded_at DESC
+                    LIMIT 1) appointment ON TRUE
+            WHERE
+                member.nths_group_id = chapter.id
+                AND member.title = 'President'
+                AND member.deactivated_at IS NULL
+                AND account.deleted IS NOT TRUE
+                AND account.deactivated IS NOT TRUE
+            ORDER BY
+                COALESCE(appointment.recorded_at, member.joined_at) DESC,
+                member.user_id
+            LIMIT 1) president ON TRUE
     LEFT JOIN LATERAL (
         SELECT
             statuses.name AS status_name

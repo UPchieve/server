@@ -15,6 +15,7 @@ export type NTHSCampaignState = {
   approvedAt: Date
   chapterId?: string
   membersCount: number
+  orientationComplete: boolean
   sentAt: Partial<Record<NTHSCampaignEmail, Date>>
 }
 
@@ -66,6 +67,12 @@ export function selectNTHSCampaignEmail(
   ) => {
     if (due && state.sentAt[email] == null) candidates.push({ email, priority })
   }
+
+  tryAddCandidate(
+    'orientationDay5',
+    hasChapter && !state.orientationComplete && campaignDay >= 5,
+    4.5
+  )
 
   if (
     !activationEmailDripStarted &&

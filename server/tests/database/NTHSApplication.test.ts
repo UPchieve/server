@@ -1156,6 +1156,37 @@ describe('getActiveCampaignPresidents', () => {
     return chapterId
   }
 
+  test('reports checklist and legacy orientation completion', async () => {
+    const president = await createApprovedApplication(
+      '2026-10-16T14:00:00.000Z'
+    )
+    const chapterId = await createApplicantChapter(president.userId)
+    await NTHSGroupsService.insertNthsChapterStatus(chapterId, 'PENDING')
+    const completed = async () =>
+      (
+        await NTHSApplicationRepo.getActiveCampaignPresidents(
+          cohortStart,
+          client
+        )
+      ).find((entry) => entry.applicationId === president.applicationId)
+        ?.orientationComplete
+    expect(await completed()).toBe(false)
+    await client.query(
+      `INSERT INTO nths_group_checklist_item_progress (nths_group_id, item_key, status, updated_by_user_id) VALUES ($1, 'complete-president-orientation', 'complete', $2)`,
+      [chapterId, president.userId]
+    )
+    expect(await completed()).toBe(true)
+    await client.query(
+      'DELETE FROM nths_group_checklist_item_progress WHERE nths_group_id = $1',
+      [chapterId]
+    )
+    await client.query(
+      `INSERT INTO nths_group_actions (nths_group_id, nths_action_id) SELECT $1, id FROM nths_actions WHERE name = 'ATTENDED ORIENTATION'`,
+      [chapterId]
+    )
+    expect(await completed()).toBe(true)
+  })
+
   test('returns approved presidents in the cohort who have no chapter', async () => {
     const president = await createApprovedApplication(
       '2026-10-15T14:00:00.000Z'

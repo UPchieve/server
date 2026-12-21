@@ -112,6 +112,7 @@ const config = {
     nthsMemberDay3: 'd-b9a93f527ff348f69dbd80cdc588ae48',
     nthsCandidateEngagment: {
       setupDay3: 'd-cb7f431a01934b23b2c02eff6db915d2',
+      orientationDay5: 'd-e557c09efe6a4210833f8dd2a491f88d',
       recruitingDay3: 'd-9508e313abb74a919d0c56e3c0032e55',
       recruitingDay8: 'd-0fb72ec9549e4421b0fe2db907525bb8',
       recruitingDay14: 'd-da8969e7f8ac472dbc40bba661ac3a4c',

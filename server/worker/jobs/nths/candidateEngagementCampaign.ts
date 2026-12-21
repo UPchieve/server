@@ -75,6 +75,7 @@ function mapSentEmails(
 function emptyPendingRecipients(): PendingRecipientsByEmail {
   return {
     setupDay3: [],
+    orientationDay5: [],
     recruitingDay3: [],
     recruitingDay8: [],
     recruitingDay14: [],
@@ -107,6 +108,9 @@ function groupRecipients(
     switch (selection.email) {
       case 'setupDay3':
         pending.setupDay3.push({ ...common, recipient: base })
+        break
+      case 'orientationDay5':
+        pending.orientationDay5.push({ ...common, recipient: base })
         break
       case 'recruitingDay3':
         pending.recruitingDay3.push({
@@ -270,6 +274,7 @@ export default async function (job: Job<JobData>) {
         approvedAt: president.approvedAt,
         chapterId: president.chapterId,
         membersCount,
+        orientationComplete: president.orientationComplete,
         sentAt,
       },
       now
