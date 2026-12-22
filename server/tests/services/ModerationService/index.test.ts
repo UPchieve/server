@@ -37,12 +37,14 @@ import * as ShareableDomainsRepo from '../../../models/ShareableDomains/queries'
 import config from '../../../config'
 import { overrideConfig } from '../../mocks/config'
 import { TextPromptClient } from 'langfuse-core'
+import { moderateWithGuardrail } from '../../../services/ModerationService/guardrail'
 
 vi.mock(import('../../../models/Session'))
 vi.mock(import('../../../utils/time-limit'))
 vi.mock(import('../../../logger'))
 vi.mock(import('../../../models/CensoredSessionMessage'))
 vi.mock(import('../../../services/ModerationService/regex'))
+vi.mock(import('../../../services/ModerationService/guardrail'))
 vi.mock(import('../../../services/OpenAIService'), async () => {
   const actual = await vi.importActual<
     typeof import('../../../services/OpenAIService')
@@ -513,6 +515,58 @@ describe('ModerationService', () => {
       expect(result).toEqual({
         failures: FAILURES,
       })
+    })
+  })
+
+  // TODO: Review these tests.
+  describe('moderateMessage - guardrail', () => {
+    const message = 'eres un idiota'
+
+    it('Blocks and records a message the guardrail flags', async () => {
+      vi.mocked(moderateWithGuardrail).mockResolvedValue({
+        failures: { rude: [] },
+      })
+      mockRegex.regexModerate.mockResolvedValue({
+        isClean: true,
+        sanitizedMessage: message,
+        failures: { failures: {} },
+      })
+
+      expect(
+        await ModerationService.moderateMessage({
+          message,
+          senderId,
+          userType: 'student',
+          sessionId,
+        })
+      ).toEqual({ failures: { rude: [] } })
+      expect(
+        vi.mocked(CensoredSessionMessage).createCensoredMessage
+      ).toHaveBeenCalledWith({
+        senderId,
+        message,
+        sessionId,
+        censoredBy: 'guardrail',
+      })
+    })
+
+    it('Falls back to the existing checks when the guardrail has nothing to report', async () => {
+      const failures = { phone: ['2125550100'] }
+      vi.mocked(moderateWithGuardrail).mockResolvedValue(undefined)
+      mockRegex.regexModerate.mockResolvedValue({
+        isClean: false,
+        sanitizedMessage: '**********',
+        failures: { failures },
+      })
+
+      expect(
+        await ModerationService.moderateMessage({
+          message: 'llámame al 2125550100',
+          senderId,
+          userType: 'student',
+          sessionId,
+        })
+      ).toEqual({ failures })
     })
   })
 

@@ -70,6 +70,7 @@ import type {
 import { ModerationAIResult, ModerationSource } from './types'
 import { weightModerationInfractions } from './ModerationPenaltyService'
 import * as Regex from './regex'
+import { moderateWithGuardrail } from './guardrail'
 import { secondsInMs } from '../../utils/time-utils'
 import Logger from '../../logger'
 import { extractTextFromImage } from '../VisionService'
@@ -974,6 +975,26 @@ export async function moderateMessage(
    */
   if (!sessionId) {
     return regexDecision.isClean
+  }
+
+  const guardrailInfractions = await moderateWithGuardrail({
+    message,
+    senderId,
+    sessionId,
+    userType,
+  })
+  if (guardrailInfractions) {
+    const censoredSessionMessage = await createCensoredMessage({
+      senderId,
+      message,
+      sessionId,
+      censoredBy: CENSORED_BY.guardrail,
+    })
+    logger.info('Session message was censored', {
+      censoredSessionMessage,
+      reasons: guardrailInfractions.failures,
+    })
+    return guardrailInfractions
   }
 
   if (!regexDecision.isClean) {

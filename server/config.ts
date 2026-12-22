@@ -488,6 +488,15 @@ const config = {
   awsBedrockRegion: process.env.SUBWAY_AWS_BEDROCK_REGION || 'us-east-1',
   awsBedrockHaikuId: process.env.SUBWAY_AWS_BEDROCK_HAIKU_ID || 'bogus',
   awsBedrockSonnet4Id: process.env.SUBWAY_AWS_BEDROCK_SONNET_4_ID || 'bogus',
+  awsBedrockGuardrailId: process.env.SUBWAY_AWS_BEDROCK_GUARDRAIL_ID || '',
+  awsBedrockGuardrailVersion:
+    process.env.SUBWAY_AWS_BEDROCK_GUARDRAIL_VERSION || '1',
+
+  // AWS Translate
+  awsTranslateAccessKey: process.env.SUBWAY_AWS_TRANSLATE_ACCESS_KEY || 'bogus',
+  awsTranslateSecretAccessKey:
+    process.env.SUBWAY_AWS_TRANSLATE_SECRET_ACCESS_KEY || 'bogus',
+  awsTranslateRegion: process.env.SUBWAY_AWS_TRANSLATE_REGION || 'us-east-1',
 
   // Authenticates with the AZURE_* service principal above, so there is no key.
   // No 'bogus' default: the resource name becomes the request hostname.

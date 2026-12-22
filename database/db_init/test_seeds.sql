@@ -7846,6 +7846,14 @@ COPY upchieve.session_messages (id, sender_id, contents, session_id, created_at,
 
 
 --
+-- Data for Name: session_message_translations; Type: TABLE DATA; Schema: upchieve; Owner: admin
+--
+
+COPY upchieve.session_message_translations (id, session_id, session_message_id, source_language, target_language, translated_text, outcome, created_at) FROM stdin;
+\.
+
+
+--
 -- Data for Name: session_offers; Type: TABLE DATA; Schema: upchieve; Owner: admin
 --
 
@@ -7882,6 +7890,14 @@ COPY upchieve.session_review_reasons (session_id, session_flag_id, created_at, u
 --
 
 COPY upchieve.session_summaries (id, session_id, summary, user_type_id, created_at, updated_at, trace_id) FROM stdin;
+\.
+
+
+--
+-- Data for Name: session_translation_languages; Type: TABLE DATA; Schema: upchieve; Owner: admin
+--
+
+COPY upchieve.session_translation_languages (session_id, volunteer_id, student_language, volunteer_language, created_at) FROM stdin;
 \.
 
 

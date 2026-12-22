@@ -23,6 +23,7 @@ import { captureEvent } from '../../services/AnalyticsService'
 import QueueService from '../../services/QueueService'
 import * as QuillDocService from '../../services/QuillDocService'
 import * as SessionService from '../../services/SessionService'
+import * as SessionTranslationService from '../../services/SessionTranslationService'
 import SocketService, {
   APPROVED_VOLUNTEERS_ROOM,
 } from '../../services/SocketService'
@@ -397,7 +398,13 @@ export function routeSockets(io: Server): void {
       })
     })
 
+    // TODO: Review this approach of awaiting the lastMessage, so that the
+    // messages always appear in order.
+    let lastMessage = Promise.resolve()
     socket.on('message', async (data) => {
+      const previousMessage = lastMessage
+      const { promise, resolve: finishMessage } = Promise.withResolvers<void>()
+      lastMessage = promise
       await observeWebTransaction('/socket-io/message', async () => {
         try {
           const {
@@ -464,6 +471,11 @@ export function routeSockets(io: Server): void {
             createdAt,
             saveMessageData
           )
+          const translation = await SessionTranslationService.translateMessage({
+            ...saveMessageData,
+            messageId,
+            senderId: user.id,
+          })
 
           const messageData: {
             contents: string
@@ -508,8 +520,12 @@ export function routeSockets(io: Server): void {
             })
           }
 
+          // Some messages take longer to translate, so wait to keep the order.
+          await previousMessage
           const socketRoom = getSessionRoom(saveMessageData.sessionId)
           io.in(socketRoom).emit('messageSend', messageData)
+          if (translation)
+            io.in(socketRoom).emit('sessionTranslation', translation)
 
           // If it's a recap DM, also emit to the partner's user room so they get notified
           // even if they're not on the recap page
@@ -529,6 +545,8 @@ export function routeSockets(io: Server): void {
             err,
             sessionId: data.sessionId,
           })
+        } finally {
+          finishMessage()
         }
       })
     })

@@ -278,3 +278,12 @@ export async function isStudentRequestSpecificVolunteerSessionsEnabled(
     )) ?? false
   )
 }
+
+export async function getLanguageTranslationFlag(
+  userId: Uuid
+): Promise<boolean> {
+  return (
+    (await isFeatureEnabled(FEATURE_FLAGS.LANGUAGE_TRANSLATION, userId)) ??
+    false
+  )
+}

@@ -316,3 +316,16 @@ export type UnreadDmsResponse = {
 export type FirstSessionDateResponse = {
   firstSessionDate?: ISODateString
 }
+
+export type SessionTranslationOutcome = 'translated' | 'failed'
+
+export type SessionMessageTranslationPublic = {
+  user: Uuid
+  contents: string
+  translation?: string
+  outcome: SessionTranslationOutcome
+}
+
+export type SessionTranslationsResponse = {
+  translations: SessionMessageTranslationPublic[]
+}

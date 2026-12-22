@@ -7,6 +7,7 @@ import { addUserAction } from '../../middleware/add-user-action'
 import { routeVolunteers } from './volunteers'
 import { routeVerify } from './verify'
 import { routeSession } from './session'
+import { routeSessionTranslations } from './session-translations'
 import { routeCalendar } from './calendar'
 import { routeSockets } from './sockets'
 import { routeModeration } from './moderate'
@@ -46,6 +47,7 @@ export function routes(app: Express, io: Server): void {
   routeUser(router)
   routeVerify(router)
   routeSession(router)
+  routeSessionTranslations(router)
   routeVoiceMessages(router)
   routeCalendar(router)
   routeTraining(router)

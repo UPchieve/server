@@ -83,6 +83,7 @@
     "@aws-sdk/client-rekognition": "^3.726.0",
     "@aws-sdk/client-s3": "^3.965.0",
     "@aws-sdk/client-transcribe-streaming": "^3.744.0",
+    "@aws-sdk/client-translate": "^3.1184.0",
     "@aws-sdk/s3-request-presigner": "^3.965.0",
     "@azure-rest/ai-content-safety": "^1.0.0",
     "@azure/core-auth": "^1.7.2",

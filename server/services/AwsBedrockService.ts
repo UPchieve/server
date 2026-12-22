@@ -14,7 +14,7 @@ const ANTHROPIC_VERSION = 'bedrock-2023-05-31'
 
 let client: BedrockRuntimeClient | undefined
 
-function getClient(): BedrockRuntimeClient {
+export function getClient(): BedrockRuntimeClient {
   if (!client) {
     client = new BedrockRuntimeClient({
       region: config.awsBedrockRegion,

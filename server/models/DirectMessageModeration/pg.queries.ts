@@ -1,7 +1,7 @@
 /** Types generated for queries found in "server/models/DirectMessageModeration/direct_message_moderation.sql" */
 import { PreparedQuery } from '@pgtyped/runtime';
 
-export type moderation_system = 'ai' | 'regex';
+export type moderation_system = 'ai' | 'guardrail' | 'regex';
 
 export type NumberOrString = number | string;
 

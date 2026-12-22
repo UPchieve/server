@@ -1,7 +1,7 @@
 \restrict dbmate
 
 -- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.19 (Homebrew)
+-- Dumped by pg_dump version 15.18 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -108,7 +108,8 @@ CREATE TYPE upchieve.ban_types AS ENUM (
 
 CREATE TYPE upchieve.moderation_system AS ENUM (
     'regex',
-    'ai'
+    'ai',
+    'guardrail'
 );
 
 
@@ -130,6 +131,16 @@ CREATE TYPE upchieve.nths_candidate_application_status AS ENUM (
 CREATE TYPE upchieve.paid_tutors_pilot_groups AS ENUM (
     'control',
     'test'
+);
+
+
+--
+-- Name: session_translation_outcome; Type: TYPE; Schema: upchieve; Owner: -
+--
+
+CREATE TYPE upchieve.session_translation_outcome AS ENUM (
+    'translated',
+    'failed'
 );
 
 
@@ -6883,6 +6894,85 @@ COMMENT ON COLUMN upchieve.session_meetings.replaces_id IS 'not_pii: Foreign key
 
 
 --
+-- Name: session_message_translations; Type: TABLE; Schema: upchieve; Owner: -
+--
+
+CREATE TABLE upchieve.session_message_translations (
+    id uuid NOT NULL,
+    session_id uuid NOT NULL,
+    session_message_id uuid NOT NULL,
+    source_language text,
+    target_language text NOT NULL,
+    translated_text text,
+    outcome upchieve.session_translation_outcome NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: TABLE session_message_translations; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON TABLE upchieve.session_message_translations IS 'not_pii: The translation of a chat message into the receiver''s language';
+
+
+--
+-- Name: COLUMN session_message_translations.id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.id IS 'not_pii: Primary key';
+
+
+--
+-- Name: COLUMN session_message_translations.session_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.session_id IS 'not_pii: Foreign key to upchieve.sessions';
+
+
+--
+-- Name: COLUMN session_message_translations.session_message_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.session_message_id IS 'not_pii: The chat message translated';
+
+
+--
+-- Name: COLUMN session_message_translations.source_language; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.source_language IS 'not_pii: The language Amazon Translate translated from; null when it failed';
+
+
+--
+-- Name: COLUMN session_message_translations.target_language; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.target_language IS 'not_pii: The receiver''s language';
+
+
+--
+-- Name: COLUMN session_message_translations.translated_text; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.translated_text IS 'not_pii: Text content of the translation; null when it failed';
+
+
+--
+-- Name: COLUMN session_message_translations.outcome; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.outcome IS 'not_pii: translated, or failed when Amazon Translate errored';
+
+
+--
+-- Name: COLUMN session_message_translations.created_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.created_at IS 'not_pii';
+
+
+--
 -- Name: session_messages; Type: TABLE; Schema: upchieve; Owner: -
 --
 
@@ -7292,6 +7382,62 @@ COMMENT ON COLUMN upchieve.session_summaries.updated_at IS 'not_pii';
 --
 
 COMMENT ON COLUMN upchieve.session_summaries.trace_id IS 'not_pii: Tracing ID for the AI summary generation request, used for user to provide feedback on the summary';
+
+
+--
+-- Name: session_translation_languages; Type: TABLE; Schema: upchieve; Owner: -
+--
+
+CREATE TABLE upchieve.session_translation_languages (
+    session_id uuid NOT NULL,
+    volunteer_id uuid NOT NULL,
+    student_language text,
+    volunteer_language text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT session_translation_languages_both_or_neither CHECK (((student_language IS NULL) = (volunteer_language IS NULL)))
+);
+
+
+--
+-- Name: TABLE session_translation_languages; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON TABLE upchieve.session_translation_languages IS 'not_pii: The languages a session is translated between';
+
+
+--
+-- Name: COLUMN session_translation_languages.session_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_translation_languages.session_id IS 'not_pii: Foreign key to upchieve.sessions';
+
+
+--
+-- Name: COLUMN session_translation_languages.volunteer_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_translation_languages.volunteer_id IS 'not_pii: Identifies the volunteer';
+
+
+--
+-- Name: COLUMN session_translation_languages.student_language; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_translation_languages.student_language IS 'not_pii: Amazon Translate code of the student''s language; null when the session is not translated';
+
+
+--
+-- Name: COLUMN session_translation_languages.volunteer_language; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_translation_languages.volunteer_language IS 'not_pii: Amazon Translate code of the coach''s language; null when the session is not translated';
+
+
+--
+-- Name: COLUMN session_translation_languages.created_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_translation_languages.created_at IS 'not_pii';
 
 
 --
@@ -13568,6 +13714,22 @@ ALTER TABLE ONLY upchieve.session_meetings
 
 
 --
+-- Name: session_message_translations session_message_translations_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_message_translations
+    ADD CONSTRAINT session_message_translations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: session_message_translations session_message_translations_session_message_id_key; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_message_translations
+    ADD CONSTRAINT session_message_translations_session_message_id_key UNIQUE (session_message_id);
+
+
+--
 -- Name: session_messages session_messages_mongo_id_key; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -13621,6 +13783,14 @@ ALTER TABLE ONLY upchieve.session_review_reasons
 
 ALTER TABLE ONLY upchieve.session_summaries
     ADD CONSTRAINT session_summaries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: session_translation_languages session_translation_languages_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_translation_languages
+    ADD CONSTRAINT session_translation_languages_pkey PRIMARY KEY (session_id, volunteer_id);
 
 
 --
@@ -14750,6 +14920,13 @@ CREATE UNIQUE INDEX session_meetings_first_meeting_unique ON upchieve.session_me
 --
 
 CREATE INDEX session_meetings_session_id_idx ON upchieve.session_meetings USING btree (session_id);
+
+
+--
+-- Name: session_message_translations_session_id_idx; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX session_message_translations_session_id_idx ON upchieve.session_message_translations USING btree (session_id);
 
 
 --
@@ -15975,6 +16152,22 @@ ALTER TABLE ONLY upchieve.session_meetings
 
 
 --
+-- Name: session_message_translations session_message_translations_session_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_message_translations
+    ADD CONSTRAINT session_message_translations_session_id_fkey FOREIGN KEY (session_id) REFERENCES upchieve.sessions(id);
+
+
+--
+-- Name: session_message_translations session_message_translations_session_message_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_message_translations
+    ADD CONSTRAINT session_message_translations_session_message_id_fkey FOREIGN KEY (session_message_id) REFERENCES upchieve.session_messages(id);
+
+
+--
 -- Name: session_messages session_messages_sender_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -16076,6 +16269,22 @@ ALTER TABLE ONLY upchieve.session_summaries
 
 ALTER TABLE ONLY upchieve.session_summaries
     ADD CONSTRAINT session_summaries_user_type_id_fkey FOREIGN KEY (user_type_id) REFERENCES upchieve.user_roles(id);
+
+
+--
+-- Name: session_translation_languages session_translation_languages_session_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_translation_languages
+    ADD CONSTRAINT session_translation_languages_session_id_fkey FOREIGN KEY (session_id) REFERENCES upchieve.sessions(id);
+
+
+--
+-- Name: session_translation_languages session_translation_languages_volunteer_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_translation_languages
+    ADD CONSTRAINT session_translation_languages_volunteer_id_fkey FOREIGN KEY (volunteer_id) REFERENCES upchieve.users(id);
 
 
 --
@@ -17180,4 +17389,6 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261208155954'),
     ('20261214154832'),
     ('20261217130849'),
-    ('20261221120000');
+    ('20261221120000'),
+    ('20261222120000'),
+    ('20261222120100');

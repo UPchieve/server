@@ -3,6 +3,7 @@ import { Server } from 'socket.io'
 import { routeSockets } from '../../../router/api/sockets'
 import * as SessionService from '../../../services/SessionService'
 import * as DirectMessageService from '../../../services/DirectMessageService'
+import * as SessionTranslationService from '../../../services/SessionTranslationService'
 import { ConversationNotFoundError } from '../../../services/Errors'
 import { getUuid } from '../../../models/pgUtils'
 import SocketService from '../../../services/SocketService'
@@ -17,16 +18,18 @@ import {
   buildDirectMessage,
 } from '../../mocks/generate'
 import { extractSocketUser } from '../../../router/extract-user'
+import { observeWebTransaction } from '../../../utils/newRelicUtil'
 
 vi.mock(import('../../../router/middleware/session'), () => ({
   default: vi.fn(),
 }))
 vi.mock(import('../../../services/SessionService'))
 vi.mock(import('../../../services/DirectMessageService'))
+vi.mock(import('../../../services/SessionTranslationService'))
 vi.mock(import('../../../services/SocketService'))
 vi.mock(import('../../../router/extract-user'))
 vi.mock(import('../../../utils/newRelicUtil'), () => ({
-  observeWebTransaction: (_url: string, fn: () => Promise<void>) => fn(),
+  observeWebTransaction: vi.fn((_url: string, fn: () => Promise<void>) => fn()),
 }))
 
 const mockedSessionService = vi.mocked(SessionService)
@@ -112,6 +115,102 @@ describe('routeSockets', () => {
     expect(callback).toHaveBeenCalledWith(
       expect.objectContaining({ success: false, code: 'SESSION_ENDED' })
     )
+  })
+
+  // TODO: Review test.
+  test('sends a saved message, then its translation', async () => {
+    const translation = {
+      sessionId: 'session-id',
+      user: mockUser.id,
+      contents: 'hola',
+      translation: 'hello',
+      outcome: 'translated' as const,
+    }
+    mockedSessionService.saveMessage.mockResolvedValue('message-id')
+    vi.mocked(SessionTranslationService.translateMessage).mockResolvedValue(
+      translation
+    )
+    const emit = vi.fn()
+    const { io } = mockIo()
+    const socket = connectSocket(
+      Object.assign(io, { in: vi.fn(() => ({ emit })) })
+    )
+    const onMessage = socket.on.mock.calls.find(
+      ([event]) => event === 'message'
+    )![1]
+
+    await onMessage({ sessionId: 'session-id', message: 'hola', source: '' })
+
+    expect(SessionTranslationService.translateMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ messageId: 'message-id', message: 'hola' })
+    )
+    expect(emit.mock.calls.map(([event]) => event)).toEqual([
+      'messageSend',
+      'sessionTranslation',
+    ])
+    expect(emit).toHaveBeenLastCalledWith('sessionTranslation', translation)
+  })
+
+  // TODO: Review tests.
+  describe('messages sent in quick succession', () => {
+    function setup() {
+      // As the real one does, return without waiting for the message.
+      vi.mocked(observeWebTransaction).mockImplementation(async (_url, fn) => {
+        void fn()
+      })
+      const emit = vi.fn()
+      const { io } = mockIo()
+      const socket = connectSocket(
+        Object.assign(io, { in: vi.fn(() => ({ emit })) })
+      )
+      const onMessage = socket.on.mock.calls.find(
+        ([event]) => event === 'message'
+      )![1]
+      return {
+        send: (message: string) =>
+          onMessage({ sessionId: 'session-id', message, source: '' }),
+        sentMessages: () =>
+          emit.mock.calls
+            .filter(([event]) => event === 'messageSend')
+            .map(([, { contents }]) => contents),
+      }
+    }
+
+    // TODO: Review test.
+    test('go out in order when the first takes longer to translate', async () => {
+      const { send, sentMessages } = setup()
+      let finishTranslating!: () => void
+      vi.mocked(SessionTranslationService.translateMessage).mockReturnValueOnce(
+        new Promise((resolve) => (finishTranslating = () => resolve(undefined)))
+      )
+
+      send('first')
+      send('second')
+      await vi.waitFor(() =>
+        expect(
+          SessionTranslationService.translateMessage
+        ).toHaveBeenCalledTimes(2)
+      )
+      expect(sentMessages()).toEqual([])
+
+      finishTranslating()
+      await vi.waitFor(() =>
+        expect(sentMessages()).toEqual(['first', 'second'])
+      )
+    })
+
+    // TODO: Review test.
+    test("aren't held up by one that fails", async () => {
+      const { send, sentMessages } = setup()
+      mockedSessionService.saveMessage.mockRejectedValueOnce(
+        new Error('db down')
+      )
+
+      send('first')
+      send('second')
+
+      await vi.waitFor(() => expect(sentMessages()).toEqual(['second']))
+    })
   })
 
   describe('direct-message:send', () => {
