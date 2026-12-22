@@ -21,10 +21,12 @@ import {
 import { getDbUlid } from '../../models/pgUtils'
 import * as AwsChimeService from '../../services/AwsChimeService'
 import * as SessionMeetingService from '../../services/SessionMeetingService'
+import * as SessionTranslationService from '../../services/SessionTranslationService'
 
 vi.mock(import('../../models/SessionMeeting/queries'))
 vi.mock(import('../../models/Session'))
 vi.mock(import('../../services/AwsChimeService'))
+vi.mock(import('../../services/SessionTranslationService'))
 vi.mock(import('../../logger'))
 
 const mockedRepo = vi.mocked(SessionMeetingsRepo)
@@ -208,6 +210,10 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
     activeMeetingIsWhateverWasInsertedLast()
     mockedAwsChimeService.startTranscription.mockResolvedValue(true)
     mockedAwsChimeService.startRecording.mockResolvedValue('second-recording')
+    const languages = ['es-US', 'en-US']
+    vi.mocked(
+      SessionTranslationService.getTranscribeLanguages
+    ).mockResolvedValue(languages)
 
     const result = await SessionMeetingService.getOrCreateSessionMeeting(
       sessionId,
@@ -218,7 +224,8 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
     const replacement =
       await mockedRepo.insertSessionMeeting.mock.results[0].value
     expect(mockedAwsChimeService.startTranscription).toHaveBeenCalledWith(
-      newMeetingId
+      newMeetingId,
+      languages
     )
     expect(mockedAwsChimeService.startRecording).toHaveBeenCalledWith(
       newMeetingId

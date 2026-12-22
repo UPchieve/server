@@ -2,6 +2,7 @@ import * as SessionMeetingsRepo from '../models/SessionMeeting/queries'
 import * as SessionRepo from '../models/Session'
 import * as AwsChimeService from './AwsChimeService'
 import * as FeatureFlagService from './FeatureFlagService'
+import * as SessionTranslationService from './SessionTranslationService'
 import {
   Attendee,
   CreateAttendeeCommand,
@@ -327,7 +328,10 @@ export async function startTranscription(sessionId: string, userId: string) {
   if (!existingMeeting)
     throw new Error(`Meeting for session ${sessionId} not found`)
 
-  return await AwsChimeService.startTranscription(existingMeeting.externalId)
+  return await AwsChimeService.startTranscription(
+    existingMeeting.externalId,
+    await SessionTranslationService.getTranscribeLanguages(sessionId)
+  )
 }
 
 export async function startRecording(

@@ -27,36 +27,38 @@ const translateClient = new TranslateClient({
 })
 
 const ENGLISH_AWS_TRANSLATE_CODE = 'en'
+const ENGLISH_AWS_TRANSCRIBE_CODE = 'en-US'
 
 // Amazon Translate's code for "detect the source language".
 const DETECT_SOURCE_LANGUAGE = 'auto'
 
 const LATEX_PREFIX = 'LATEX:'
 
-// Maps the language selections made on the frontend to AWS Translate codes.
+// Maps the language selections made on the frontend to AWS Translate and
+// Transcribe codes.
 const LANGUAGES = new Map(
   Object.entries({
-    Arabic: { awsTranslateCode: 'ar' },
-    Bengali: { awsTranslateCode: 'bn' },
-    Chinese: { awsTranslateCode: 'zh' },
-    French: { awsTranslateCode: 'fr' },
-    German: { awsTranslateCode: 'de' },
-    'Haitian Creole': { awsTranslateCode: 'ht' },
-    Hindi: { awsTranslateCode: 'hi' },
-    Japanese: { awsTranslateCode: 'ja' },
-    Korean: { awsTranslateCode: 'ko' },
-    Punjabi: { awsTranslateCode: 'pa' },
-    Polish: { awsTranslateCode: 'pl' },
-    Portuguese: { awsTranslateCode: 'pt' },
-    'Persian (Farsi)': { awsTranslateCode: 'fa' },
-    Filipino: { awsTranslateCode: 'tl' },
-    Russian: { awsTranslateCode: 'ru' },
-    Swahili: { awsTranslateCode: 'sw' },
-    Spanish: { awsTranslateCode: 'es' },
-    Thai: { awsTranslateCode: 'th' },
-    Turkish: { awsTranslateCode: 'tr' },
-    Ukrainian: { awsTranslateCode: 'uk' },
-    Vietnamese: { awsTranslateCode: 'vi' },
+    Arabic: { awsTranslateCode: 'ar', awsTranscribeCode: 'ar-SA' },
+    Bengali: { awsTranslateCode: 'bn', awsTranscribeCode: 'bn-IN' },
+    Chinese: { awsTranslateCode: 'zh', awsTranscribeCode: 'zh-CN' },
+    French: { awsTranslateCode: 'fr', awsTranscribeCode: 'fr-FR' },
+    German: { awsTranslateCode: 'de', awsTranscribeCode: 'de-DE' },
+    'Haitian Creole': { awsTranslateCode: 'ht', awsTranscribeCode: 'ht-HT' },
+    Hindi: { awsTranslateCode: 'hi', awsTranscribeCode: 'hi-IN' },
+    Japanese: { awsTranslateCode: 'ja', awsTranscribeCode: 'ja-JP' },
+    Korean: { awsTranslateCode: 'ko', awsTranscribeCode: 'ko-KR' },
+    Punjabi: { awsTranslateCode: 'pa', awsTranscribeCode: 'pa-IN' },
+    Polish: { awsTranslateCode: 'pl', awsTranscribeCode: 'pl-PL' },
+    Portuguese: { awsTranslateCode: 'pt', awsTranscribeCode: 'pt-BR' },
+    'Persian (Farsi)': { awsTranslateCode: 'fa', awsTranscribeCode: 'fa-IR' },
+    Filipino: { awsTranslateCode: 'tl', awsTranscribeCode: 'tl-PH' },
+    Russian: { awsTranslateCode: 'ru', awsTranscribeCode: 'ru-RU' },
+    Swahili: { awsTranslateCode: 'sw', awsTranscribeCode: 'sw-KE' },
+    Spanish: { awsTranslateCode: 'es', awsTranscribeCode: 'es-US' },
+    Thai: { awsTranslateCode: 'th', awsTranscribeCode: 'th-TH' },
+    Turkish: { awsTranslateCode: 'tr', awsTranscribeCode: 'tr-TR' },
+    Ukrainian: { awsTranslateCode: 'uk', awsTranscribeCode: 'uk-UA' },
+    Vietnamese: { awsTranslateCode: 'vi', awsTranscribeCode: 'vi-VN' },
   })
 )
 
@@ -117,6 +119,25 @@ async function getOrDecideLanguagePair(sessionId: Uuid) {
   return languages && { studentId: row.studentId, ...languages }
 }
 
+/**
+ * The languages to listen for in a translated session's audio, as Amazon
+ * Transcribe codes.
+ */
+export async function getTranscribeLanguages(sessionId: Uuid) {
+  try {
+    const languages = await getOrDecideLanguagePair(sessionId)
+    const language = [...LANGUAGES.values()].find(
+      ({ awsTranslateCode }) => awsTranslateCode === languages?.student
+    )
+    return language && [language.awsTranscribeCode, ENGLISH_AWS_TRANSCRIBE_CODE]
+  } catch (err) {
+    logger.error('Failed to get the languages to transcribe', {
+      err,
+      sessionId,
+    })
+  }
+}
+
 async function translate(
   text: string,
   sourceAwsCode: string,
@@ -149,8 +170,8 @@ export type SessionTranslationEvent = {
 }
 
 /**
- * Translates a chat message into the receiver's language and saves the
- * translation.
+ * Translates a chat message or audio transcript into the receiver's language
+ * and saves the translation.
  */
 export async function translateMessage(message: {
   sessionId: Uuid
@@ -160,7 +181,9 @@ export async function translateMessage(message: {
   type?: 'audio-transcription'
 }): Promise<SessionTranslationEvent | undefined> {
   try {
-    if (message.type || message.message.startsWith(LATEX_PREFIX)) return
+    if (message.message.startsWith(LATEX_PREFIX)) return
+    // Such as speech that moderation masked.
+    if (!/\p{L}/u.test(message.message)) return
     const languages = await getOrDecideLanguagePair(message.sessionId)
     if (!languages) return
 
@@ -176,7 +199,9 @@ export async function translateMessage(message: {
     const outcome = translatedText ? 'translated' : 'failed'
     await SessionTranslationRepo.insertSessionMessageTranslation({
       sessionId: message.sessionId,
-      sessionMessageId: message.messageId,
+      ...(message.type === 'audio-transcription'
+        ? { audioTranscriptMessageId: message.messageId }
+        : { sessionMessageId: message.messageId }),
       sourceLanguage,
       targetLanguage: target,
       translatedText,

@@ -61,10 +61,11 @@ export const getSessionTranslationLanguages = new PreparedQuery<IGetSessionTrans
 
 /** 'InsertSessionMessageTranslation' parameters type */
 export interface IInsertSessionMessageTranslationParams {
+  audioTranscriptMessageId?: string | null | void;
   id: string;
   outcome: session_translation_outcome;
   sessionId: string;
-  sessionMessageId: string;
+  sessionMessageId?: string | null | void;
   sourceLanguage?: string | null | void;
   targetLanguage: string;
   translatedText?: string | null | void;
@@ -79,13 +80,13 @@ export interface IInsertSessionMessageTranslationQuery {
   result: IInsertSessionMessageTranslationResult;
 }
 
-const insertSessionMessageTranslationIR: any = {"usedParamSet":{"id":true,"sessionId":true,"sessionMessageId":true,"sourceLanguage":true,"targetLanguage":true,"translatedText":true,"outcome":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":150,"b":153}]},{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":156,"b":166}]},{"name":"sessionMessageId","required":true,"transform":{"type":"scalar"},"locs":[{"a":169,"b":186}]},{"name":"sourceLanguage","required":false,"transform":{"type":"scalar"},"locs":[{"a":189,"b":203}]},{"name":"targetLanguage","required":true,"transform":{"type":"scalar"},"locs":[{"a":206,"b":221}]},{"name":"translatedText","required":false,"transform":{"type":"scalar"},"locs":[{"a":224,"b":238}]},{"name":"outcome","required":true,"transform":{"type":"scalar"},"locs":[{"a":241,"b":249}]}],"statement":"INSERT INTO session_message_translations (id, session_id, session_message_id, source_language, target_language, translated_text, outcome)\n    VALUES (:id!, :sessionId!, :sessionMessageId!, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)"};
+const insertSessionMessageTranslationIR: any = {"usedParamSet":{"id":true,"sessionId":true,"sessionMessageId":true,"audioTranscriptMessageId":true,"sourceLanguage":true,"targetLanguage":true,"translatedText":true,"outcome":true},"params":[{"name":"id","required":true,"transform":{"type":"scalar"},"locs":[{"a":179,"b":182}]},{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":185,"b":195}]},{"name":"sessionMessageId","required":false,"transform":{"type":"scalar"},"locs":[{"a":198,"b":214}]},{"name":"audioTranscriptMessageId","required":false,"transform":{"type":"scalar"},"locs":[{"a":217,"b":241}]},{"name":"sourceLanguage","required":false,"transform":{"type":"scalar"},"locs":[{"a":244,"b":258}]},{"name":"targetLanguage","required":true,"transform":{"type":"scalar"},"locs":[{"a":261,"b":276}]},{"name":"translatedText","required":false,"transform":{"type":"scalar"},"locs":[{"a":279,"b":293}]},{"name":"outcome","required":true,"transform":{"type":"scalar"},"locs":[{"a":296,"b":304}]}],"statement":"INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)\n    VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)"};
 
 /**
  * Query generated from SQL:
  * ```
- * INSERT INTO session_message_translations (id, session_id, session_message_id, source_language, target_language, translated_text, outcome)
- *     VALUES (:id!, :sessionId!, :sessionMessageId!, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)
+ * INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)
+ *     VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!)
  * ```
  */
 export const insertSessionMessageTranslation = new PreparedQuery<IInsertSessionMessageTranslationParams,IInsertSessionMessageTranslationResult>(insertSessionMessageTranslationIR);
@@ -98,14 +99,12 @@ export interface IGetSessionMessageTranslationsParams {
 
 /** 'GetSessionMessageTranslations' return type */
 export interface IGetSessionMessageTranslationsResult {
-  /** not_pii: Text content of the chat message */
-  contents: string;
+  contents: string | null;
   /** not_pii: translated, or failed when Amazon Translate errored */
   outcome: session_translation_outcome;
   /** not_pii: Text content of the translation; null when it failed */
   translation: string | null;
-  /** not_pii: Foreign key to upchieve.users (the message sender) */
-  user: string;
+  user: string | null;
 }
 
 /** 'GetSessionMessageTranslations' query type */
@@ -114,19 +113,20 @@ export interface IGetSessionMessageTranslationsQuery {
   result: IGetSessionMessageTranslationsResult;
 }
 
-const getSessionMessageTranslationsIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":324,"b":334}]}],"statement":"SELECT\n    session_messages.sender_id AS \"user\",\n    session_messages.contents,\n    translations.translated_text AS translation,\n    translations.outcome\nFROM\n    session_message_translations translations\n    JOIN session_messages ON session_messages.id = translations.session_message_id\nWHERE\n    translations.session_id = :sessionId!"};
+const getSessionMessageTranslationsIR: any = {"usedParamSet":{"sessionId":true},"params":[{"name":"sessionId","required":true,"transform":{"type":"scalar"},"locs":[{"a":524,"b":534}]}],"statement":"SELECT\n    COALESCE(session_messages.sender_id, transcripts.user_id) AS \"user\",\n    COALESCE(session_messages.contents, transcripts.message) AS contents,\n    translations.translated_text AS translation,\n    translations.outcome\nFROM\n    session_message_translations translations\n    LEFT JOIN session_messages ON session_messages.id = translations.session_message_id\n    LEFT JOIN session_audio_transcript_messages transcripts ON transcripts.id = translations.audio_transcript_message_id\nWHERE\n    translations.session_id = :sessionId!"};
 
 /**
  * Query generated from SQL:
  * ```
  * SELECT
- *     session_messages.sender_id AS "user",
- *     session_messages.contents,
+ *     COALESCE(session_messages.sender_id, transcripts.user_id) AS "user",
+ *     COALESCE(session_messages.contents, transcripts.message) AS contents,
  *     translations.translated_text AS translation,
  *     translations.outcome
  * FROM
  *     session_message_translations translations
- *     JOIN session_messages ON session_messages.id = translations.session_message_id
+ *     LEFT JOIN session_messages ON session_messages.id = translations.session_message_id
+ *     LEFT JOIN session_audio_transcript_messages transcripts ON transcripts.id = translations.audio_transcript_message_id
  * WHERE
  *     translations.session_id = :sessionId!
  * ```

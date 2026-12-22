@@ -18,19 +18,20 @@ WHERE
 
 
 /* @name insertSessionMessageTranslation */
-INSERT INTO session_message_translations (id, session_id, session_message_id, source_language, target_language, translated_text, outcome)
-    VALUES (:id!, :sessionId!, :sessionMessageId!, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!);
+INSERT INTO session_message_translations (id, session_id, session_message_id, audio_transcript_message_id, source_language, target_language, translated_text, outcome)
+    VALUES (:id!, :sessionId!, :sessionMessageId, :audioTranscriptMessageId, :sourceLanguage, :targetLanguage!, :translatedText, :outcome!);
 
 
 /* @name getSessionMessageTranslations */
 SELECT
-    session_messages.sender_id AS "user",
-    session_messages.contents,
+    COALESCE(session_messages.sender_id, transcripts.user_id) AS "user",
+    COALESCE(session_messages.contents, transcripts.message) AS contents,
     translations.translated_text AS translation,
     translations.outcome
 FROM
     session_message_translations translations
-    JOIN session_messages ON session_messages.id = translations.session_message_id
+    LEFT JOIN session_messages ON session_messages.id = translations.session_message_id
+    LEFT JOIN session_audio_transcript_messages transcripts ON transcripts.id = translations.audio_transcript_message_id
 WHERE
     translations.session_id = :sessionId!;
 

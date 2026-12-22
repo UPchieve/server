@@ -46,7 +46,8 @@ export async function getSessionMessageTranslations(sessionId: Uuid) {
 
 export async function insertSessionMessageTranslation(data: {
   sessionId: Uuid
-  sessionMessageId: Uuid
+  sessionMessageId?: Uuid
+  audioTranscriptMessageId?: Uuid
   sourceLanguage?: string
   targetLanguage: string
   translatedText?: string

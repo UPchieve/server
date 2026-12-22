@@ -1241,19 +1241,91 @@ export type SanitizedTranscriptModerationResult = {
   failures: { [key: string]: string[] }
   sanitizedTranscript: string
 }
-export async function moderateIndividualTranscription({
+
+const SPEECH_CATEGORIES: Record<
+  string,
+  ModerationTypes.LiveMediaModerationCategories
+> = {
+  email: ModerationTypes.LiveMediaModerationCategories.EMAIL,
+  phone: ModerationTypes.LiveMediaModerationCategories.PHONE,
+  pii: ModerationTypes.LiveMediaModerationCategories.ADDRESS,
+}
+
+async function moderateTranscriptionWithGuardrail({
   transcript,
   sessionId,
   userId,
+  userType,
   saidAt,
 }: {
   transcript: string
   sessionId: string
   userId: string
+  userType: PrimaryUserRole
+  saidAt: Date
+}): Promise<SanitizedTranscriptModerationResult | undefined> {
+  const infractions = await moderateWithGuardrail({
+    message: transcript,
+    senderId: userId,
+    sessionId,
+    userType,
+  })
+  if (!infractions) return
+
+  const failures: Record<string, string[]> = {}
+  for (const [reason, matches] of Object.entries(infractions.failures)) {
+    const category =
+      SPEECH_CATEGORIES[reason] ??
+      ModerationTypes.LiveMediaModerationCategories.PROFANITY
+    failures[category] = [...(failures[category] ?? []), ...matches]
+  }
+  await handleLiveMediaModerationInfraction(
+    userId,
+    sessionId,
+    { failures },
+    'audio_transcription',
+    await getModerationRealTimeSettings()
+  )
+  await createCensoredMessage({
+    message: transcript,
+    senderId: userId,
+    sessionId,
+    censoredBy: CENSORED_BY.guardrail,
+    sentAt: saidAt,
+    shown: true,
+  })
+
+  return {
+    isClean: false,
+    failures,
+    sanitizedTranscript: transcript.replace(/\S/g, '*'),
+  }
+}
+
+export async function moderateIndividualTranscription({
+  transcript,
+  sessionId,
+  userId,
+  userType,
+  saidAt,
+}: {
+  transcript: string
+  sessionId: string
+  userId: string
+  userType: PrimaryUserRole
   saidAt: Date
 }): Promise<
   CleanTranscriptModerationResult | SanitizedTranscriptModerationResult
 > {
+  const flagged = await moderateTranscriptionWithGuardrail({
+    transcript,
+    sessionId,
+    userId,
+    userType,
+    saidAt,
+  })
+  if (flagged) return flagged
+
   const { isClean, failures, sanitizedMessage } =
     await Regex.regexModerate(transcript)
   if (isClean) return { isClean: true } as CleanTranscriptModerationResult

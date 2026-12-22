@@ -133,6 +133,42 @@ describe('shouldUseGuardrail', () => {
   })
 })
 
+// TODO: Review these tests.
+describe('getTranscribeLanguages', () => {
+  // TODO: Review test.
+  test("gives the student's language, then English", async () => {
+    expect(
+      await SessionTranslationService.getTranscribeLanguages(sessionId)
+    ).toEqual(['es-US', 'en-US'])
+  })
+
+  // TODO: Review test.
+  test('decides the pair when the call starts before any message', async () => {
+    repo.getSessionTranslationLanguages.mockResolvedValue(undecided)
+
+    expect(
+      await SessionTranslationService.getTranscribeLanguages(sessionId)
+    ).toEqual(['es-US', 'en-US'])
+    expect(repo.insertSessionTranslationLanguages).toHaveBeenCalled()
+  })
+
+  // TODO: Review test.
+  test('gives none for a session with no pair', async () => {
+    sessionWithPair(undefined)
+    expect(
+      await SessionTranslationService.getTranscribeLanguages(sessionId)
+    ).toBeUndefined()
+  })
+
+  // TODO: Review test.
+  test("gives none when the languages can't be read", async () => {
+    repo.getSessionTranslationLanguages.mockRejectedValue(new Error('db down'))
+    expect(
+      await SessionTranslationService.getTranscribeLanguages(sessionId)
+    ).toBeUndefined()
+  })
+})
+
 describe('translateMessage', () => {
   // TODO: Review test.
   test('decides the pair on the first message with a coach', async () => {
@@ -214,8 +250,8 @@ describe('translateMessage', () => {
       { student: 'es', volunteer: 'en' },
     ],
     [
-      'an audio transcript',
-      message({ type: 'audio-transcription' as const }),
+      'speech that moderation masked',
+      message({ message: '**** ****', type: 'audio-transcription' as const }),
       { student: 'es', volunteer: 'en' },
     ],
   ])('leaves %s untranslated', async (_, input, pair) => {
@@ -224,6 +260,23 @@ describe('translateMessage', () => {
       await SessionTranslationService.translateMessage(input)
     ).toBeUndefined()
     expect(mockTranslate).not.toHaveBeenCalled()
+  })
+
+  // TODO: Review test.
+  test('translates an audio transcript and saves it as one', async () => {
+    expect(
+      await SessionTranslationService.translateMessage(
+        message({ type: 'audio-transcription' as const })
+      )
+    ).toMatchObject({ contents: 'hola', translation: 'in en' })
+    expect(repo.insertSessionMessageTranslation).toHaveBeenCalledWith({
+      sessionId,
+      audioTranscriptMessageId: messageId,
+      sourceLanguage: 'es',
+      targetLanguage: 'en',
+      translatedText: 'in en',
+      outcome: 'translated',
+    })
   })
 
   // TODO: Review test.

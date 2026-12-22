@@ -456,6 +456,7 @@ export function routeSockets(io: Server): void {
               transcript: message,
               sessionId,
               userId: user.id,
+              userType: user.roleContext.activeRole,
               saidAt: saidAt!,
             })
             if (!result.isClean) {

@@ -6900,12 +6900,14 @@ COMMENT ON COLUMN upchieve.session_meetings.replaces_id IS 'not_pii: Foreign key
 CREATE TABLE upchieve.session_message_translations (
     id uuid NOT NULL,
     session_id uuid NOT NULL,
-    session_message_id uuid NOT NULL,
+    session_message_id uuid,
     source_language text,
     target_language text NOT NULL,
     translated_text text,
     outcome upchieve.session_translation_outcome NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    audio_transcript_message_id uuid,
+    CONSTRAINT session_message_translations_one_message CHECK ((num_nonnulls(session_message_id, audio_transcript_message_id) = 1))
 );
 
 
@@ -6913,7 +6915,7 @@ CREATE TABLE upchieve.session_message_translations (
 -- Name: TABLE session_message_translations; Type: COMMENT; Schema: upchieve; Owner: -
 --
 
-COMMENT ON TABLE upchieve.session_message_translations IS 'not_pii: The translation of a chat message into the receiver''s language';
+COMMENT ON TABLE upchieve.session_message_translations IS 'not_pii: The translation of a chat message or an audio transcript into the receiver''s language';
 
 
 --
@@ -6934,7 +6936,7 @@ COMMENT ON COLUMN upchieve.session_message_translations.session_id IS 'not_pii: 
 -- Name: COLUMN session_message_translations.session_message_id; Type: COMMENT; Schema: upchieve; Owner: -
 --
 
-COMMENT ON COLUMN upchieve.session_message_translations.session_message_id IS 'not_pii: The chat message translated';
+COMMENT ON COLUMN upchieve.session_message_translations.session_message_id IS 'not_pii: The chat message translated; null for an audio transcript';
 
 
 --
@@ -6970,6 +6972,13 @@ COMMENT ON COLUMN upchieve.session_message_translations.outcome IS 'not_pii: tra
 --
 
 COMMENT ON COLUMN upchieve.session_message_translations.created_at IS 'not_pii';
+
+
+--
+-- Name: COLUMN session_message_translations.audio_transcript_message_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.session_message_translations.audio_transcript_message_id IS 'not_pii: The audio transcript translated; null for a chat message';
 
 
 --
@@ -13714,6 +13723,14 @@ ALTER TABLE ONLY upchieve.session_meetings
 
 
 --
+-- Name: session_message_translations session_message_translations_audio_transcript_message_id_key; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_message_translations
+    ADD CONSTRAINT session_message_translations_audio_transcript_message_id_key UNIQUE (audio_transcript_message_id);
+
+
+--
 -- Name: session_message_translations session_message_translations_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -16152,6 +16169,14 @@ ALTER TABLE ONLY upchieve.session_meetings
 
 
 --
+-- Name: session_message_translations session_message_translations_audio_transcript_message_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.session_message_translations
+    ADD CONSTRAINT session_message_translations_audio_transcript_message_id_fkey FOREIGN KEY (audio_transcript_message_id) REFERENCES upchieve.session_audio_transcript_messages(id);
+
+
+--
 -- Name: session_message_translations session_message_translations_session_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -17391,4 +17416,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261217130849'),
     ('20261221120000'),
     ('20261222120000'),
-    ('20261222120100');
+    ('20261222120100'),
+    ('20261222130000');

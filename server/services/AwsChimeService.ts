@@ -84,15 +84,21 @@ export async function startRecording(meetingId: string): Promise<string> {
   }
 }
 
-export async function startTranscription(meetingId: string) {
+export async function startTranscription(
+  meetingId: string,
+  languages?: string[]
+) {
   try {
     const transcribeResponse = await getClient().send(
       new StartMeetingTranscriptionCommand({
         MeetingId: meetingId,
         TranscriptionConfiguration: {
-          EngineTranscribeSettings: {
-            LanguageCode: 'en-US',
-          },
+          EngineTranscribeSettings: languages
+            ? {
+                IdentifyLanguage: true,
+                LanguageOptions: languages.join(','),
+              }
+            : { LanguageCode: 'en-US' },
         },
       })
     )

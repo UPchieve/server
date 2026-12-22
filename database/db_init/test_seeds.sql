@@ -7849,7 +7849,7 @@ COPY upchieve.session_messages (id, sender_id, contents, session_id, created_at,
 -- Data for Name: session_message_translations; Type: TABLE DATA; Schema: upchieve; Owner: admin
 --
 
-COPY upchieve.session_message_translations (id, session_id, session_message_id, source_language, target_language, translated_text, outcome, created_at) FROM stdin;
+COPY upchieve.session_message_translations (id, session_id, session_message_id, source_language, target_language, translated_text, outcome, created_at, audio_transcript_message_id) FROM stdin;
 \.
 
 

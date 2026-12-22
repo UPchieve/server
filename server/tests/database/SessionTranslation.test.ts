@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import { getClient } from '../../db'
 import { addMessageToSessionById } from '../../models/Session'
+import { insertSessionAudioTranscriptMessage } from '../../models/SessionAudioTranscriptMessages/queries'
 import {
   getSessionMessageTranslations,
   getSessionTranslationLanguages,
@@ -57,6 +58,12 @@ test('loads each translation, translated or failed, with its message', async () 
   const sessionId = await insertSession()
   const translated = await addMessageToSessionById(sessionId, studentId, 'hola')
   const failed = await addMessageToSessionById(sessionId, studentId, 'adiós')
+  const spoken = await insertSessionAudioTranscriptMessage({
+    sessionId,
+    userId: volunteerId,
+    message: 'good morning',
+    saidAt: new Date(),
+  })
   await insertSessionMessageTranslation({
     sessionId,
     sessionMessageId: translated,
@@ -69,6 +76,13 @@ test('loads each translation, translated or failed, with its message', async () 
     sessionMessageId: failed,
     targetLanguage: 'en',
     outcome: 'failed',
+  })
+  await insertSessionMessageTranslation({
+    sessionId,
+    audioTranscriptMessageId: spoken,
+    targetLanguage: 'es',
+    translatedText: 'buenos días',
+    outcome: 'translated',
   })
 
   expect(await getSessionMessageTranslations(sessionId)).toEqual(
@@ -83,6 +97,12 @@ test('loads each translation, translated or failed, with its message', async () 
         user: studentId,
         contents: 'adiós',
         outcome: 'failed',
+      },
+      {
+        user: volunteerId,
+        contents: 'good morning',
+        translation: 'buenos días',
+        outcome: 'translated',
       },
     ])
   )

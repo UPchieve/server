@@ -15,6 +15,7 @@ import {
   buildSession,
 } from '../../mocks/generate'
 import * as ModerationInfractionsRepo from '../../../models/ModerationInfractions'
+import * as ModerationSettingsRepo from '../../../models/ModerationSettings/queries'
 import * as SessionRepo from '../../../models/Session'
 import SocketService from '../../../services/SocketService'
 import { UserSessionFlags } from '../../../constants'
@@ -722,6 +723,81 @@ describe('ModerationService', () => {
           expect(actual).toEqual(expectedValue)
         }
       )
+    })
+
+    // TODO: Review these tests.
+    describe('moderateIndividualTranscription', () => {
+      const speech = {
+        transcript: 'eres un idiota',
+        sessionId,
+        userId: 'userId',
+        userType: 'student' as const,
+        saidAt: new Date(),
+      }
+
+      // TODO: Review test.
+      it('masks and records speech the guardrail flags, under categories with a penalty weight', async () => {
+        vi.mocked(moderateWithGuardrail).mockResolvedValue({
+          failures: { rude: [], email: ['a@b.co'] },
+        })
+        const failures = {
+          [LiveMediaModerationCategories.PROFANITY]: [],
+          [LiveMediaModerationCategories.EMAIL]: ['a@b.co'],
+        }
+        mockModerationInfractionsRepo.getModerationInfractionsByUser.mockResolvedValue(
+          []
+        )
+        mockModerationInfractionsRepo.insertModerationInfraction.mockResolvedValue(
+          buildModerationInfractionWithReason({ failures })
+        )
+        vi.mocked(ModerationSettingsRepo.getRealTimeSettings).mockResolvedValue(
+          moderationSettings
+        )
+
+        expect(
+          await ModerationService.moderateIndividualTranscription(speech)
+        ).toEqual({
+          isClean: false,
+          failures,
+          sanitizedTranscript: '**** ** ******',
+        })
+        expect(moderateWithGuardrail).toHaveBeenCalledWith({
+          message: speech.transcript,
+          senderId: speech.userId,
+          sessionId,
+          userType: 'student',
+        })
+        expect(
+          mockModerationInfractionsRepo.insertModerationInfraction
+        ).toHaveBeenCalledWith({
+          userId: speech.userId,
+          sessionId,
+          reason: failures,
+        })
+        expect(
+          vi.mocked(CensoredSessionMessage).createCensoredMessage
+        ).toHaveBeenCalledWith({
+          message: speech.transcript,
+          senderId: speech.userId,
+          sessionId,
+          censoredBy: 'guardrail',
+          sentAt: speech.saidAt,
+          shown: true,
+        })
+      })
+
+      // TODO: Review test.
+      it('leaves the rest to regex when the guardrail has nothing to report', async () => {
+        mockRegex.regexModerate.mockResolvedValue({
+          isClean: true,
+          sanitizedMessage: speech.transcript,
+          failures: { failures: {} },
+        })
+
+        expect(
+          await ModerationService.moderateIndividualTranscription(speech)
+        ).toEqual({ isClean: true })
+      })
     })
 
     describe('handleLiveMediaModerationInfraction', () => {
