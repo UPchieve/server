@@ -7,9 +7,11 @@ import {
   passportRegisterUser,
 } from '../../../router/auth/passport-auth-middleware'
 import * as FedCredService from '../../../services/FederatedCredentialService'
+import * as PendingRosterService from '../../../services/PendingRosterService'
 import * as UserCreationService from '../../../services/UserCreationService'
 import * as UserRepo from '../../../models/User/queries'
 import * as RosterSisIdRepo from '../../../models/RosterSisId'
+import * as PendingRosterRepo from '../../../models/PendingRoster'
 import type { ClassLinkPassportProfile } from '../../../router/auth/classlink-strategy'
 import { SsoProviderNames } from '../../../utils/auth-utils'
 import * as cache from '../../../cache'
@@ -19,8 +21,10 @@ import { buildNewUser } from '../../mocks/generate'
 
 vi.mock(import('../../../models/User/queries'))
 vi.mock(import('../../../models/RosterSisId'))
+vi.mock(import('../../../models/PendingRoster'))
 vi.mock(import('../../../services/FederatedCredentialService'))
 vi.mock(import('../../../services/UserCreationService'))
+vi.mock(import('../../../services/PendingRosterService'))
 vi.mock(import('../../../logger'))
 // A factory so the real module (and its Redis connection) is never loaded.
 vi.mock(import('../../../cache'), () => ({
@@ -30,9 +34,11 @@ vi.mock(import('../../../cache'), () => ({
 }))
 
 const mockedFedCredService = vi.mocked(FedCredService)
+const mockedPendingRosterService = vi.mocked(PendingRosterService)
 const mockedUserCreationService = vi.mocked(UserCreationService)
 const mockedUserRepo = vi.mocked(UserRepo)
 const mockedRosterSisIdRepo = vi.mocked(RosterSisIdRepo)
+const mockedPendingRosterRepo = vi.mocked(PendingRosterRepo)
 const mockedCache = vi.mocked(cache)
 const mockedLogger = vi.mocked(logger)
 
@@ -267,6 +273,9 @@ describe('Clever SSO teacher sign-in when rostering fails', () => {
       CLEVER_TEACHER_PROFILE.teacher?.students
     )
     expect(done).toHaveBeenCalledWith(null, { id: TEACHER_ID })
+    expect(
+      mockedPendingRosterService.claimPendingCleverRoster
+    ).not.toHaveBeenCalled()
   })
 
   test('registers and signs in a brand new teacher', async () => {
@@ -365,6 +374,78 @@ describe('Clever teacher roster while the sign-in is held', () => {
     expect(done).toHaveBeenCalledWith(null, false, {
       pendingLink: expect.objectContaining({ teacherRosterKey: undefined }),
     })
+  })
+})
+
+describe('SSO sign-in with a provider account that is already linked', () => {
+  const STUDENT_ID = 'linked-student-id'
+  const LINKED_STUDENT_PROFILE = {
+    ...CLEVER_TEACHER_PROFILE,
+    id: 'clever-student-linked',
+    userType: 'student',
+    teacher: undefined,
+  } as unknown as TCleverPassportProfile
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockedFedCredService.getFedCredForUser.mockResolvedValue({
+      userId: STUDENT_ID,
+      id: LINKED_STUDENT_PROFILE.id,
+      issuer: LINKED_STUDENT_PROFILE.issuer,
+    })
+    mockedPendingRosterRepo.hasPendingRosterForCleverStudent.mockResolvedValue(
+      true
+    )
+  })
+
+  async function signInLinkedStudent(userData?: Record<string, unknown>) {
+    const done = vi.fn()
+    await handleSSOStrategy(
+      { session: { sso: { userData } } } as unknown as Request,
+      LINKED_STUDENT_PROFILE,
+      done,
+      {
+        providerName: SsoProviderNames.CLEVER,
+        isStudent: () => true,
+        isTeacher: () => false,
+      }
+    )
+    return done
+  }
+
+  test('claims any classes the student was rostered into while pending', async () => {
+    await signInLinkedStudent()
+
+    expect(
+      mockedPendingRosterService.claimPendingCleverRoster
+    ).toHaveBeenCalledWith(LINKED_STUDENT_PROFILE.id, STUDENT_ID)
+  })
+
+  test('skips the claim when the student has nothing pending', async () => {
+    mockedPendingRosterRepo.hasPendingRosterForCleverStudent.mockResolvedValue(
+      false
+    )
+
+    const done = await signInLinkedStudent()
+
+    expect(
+      mockedPendingRosterService.claimPendingCleverRoster
+    ).not.toHaveBeenCalled()
+    expect(done).toHaveBeenCalledWith(null, { id: STUDENT_ID })
+  })
+
+  test('still signs the student in when the claim fails', async () => {
+    mockedPendingRosterService.claimPendingCleverRoster.mockRejectedValue(
+      new Error('db down')
+    )
+
+    const done = await signInLinkedStudent()
+
+    expect(done).toHaveBeenCalledWith(null, { id: STUDENT_ID })
+    expect(mockedLogger.error).toHaveBeenCalledWith(
+      'Failed to claim pending Clever roster for student.',
+      expect.objectContaining({ userId: STUDENT_ID })
+    )
   })
 })
 
@@ -635,6 +716,9 @@ describe('SSO student grade level', () => {
         id: CLEVER_STUDENT_PROFILE.id,
         issuer: CLEVER_STUDENT_PROFILE.issuer,
       })
+      mockedPendingRosterRepo.hasPendingRosterForCleverStudent.mockResolvedValue(
+        true
+      )
     })
 
     test.each(GRADE_SOURCES)(
@@ -653,6 +737,12 @@ describe('SSO student grade level', () => {
           mockedUserCreationService.upsertStudent.mock.calls[0][0].gradeLevel
         ).toBe(expectedGrade)
         expect(done).toHaveBeenCalledWith(null, { id: STUDENT_ID })
+        // Only a Clever sign-in claims pending Clever classes.
+        expect(
+          mockedPendingRosterService.claimPendingCleverRoster
+        ).toHaveBeenCalledTimes(
+          providerName === SsoProviderNames.CLEVER ? 1 : 0
+        )
       }
     )
 

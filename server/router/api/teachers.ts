@@ -3,6 +3,7 @@ import multer from 'multer'
 import { extractUser } from '../extract-user'
 import * as TeacherService from '../../services/TeacherService'
 import * as AssignmentsService from '../../services/AssignmentsService'
+import * as PendingRosterService from '../../services/PendingRosterService'
 import { resError } from '../res-error'
 import { asNumber, asString } from '../../utils/type-utils'
 import { authPassport } from '../../utils/auth-utils'
@@ -18,6 +19,7 @@ import type {
   TeacherAssignmentsResponse,
 } from '@upchieve/api-contracts/teachers'
 import {
+  toPendingStudentPublic,
   toTeacherAssignmentPublic,
   toTeacherClassPublic,
   toTeacherClassWithStudentsPublic,
@@ -68,8 +70,14 @@ export function routeTeachers(apiRouter: Router): void {
   ) {
     try {
       const classId = req.params.classId as string
-      const students = await TeacherService.getStudentsInTeacherClass(classId)
-      res.json({ students: students.map(toStudentProfilePublic) })
+      const [students, pendingStudents] = await Promise.all([
+        TeacherService.getStudentsInTeacherClass(classId),
+        PendingRosterService.getPendingStudentsInClass(classId),
+      ])
+      res.json({
+        students: students.map(toStudentProfilePublic),
+        pendingStudents: pendingStudents.map(toPendingStudentPublic),
+      })
     } catch (err) {
       resError(res, err)
     }

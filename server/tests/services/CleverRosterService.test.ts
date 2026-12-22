@@ -4,6 +4,7 @@ import _ from 'lodash'
 import * as CleverAPIService from '../../services/CleverAPIService'
 import * as CleverRosterService from '../../services/CleverRosterService'
 import * as FederatedCredentialService from '../../services/FederatedCredentialService'
+import * as PendingRosterService from '../../services/PendingRosterService'
 import * as StudentService from '../../services/StudentService'
 import * as SubjectsService from '../../services/SubjectsService'
 import * as TeacherService from '../../services/TeacherService'
@@ -36,6 +37,8 @@ vi.mock(import('../../services/SchoolService'))
 const mockedSchoolService = vi.mocked(SchoolService)
 vi.mock(import('../../services/FederatedCredentialService'))
 const mockedFedCredService = FederatedCredentialService
+vi.mock(import('../../services/PendingRosterService'))
+const mockedPendingRosterService = vi.mocked(PendingRosterService)
 vi.mock(import('../../services/StudentService'))
 const mockedStudentService = vi.mocked(StudentService)
 vi.mock(import('../../services/SubjectsService'))
@@ -220,6 +223,11 @@ describe('rosterTeacherClasses', () => {
     expect(
       mockedTeacherService.addStudentsToTeacherClassById
     ).toHaveBeenNthCalledWith(3, [], 'newClass3', expect.anything())
+    for (const classId of ['newClass1', 'newClass2', 'newClass3']) {
+      expect(
+        mockedPendingRosterService.syncPendingStudentsForClass
+      ).toHaveBeenCalledWith(classId, [], expect.anything())
+    }
     expect(
       mockedTeacherService.updateLastSuccessfulCleverSync
     ).toHaveBeenCalledWith(teacherId, expect.anything())
@@ -309,6 +317,11 @@ describe('rosterTeacherClasses', () => {
     expect(
       mockedTeacherService.removeStudentsFromTeacherClassById
     ).toHaveBeenCalledWith(['ucs-22', 'ucs-33'], 'ucc-33', expect.anything())
+    for (const classId of ['ucc-11', 'ucc-22', 'ucc-33']) {
+      expect(
+        mockedPendingRosterService.syncPendingStudentsForClass
+      ).toHaveBeenCalledWith(classId, [], expect.anything())
+    }
     expect(
       mockedTeacherService.updateLastSuccessfulCleverSync
     ).toHaveBeenCalledWith(teacherId, expect.anything())
@@ -388,9 +401,109 @@ describe('rosterTeacherClasses', () => {
       'ucc-333',
       expect.anything()
     )
+    for (const classId of ['ucc-111', 'ucc-222', 'ucc-333']) {
+      expect(
+        mockedPendingRosterService.syncPendingStudentsForClass
+      ).toHaveBeenCalledWith(classId, [], expect.anything())
+    }
     expect(
       mockedTeacherService.updateLastSuccessfulCleverSync
     ).toHaveBeenCalledWith(teacherId, expect.anything())
+  })
+
+  test('adds pending students to the pending roster instead of the class', async () => {
+    const teacherId = 't-5'
+    const cleverStudents = [
+      {
+        id: 'cs-linked',
+        email: 'linked@up.org',
+        name: { first: 'Lin', last: 'Ked' },
+        roles: { student: { grade: 9 } },
+      },
+      {
+        id: 'cs-pending',
+        email: 'pending@up.org',
+        name: { first: 'Pen', last: 'Ding' },
+        roles: { student: { grade: 9 } },
+      },
+      // Skipped: not in a valid grade, so neither added nor pending.
+      {
+        id: 'cs-fifth-grader',
+        email: 'fifth@up.org',
+        name: { first: 'Fif', last: 'Th' },
+        roles: { student: { grade: 5 } },
+      },
+    ]
+    const cleverClasses = [
+      {
+        id: 'cc-new',
+        name: 'NewClass',
+        subject: 'math',
+        students: ['cs-linked', 'cs-pending', 'cs-fifth-grader'],
+      },
+      {
+        id: 'cc-existing',
+        name: 'ExistingClass',
+        subject: 'math',
+        students: ['cs-pending'],
+      },
+    ]
+    const pendingStudent = {
+      cleverStudentId: 'cs-pending',
+      userId: 'ucs-unlinked',
+      firstName: 'Pen',
+      lastName: 'Ding',
+    }
+
+    mockedTeacherService.getTeacherById.mockResolvedValue({
+      userId: teacherId,
+      schoolId: 's-5',
+      createdAt: new Date(),
+    })
+    mockedStudentService.getStudentByCleverId.mockImplementation(
+      async (cleverId) =>
+        cleverId === 'cs-linked' ? { id: 'ucs-linked' } : undefined
+    )
+    // The pending student's email matches an account that isn't linked to Clever.
+    mockedStudentService.getStudentByEmail.mockResolvedValue({
+      id: 'ucs-unlinked',
+    })
+    mockedTeacherService.getTeacherClasses.mockResolvedValue([
+      buildTeacherClassWithStudents({
+        id: 'ucc-existing',
+        cleverId: 'cc-existing',
+        students: [],
+      }),
+    ])
+    mockedTeacherService.getStudentIdsInTeacherClass.mockResolvedValue([])
+    mockedSubjectsService.getTopicIdFromName.mockResolvedValue(0)
+    mockedTeacherService.createTeacherClass.mockResolvedValue(
+      buildTeacherClass({ id: 'ucc-new' })
+    )
+
+    await CleverRosterService.rosterTeacherClasses(
+      teacherId,
+      cleverClasses as unknown as CleverAPIService.TCleverSectionData[],
+      cleverStudents as unknown as CleverAPIService.TCleverStudentData[]
+    )
+
+    expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+    expect(
+      mockedTeacherService.addStudentsToTeacherClassById
+    ).toHaveBeenCalledWith(['ucs-linked'], 'ucc-new', expect.anything())
+    expect(
+      mockedTeacherService.addStudentsToTeacherClassById
+    ).not.toHaveBeenCalledWith(
+      expect.arrayContaining(['ucs-unlinked']),
+      expect.anything(),
+      expect.anything()
+    )
+    expect(
+      mockedPendingRosterService.syncPendingStudentsForClass
+    ).toHaveBeenCalledWith('ucc-new', [pendingStudent], expect.anything())
+    expect(
+      mockedPendingRosterService.syncPendingStudentsForClass
+    ).toHaveBeenCalledWith('ucc-existing', [pendingStudent], expect.anything())
   })
 
   describe('when one Clever student cannot be created', () => {
@@ -539,44 +652,11 @@ describe('rosterTeacherClasses', () => {
         'school-id'
       )
 
-      expect(ucStudent?.id).toBe('uc-abc')
+      expect(ucStudent).toEqual({ status: 'rostered', id: 'uc-abc' })
       expect(mockedStudentService.getStudentByCleverId).toHaveBeenCalledWith(
         cleverStudent.id
       )
-    })
-
-    test('can get the student by their email', async () => {
-      const cleverStudent = {
-        id: 'c-123',
-        email: 'c@up.org',
-        roles: {
-          student: {
-            grade: 12,
-          },
-        },
-      }
-      mockedStudentService.getStudentByCleverId.mockResolvedValue(undefined)
-      mockedStudentService.getStudentByEmail.mockResolvedValue({
-        id: 'uc-123',
-      })
-
-      const ucStudent = await CleverRosterService.findOrCreateUpchieveStudent(
-        cleverStudent as unknown as CleverAPIService.TCleverStudentData,
-        'school-id'
-      )
-
-      expect(ucStudent?.id).toBe('uc-123')
-      expect(mockedStudentService.getStudentByCleverId).toHaveBeenCalledWith(
-        cleverStudent.id
-      )
-      expect(mockedStudentService.getStudentByEmail).toHaveBeenCalledWith(
-        cleverStudent.email
-      )
-      expect(mockedFedCredService.linkAccount).toHaveBeenCalledWith(
-        cleverStudent.id,
-        expect.any(String),
-        ucStudent?.id
-      )
+      expect(mockedStudentService.getStudentByEmail).not.toHaveBeenCalled()
     })
 
     test('creates the student if does not already exist', async () => {
@@ -609,7 +689,7 @@ describe('rosterTeacherClasses', () => {
         'school-id'
       )
 
-      expect(ucStudent?.id).toBe('uc-zzz')
+      expect(ucStudent).toEqual({ status: 'rostered', id: 'uc-zzz' })
       expect(mockedStudentService.getStudentByCleverId).toHaveBeenCalledWith(
         cleverStudent.id
       )

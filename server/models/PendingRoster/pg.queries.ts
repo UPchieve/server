@@ -110,6 +110,40 @@ const getPendingRosterForClassIR: any = {"usedParamSet":{"classId":true},"params
 export const getPendingRosterForClass = new PreparedQuery<IGetPendingRosterForClassParams,IGetPendingRosterForClassResult>(getPendingRosterForClassIR);
 
 
+/** 'HasPendingRosterForCleverStudent' parameters type */
+export interface IHasPendingRosterForCleverStudentParams {
+  cleverStudentId: string;
+}
+
+/** 'HasPendingRosterForCleverStudent' return type */
+export interface IHasPendingRosterForCleverStudentResult {
+  exists: boolean;
+}
+
+/** 'HasPendingRosterForCleverStudent' query type */
+export interface IHasPendingRosterForCleverStudentQuery {
+  params: IHasPendingRosterForCleverStudentParams;
+  result: IHasPendingRosterForCleverStudentResult;
+}
+
+const hasPendingRosterForCleverStudentIR: any = {"usedParamSet":{"cleverStudentId":true},"params":[{"name":"cleverStudentId","required":true,"transform":{"type":"scalar"},"locs":[{"a":135,"b":151}]}],"statement":"SELECT\n    EXISTS (\n        SELECT\n            1\n        FROM\n            pending_roster\n        WHERE\n            clever_student_id = :cleverStudentId!) AS \"exists!\""};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     EXISTS (
+ *         SELECT
+ *             1
+ *         FROM
+ *             pending_roster
+ *         WHERE
+ *             clever_student_id = :cleverStudentId!) AS "exists!"
+ * ```
+ */
+export const hasPendingRosterForCleverStudent = new PreparedQuery<IHasPendingRosterForCleverStudentParams,IHasPendingRosterForCleverStudentResult>(hasPendingRosterForCleverStudentIR);
+
+
 /** 'GetActivePendingClassIdsForCleverStudent' parameters type */
 export interface IGetActivePendingClassIdsForCleverStudentParams {
   cleverStudentId: string;
@@ -159,15 +193,51 @@ export interface IDeletePendingRosterForCleverStudentQuery {
   result: IDeletePendingRosterForCleverStudentResult;
 }
 
-const deletePendingRosterForCleverStudentIR: any = {"usedParamSet":{"cleverStudentId":true},"params":[{"name":"cleverStudentId","required":true,"transform":{"type":"scalar"},"locs":[{"a":53,"b":69}]}],"statement":"DELETE FROM pending_roster\nWHERE clever_student_id = :cleverStudentId!"};
+const deletePendingRosterForCleverStudentIR: any = {"usedParamSet":{"cleverStudentId":true},"params":[{"name":"cleverStudentId","required":true,"transform":{"type":"scalar"},"locs":[{"a":53,"b":69}]}],"statement":"DELETE FROM pending_roster\nWHERE clever_student_id = :cleverStudentId!                                                                                                                                                          "};
 
 /**
  * Query generated from SQL:
  * ```
  * DELETE FROM pending_roster
- * WHERE clever_student_id = :cleverStudentId!
+ * WHERE clever_student_id = :cleverStudentId!                                                                                                                                                          
  * ```
  */
 export const deletePendingRosterForCleverStudent = new PreparedQuery<IDeletePendingRosterForCleverStudentParams,IDeletePendingRosterForCleverStudentResult>(deletePendingRosterForCleverStudentIR);
+
+
+/** 'LockStudentAccounts' parameters type */
+export interface ILockStudentAccountsParams {
+  userIds: stringArray;
+}
+
+/** 'LockStudentAccounts' return type */
+export interface ILockStudentAccountsResult {
+  /** not_pii: Primary key */
+  id: string;
+}
+
+/** 'LockStudentAccounts' query type */
+export interface ILockStudentAccountsQuery {
+  params: ILockStudentAccountsParams;
+  result: ILockStudentAccountsResult;
+}
+
+const lockStudentAccountsIR: any = {"usedParamSet":{"userIds":true},"params":[{"name":"userIds","required":true,"transform":{"type":"scalar"},"locs":[{"a":49,"b":57}]}],"statement":"SELECT\n    id\nFROM\n    users\nWHERE\n    id = ANY (:userIds!::uuid[])\nORDER BY\n    id\nFOR NO KEY UPDATE"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     id
+ * FROM
+ *     users
+ * WHERE
+ *     id = ANY (:userIds!::uuid[])
+ * ORDER BY
+ *     id
+ * FOR NO KEY UPDATE
+ * ```
+ */
+export const lockStudentAccounts = new PreparedQuery<ILockStudentAccountsParams,ILockStudentAccountsResult>(lockStudentAccountsIR);
 
 

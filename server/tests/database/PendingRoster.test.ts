@@ -317,6 +317,12 @@ describe('deletePendingRosterForCleverStudent', () => {
       client
     )
     await TeacherRepo.deactivateTeacherClass(class2.id, client)
+    expect(
+      await PendingRosterRepo.hasPendingRosterForCleverStudent(
+        student.cleverStudentId,
+        client
+      )
+    ).toBe(true)
 
     await PendingRosterRepo.deletePendingRosterForCleverStudent(
       student.cleverStudentId,
@@ -327,6 +333,12 @@ describe('deletePendingRosterForCleverStudent', () => {
       otherStudent.cleverStudentId,
     ])
     expect(await getRows(class2.id)).toHaveLength(0)
+    expect(
+      await PendingRosterRepo.hasPendingRosterForCleverStudent(
+        student.cleverStudentId,
+        client
+      )
+    ).toBe(false)
   })
 })
 
@@ -382,6 +394,15 @@ describe('when the database query fails', () => {
         PendingRosterRepo.getPendingRosterForClass(classId, failingClient),
     },
     {
+      name: 'hasPendingRosterForCleverStudent',
+      error: RepoReadError,
+      call: () =>
+        PendingRosterRepo.hasPendingRosterForCleverStudent(
+          cleverStudentId,
+          failingClient
+        ),
+    },
+    {
       name: 'getActivePendingClassIdsForCleverStudent',
       error: RepoReadError,
       call: () =>
@@ -398,6 +419,12 @@ describe('when the database query fails', () => {
           cleverStudentId,
           failingClient
         ),
+    },
+    {
+      name: 'lockStudentAccounts',
+      error: RepoReadError,
+      call: () =>
+        PendingRosterRepo.lockStudentAccounts([userId], failingClient),
     },
   ])('$name throws $error.name', async ({ call, error }) => {
     await expect(call()).rejects.toThrow(error)

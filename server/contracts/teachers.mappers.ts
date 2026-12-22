@@ -3,7 +3,9 @@ import type {
   TeacherClassPublic,
   TeacherClassWithStudentsPublic,
   TeacherAssignmentPublic,
+  PendingStudentPublic,
 } from '@upchieve/api-contracts/teachers'
+import type { PendingRosterStudent } from '../models/PendingRoster'
 import type { TeacherClass, TeacherClassWithStudents } from '../types/teachers'
 import { toStudentProfilePublic } from './students.mappers'
 import type { Assignment } from '../models/Assignments'
@@ -45,6 +47,16 @@ export function toTeacherClassWithStudentsPublic(
   return {
     ...toTeacherClassPublic(teacherClass),
     students: teacherClass.students.map(toStudentProfilePublic),
+  }
+}
+
+export function toPendingStudentPublic(
+  student: PendingRosterStudent
+): PendingStudentPublic {
+  return {
+    id: student.id,
+    firstName: student.firstName,
+    lastName: student.lastName,
   }
 }
 

@@ -40,8 +40,15 @@ export type TeacherClassWithStudentsResponse = {
   teacherClasses: TeacherClassWithStudentsPublic[]
 }
 
+export type PendingStudentPublic = {
+  id: Uuid
+  firstName: string
+  lastName: string
+}
+
 export type StudentsInTeacherClassResponse = {
   students: StudentUserProfilePublic[]
+  pendingStudents: PendingStudentPublic[]
 }
 
 export type RemovedStudentFromClassResponse = {

@@ -5,6 +5,7 @@ import type { TeacherClass, TeacherClassWithStudents } from '../types/teachers'
 import * as SchoolRepo from '../models/School'
 import * as CleverAPIService from './CleverAPIService'
 import * as FederatedCredentialService from './FederatedCredentialService'
+import * as PendingRosterService from './PendingRosterService'
 import * as SchoolService from './SchoolService'
 import * as StudentService from './StudentService'
 import * as SubjectsService from './SubjectsService'
@@ -164,13 +165,30 @@ export async function rosterTeacherClasses(
     return
   }
 
-  const cleverStudentIdToUcId = await resolveCleverStudents(
-    teacherId,
-    cleverTeacherStudents,
-    teacher.schoolId
-  )
+  const { cleverStudentIdToUcId, pendingByCleverId } =
+    await resolveCleverStudents(
+      teacherId,
+      cleverTeacherStudents,
+      teacher.schoolId
+    )
 
   await runInTransaction(async (tc: TransactionClient) => {
+    const pendingStudents = [...pendingByCleverId.values()]
+    await PendingRosterService.lockStudentAccounts(
+      pendingStudents.map((s) => s.userId),
+      tc
+    )
+    for (const { cleverStudentId } of pendingStudents) {
+      const linked = await StudentService.getStudentByCleverId(
+        cleverStudentId,
+        tc
+      )
+      if (linked) {
+        cleverStudentIdToUcId.set(cleverStudentId, linked.id)
+        pendingByCleverId.delete(cleverStudentId)
+      }
+    }
+
     const cleverClassIdToUcClass = new Map<CleverId, UcCleverClass>(
       (await TeacherService.getTeacherClasses(teacherId, tc))
         .filter((ucClass): ucClass is UcCleverClass => !!ucClass.cleverId)
@@ -193,14 +211,17 @@ export async function rosterTeacherClasses(
       if (!cleverClass) continue
       const newClass = await addCleverClass(teacherId, cleverClass, tc)
 
-      const ucStudents = cleverClass.students
-        .map((cleverStudentId) => {
-          return cleverStudentIdToUcId.get(cleverStudentId)
-        })
-        .filter((s): s is UcId => !!s)
+      const ucStudents = cleverClass.students.flatMap(
+        (cleverStudentId) => cleverStudentIdToUcId.get(cleverStudentId) ?? []
+      )
       await TeacherService.addStudentsToTeacherClassById(
         ucStudents,
         newClass.id,
+        tc
+      )
+      await PendingRosterService.syncPendingStudentsForClass(
+        newClass.id,
+        pickPendingStudents(cleverClass, pendingByCleverId),
         tc
       )
     }
@@ -234,6 +255,11 @@ export async function rosterTeacherClasses(
           tc
         )
       }
+      await PendingRosterService.syncPendingStudentsForClass(
+        ucClass.id,
+        pickPendingStudents(cleverClass, pendingByCleverId),
+        tc
+      )
     }
 
     // Archive any classes that are no longer in Clever.
@@ -241,6 +267,7 @@ export async function rosterTeacherClasses(
       const ucClassId = cleverClassIdToUcClass.get(cleverId)?.id
       if (!ucClassId) continue
       await TeacherService.deactivateTeacherClass(ucClassId, tc)
+      await PendingRosterService.syncPendingStudentsForClass(ucClassId, [], tc)
     }
 
     await TeacherService.updateLastSuccessfulCleverSync(teacherId, tc)
@@ -248,7 +275,8 @@ export async function rosterTeacherClasses(
 }
 
 /**
- * Map each Clever student to an UPchieve account.
+ * Map each Clever student to an UPchieve account, or to a pending entry when
+ * their email matches an account they haven't linked to Clever yet.
  *
  * Skips any we can't create; creation is idempotent, so the next sign-in retries them.
  */
@@ -258,13 +286,31 @@ async function resolveCleverStudents(
   schoolId: Uuid | undefined
 ) {
   const cleverStudentIdToUcId = new Map<CleverId, UcId>()
+  const pendingByCleverId = new Map<
+    CleverId,
+    PendingRosterService.PendingRosterStudentInput
+  >()
   for (const cleverStudent of cleverTeacherStudents) {
     try {
-      const ucStudent = await findOrCreateUpchieveStudent(
+      const resolved = await findOrCreateUpchieveStudent(
         cleverStudent,
         schoolId
       )
-      if (ucStudent) cleverStudentIdToUcId.set(cleverStudent.id, ucStudent.id)
+      if (resolved?.status === 'rostered') {
+        cleverStudentIdToUcId.set(cleverStudent.id, resolved.id)
+      } else if (resolved?.status === 'pending') {
+        const { first: firstName, last: lastName } = cleverStudent.name
+        // Skipped like a new student, whose account can't be made without both.
+        if (!firstName || !lastName) {
+          throw new Error('Clever student has no first or last name.')
+        }
+        pendingByCleverId.set(cleverStudent.id, {
+          cleverStudentId: cleverStudent.id,
+          userId: resolved.userId,
+          firstName,
+          lastName,
+        })
+      }
     } catch (err) {
       // TODO: return a list of students that couldn't be rostered to the teacher
       logger.warn('Skipped a Clever student while rostering a teacher.', {
@@ -274,7 +320,19 @@ async function resolveCleverStudents(
       })
     }
   }
-  return cleverStudentIdToUcId
+  return { cleverStudentIdToUcId, pendingByCleverId }
+}
+
+function pickPendingStudents(
+  cleverClass: CleverAPIService.TCleverRosterClass,
+  pendingByCleverId: Map<
+    CleverId,
+    PendingRosterService.PendingRosterStudentInput
+  >
+) {
+  return [...new Set(cleverClass.students)].flatMap(
+    (cleverStudentId) => pendingByCleverId.get(cleverStudentId) ?? []
+  )
 }
 
 export async function addCleverSchoolMapping(
@@ -295,11 +353,25 @@ async function getUpchieveSchoolFromCleverId(cleverSchoolId: string) {
   }
 }
 
+export type ResolvedCleverStudent =
+  | { status: 'rostered'; id: UcId }
+  | { status: 'pending'; userId: UcId }
+
+/**
+ * Find the UPchieve student for a Clever student, creating them if needed.
+ *
+ * If the Clever email matches an existing UPchieve account that isn't linked
+ * to this Clever student, we don't link it here: the student has to prove they
+ * own the account first. They're returned as pending so the teacher can see
+ * them until they sign in with Clever and link.
+ *
+ * Returns undefined for students we don't roster (e.g. outside grades 6-12).
+ */
 // Exported for testing.
 export async function findOrCreateUpchieveStudent(
   cleverStudent: CleverAPIService.TCleverRosterStudent,
   schoolId: Uuid | undefined
-) {
+): Promise<ResolvedCleverStudent | undefined> {
   if (
     !isStudentInValidGrade(
       CleverAPIService.parseCleverGrade(cleverStudent.roles.student.grade)
@@ -307,24 +379,24 @@ export async function findOrCreateUpchieveStudent(
   )
     return
 
-  let student = await StudentService.getStudentByCleverId(cleverStudent.id)
-  if (student) {
-    return student
+  const linkedStudent = await StudentService.getStudentByCleverId(
+    cleverStudent.id
+  )
+  if (linkedStudent) {
+    return { status: 'rostered', id: linkedStudent.id }
   }
 
   if (!cleverStudent.email) {
     return
   }
 
-  student = await StudentService.getStudentByEmail(cleverStudent.email)
-  if (student) {
-    await FederatedCredentialService.linkAccount(
-      cleverStudent.id,
-      FederatedCredentialService.Issuer.CLEVER,
-      student.id
-    )
-    return student
+  const existingStudent = await StudentService.getStudentByEmail(
+    cleverStudent.email
+  )
+  if (existingStudent) {
+    return { status: 'pending', userId: existingStudent.id }
   }
+
   const data = {
     email: cleverStudent.email,
     firstName: cleverStudent.name.first,
@@ -335,7 +407,8 @@ export async function findOrCreateUpchieveStudent(
     profileId: cleverStudent.id,
     issuer: FederatedCredentialService.Issuer.CLEVER,
   }
-  return UserCreationService.registerStudent(data, fedCred)
+  const newStudent = await UserCreationService.registerStudent(data, fedCred)
+  return { status: 'rostered', id: newStudent.id }
 }
 
 // Exported for testing.
@@ -380,9 +453,9 @@ export function categorizeStudentsInClass(
   cleverStudentsInCleverClass: CleverId[],
   cleverStudentIdToUcId: Map<CleverId, UcId>
 ) {
-  const ucStudentsInCleverClass = cleverStudentsInCleverClass
-    .map((cleverId) => cleverStudentIdToUcId.get(cleverId))
-    .filter((cleverId): cleverId is CleverId => !!cleverId)
+  const ucStudentsInCleverClass = cleverStudentsInCleverClass.flatMap(
+    (cleverId) => cleverStudentIdToUcId.get(cleverId) ?? []
+  )
 
   const ucStudentSet = new Set<UcId>(ucStudentsInUcClass)
   const cleverStudentSet = new Set<UcId>(ucStudentsInCleverClass)

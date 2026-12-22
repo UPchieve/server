@@ -31,6 +31,17 @@ ORDER BY
     first_name ASC;
 
 
+/* @name hasPendingRosterForCleverStudent */
+SELECT
+    EXISTS (
+        SELECT
+            1
+        FROM
+            pending_roster
+        WHERE
+            clever_student_id = :cleverStudentId!) AS "exists!";
+
+
 /* @name getActivePendingClassIdsForCleverStudent */
 SELECT
     pr.class_id
@@ -45,4 +56,18 @@ WHERE
 /* @name deletePendingRosterForCleverStudent */
 DELETE FROM pending_roster
 WHERE clever_student_id = :cleverStudentId!;
+
+
+/* NO KEY UPDATE makes a teacher's sync and the student's claim wait for each
+ other, and leaves FK checks from rows that reference the user unblocked. */
+/* @name lockStudentAccounts */
+SELECT
+    id
+FROM
+    users
+WHERE
+    id = ANY (:userIds!::uuid[])
+ORDER BY
+    id
+FOR NO KEY UPDATE;
 

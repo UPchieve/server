@@ -1,6 +1,6 @@
 {
   "name": "@upchieve/api-contracts",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Portable HTTP API contracts shared by UPchieve applications.",
   "type": "module",

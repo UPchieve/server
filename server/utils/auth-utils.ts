@@ -433,15 +433,14 @@ export function isSupportedSsoProvider(
   return supportedSsoProviders.has(provider as SsoProvider)
 }
 
-const ssoProviderByIssuer: Record<string, SsoProvider> = {
-  [FedCredService.Issuer.CLEVER]: 'clever',
-  [FedCredService.Issuer.CLASSLINK]: 'classlink',
-  [FedCredService.Issuer.GOOGLE]: 'google',
-}
-
 export function getSsoProviderFromIssuer(
   issuer: string
 ): SsoProvider | undefined {
+  const ssoProviderByIssuer: Record<string, SsoProvider> = {
+    [FedCredService.Issuer.CLEVER]: 'clever',
+    [FedCredService.Issuer.CLASSLINK]: 'classlink',
+    [FedCredService.Issuer.GOOGLE]: 'google',
+  }
   return ssoProviderByIssuer[issuer]
 }
 

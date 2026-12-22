@@ -66,7 +66,8 @@ export async function linkPendingSsoForUser(
 export async function getPendingLinkWithUser(session: SessionWithSsoData) {
   const link = getValidPendingLink(session)
   if (!link) return undefined
-  const user = await getUserById(link.userId, { includeDeactivated: false })
+  // A deactivated account can still sign in, so it can confirm a link too.
+  const user = await getUserById(link.userId, { includeDeactivated: true })
   if (!user) return undefined
   return { link, user }
 }

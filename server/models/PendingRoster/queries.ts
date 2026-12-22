@@ -62,6 +62,21 @@ export async function getPendingRosterForClass(
   }
 }
 
+export async function hasPendingRosterForCleverStudent(
+  cleverStudentId: string,
+  tc: TransactionClient = getClient()
+): Promise<boolean> {
+  try {
+    const [row] = await pgQueries.hasPendingRosterForCleverStudent.run(
+      { cleverStudentId },
+      tc
+    )
+    return row.exists
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
 export async function getActivePendingClassIdsForCleverStudent(
   cleverStudentId: string,
   tc: TransactionClient = getClient()
@@ -88,5 +103,17 @@ export async function deletePendingRosterForCleverStudent(
     )
   } catch (err) {
     throw new RepoDeleteError(err)
+  }
+}
+
+export async function lockStudentAccounts(
+  userIds: Uuid[],
+  tc: TransactionClient
+): Promise<void> {
+  if (!userIds.length) return
+  try {
+    await pgQueries.lockStudentAccounts.run({ userIds }, tc)
+  } catch (err) {
+    throw new RepoReadError(err)
   }
 }

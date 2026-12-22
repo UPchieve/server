@@ -4,6 +4,7 @@ import { mockApp, mockPassportMiddleware, mockRouter } from '../../mock-app'
 import { routeTeachers } from '../../../router/api/teachers'
 import * as TeacherService from '../../../services/TeacherService'
 import * as AssignmentsService from '../../../services/AssignmentsService'
+import * as PendingRosterService from '../../../services/PendingRosterService'
 import {
   buildAssignment,
   buildAssignmentPublic,
@@ -20,9 +21,11 @@ import { RoleContext } from '../../../services/UserRolesService'
 
 vi.mock(import('../../../services/TeacherService'))
 vi.mock(import('../../../services/AssignmentsService'))
+vi.mock(import('../../../services/PendingRosterService'))
 
 const mockedTeacherService = vi.mocked(TeacherService)
 const mockedAssignmentsService = vi.mocked(AssignmentsService)
+const mockedPendingRosterService = vi.mocked(PendingRosterService)
 
 let mockUser = buildUser({
   roles: ['teacher'],
@@ -186,6 +189,9 @@ describe('routeTeachers', () => {
       mockedTeacherService.getStudentsInTeacherClass.mockResolvedValueOnce(
         students
       )
+      mockedPendingRosterService.getPendingStudentsInClass.mockResolvedValueOnce(
+        []
+      )
 
       const response = await sendGet(`/api/teachers/class/${classId}/students`)
       expect(response.status).toBe(200)
@@ -196,6 +202,28 @@ describe('routeTeachers', () => {
         students: students.map((student) =>
           buildStudentUserProfilePublic(student)
         ),
+        pendingStudents: [],
+      })
+    })
+
+    test('returns pending students in teacher class', async () => {
+      const classId = getUuid()
+      const pendingStudents = [
+        { id: getUuid(), firstName: 'Ada', lastName: 'Lovelace' },
+      ]
+      mockedTeacherService.getStudentsInTeacherClass.mockResolvedValueOnce([])
+      mockedPendingRosterService.getPendingStudentsInClass.mockResolvedValueOnce(
+        pendingStudents
+      )
+
+      const response = await sendGet(`/api/teachers/class/${classId}/students`)
+      expect(response.status).toBe(200)
+      expect(
+        mockedPendingRosterService.getPendingStudentsInClass
+      ).toHaveBeenCalledWith(classId)
+      expect(response.body).toEqual({
+        students: [],
+        pendingStudents,
       })
     })
   })

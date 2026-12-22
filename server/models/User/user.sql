@@ -41,7 +41,6 @@ FROM
     users
 WHERE
     email = :email!
-    AND deactivated IS FALSE
     AND deleted IS FALSE;
 
 

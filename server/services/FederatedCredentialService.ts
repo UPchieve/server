@@ -1,5 +1,6 @@
 import { runInTransaction, TransactionClient } from '../db'
 import * as Repo from '../models/FederatedCredential'
+import * as PendingRosterService from './PendingRosterService'
 
 export enum Issuer {
   CLASSLINK = 'https://launchpad.classlink.com',
@@ -19,5 +20,8 @@ export async function linkAccount(
 ) {
   return runInTransaction(async (tc: TransactionClient) => {
     await Repo.insertFederatedCredential(profileId, issuer, userId, tc)
+    if (issuer === Issuer.CLEVER) {
+      await PendingRosterService.claimPendingCleverRoster(profileId, userId, tc)
+    }
   }, tc)
 }

@@ -10,7 +10,9 @@ import * as UserRepo from '../../models/User/queries'
 import * as CleverAPIService from '../../services/CleverAPIService'
 import * as CleverRosterService from '../../services/CleverRosterService'
 import * as FedCredService from '../../services/FederatedCredentialService'
+import * as PendingRosterService from '../../services/PendingRosterService'
 import * as RosterSisIdRepo from '../../models/RosterSisId'
+import * as PendingRosterRepo from '../../models/PendingRoster'
 import * as UserCreationService from '../../services/UserCreationService'
 import {
   RegisterStudentPayload,
@@ -231,6 +233,26 @@ export async function handleSSOStrategy(
     }
 
     if (existingFedCred) {
+      if (
+        options.isStudent(profile.userType) &&
+        profile.issuer === FedCredService.Issuer.CLEVER
+      ) {
+        try {
+          if (
+            await PendingRosterRepo.hasPendingRosterForCleverStudent(profile.id)
+          ) {
+            await PendingRosterService.claimPendingCleverRoster(
+              profile.id,
+              existingFedCred.userId
+            )
+          }
+        } catch (err) {
+          logger.error('Failed to claim pending Clever roster for student.', {
+            err,
+            userId: existingFedCred.userId,
+          })
+        }
+      }
       return signInLinkedUser(existingFedCred.userId)
     }
 
