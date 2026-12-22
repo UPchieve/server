@@ -5946,6 +5946,53 @@ COMMENT ON COLUMN upchieve.required_email_domains.updated_at IS 'not_pii';
 
 
 --
+-- Name: roster_sis_ids; Type: TABLE; Schema: upchieve; Owner: -
+--
+
+CREATE TABLE upchieve.roster_sis_ids (
+    user_id uuid NOT NULL,
+    sis_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: TABLE roster_sis_ids; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON TABLE upchieve.roster_sis_ids IS 'SIS id Clever reports for students rostered from ClassLink districts (Clever AnySchool). It matches the ClassLink SourcedId, so a ClassLink sign-in can link to the rostered account when they match.';
+
+
+--
+-- Name: COLUMN roster_sis_ids.user_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.roster_sis_ids.user_id IS 'not_pii: Foreign key to upchieve.users';
+
+
+--
+-- Name: COLUMN roster_sis_ids.sis_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.roster_sis_ids.sis_id IS 'pii: Student SIS identifier from Clever (equals the ClassLink SourcedId)';
+
+
+--
+-- Name: COLUMN roster_sis_ids.created_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.roster_sis_ids.created_at IS 'not_pii';
+
+
+--
+-- Name: COLUMN roster_sis_ids.updated_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.roster_sis_ids.updated_at IS 'not_pii';
+
+
+--
 -- Name: school_nces_metadata; Type: TABLE; Schema: upchieve; Owner: -
 --
 
@@ -13306,6 +13353,14 @@ ALTER TABLE ONLY upchieve.required_email_domains
 
 
 --
+-- Name: roster_sis_ids roster_sis_ids_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.roster_sis_ids
+    ADD CONSTRAINT roster_sis_ids_pkey PRIMARY KEY (user_id);
+
+
+--
 -- Name: school_nces_metadata school_nces_metadata_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -15651,6 +15706,14 @@ ALTER TABLE ONLY upchieve.required_email_domains
 
 
 --
+-- Name: roster_sis_ids roster_sis_ids_user_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.roster_sis_ids
+    ADD CONSTRAINT roster_sis_ids_user_id_fkey FOREIGN KEY (user_id) REFERENCES upchieve.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: school_nces_metadata school_nces_metadata_school_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -16983,6 +17046,7 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261113202123'),
     ('20261113220026'),
     ('20261123182252'),
+    ('20261124120000'),
     ('20261130152253'),
     ('20261130212257'),
     ('20261208152122'),

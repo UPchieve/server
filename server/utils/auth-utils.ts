@@ -1,4 +1,4 @@
-import { randomBytes } from 'crypto'
+import { randomBytes, randomUUID } from 'crypto'
 import bcrypt from 'bcrypt'
 import passport from 'passport'
 import { Ulid } from '../models/pgUtils'
@@ -32,9 +32,18 @@ import {
   getVolunteerPartnerOrgForRegistrationByKey,
   VolunteerPartnerOrgForRegistration,
 } from '../models/VolunteerPartnerOrg'
-import { hoursInMs } from './time-utils'
+import logger from '../logger'
+import * as FedCredService from '../services/FederatedCredentialService'
+import { hoursInMs, minutesInMs, minutesInSeconds } from './time-utils'
 import { extractUser } from '../router/extract-user'
 import { isE2eEnvironment } from './environments'
+import type {
+  TCleverSectionData,
+  TCleverStudentData,
+  TCleverRosterClass,
+  TCleverRosterStudent,
+} from '../services/CleverAPIService'
+import * as cache from '../cache'
 // Custom errors
 export class RegistrationError extends CaughtError {
   readonly httpStatus = 422
@@ -64,24 +73,25 @@ export const asCredentialData = asFactory<CredentialData>({
   password: asString,
 })
 
-export interface SessionWithSsoData extends session.Session {
-  sso?: {
-    isLogin?: boolean
-    provider?: string
-    redirect?: string
-    errorRedirect?: string
-    accountType?: Extract<UserRole, 'student' | 'volunteer' | 'teacher'>
-    userData?: Partial<
-      RegisterStudentPayload | RegisterVolunteerPayload | RegisterTeacherPayload
-    >
-    fedCredData?: {
-      profileId: string
-      issuer: string
-      validator: string
-    }
-    startedAt?: number
+export interface SsoSessionData {
+  isLogin?: boolean
+  provider?: string
+  redirect?: string
+  errorRedirect?: string
+  accountType?: Extract<UserRole, 'student' | 'volunteer' | 'teacher'>
+  userData?: Partial<
+    RegisterStudentPayload | RegisterVolunteerPayload | RegisterTeacherPayload
+  >
+  fedCredData?: {
+    profileId: string
+    issuer: string
+    validator: string
   }
+  startedAt?: number
+  pendingLink?: PendingSsoLink
 }
+
+export type SessionWithSsoData = session.Session & Partial<session.SessionData>
 
 // Use Federated Credentials to identify a user via an external provider (i.e. SSO).
 // These values should only ever come _from_ those providers, never the client
@@ -416,9 +426,33 @@ const supportedSsoProviders = new Set<SsoProvider>([
   'classlink',
 ])
 
-export function isSupportedSsoProvider(provider?: string) {
+export function isSupportedSsoProvider(
+  provider?: string
+): provider is SsoProvider {
   if (!provider) return false
   return supportedSsoProviders.has(provider as SsoProvider)
+}
+
+const ssoProviderByIssuer: Record<string, SsoProvider> = {
+  [FedCredService.Issuer.CLEVER]: 'clever',
+  [FedCredService.Issuer.CLASSLINK]: 'classlink',
+  [FedCredService.Issuer.GOOGLE]: 'google',
+}
+
+export function getSsoProviderFromIssuer(
+  issuer: string
+): SsoProvider | undefined {
+  return ssoProviderByIssuer[issuer]
+}
+
+const ssoProviderNames: Record<SsoProvider, SsoProviderNames> = {
+  clever: SsoProviderNames.CLEVER,
+  classlink: SsoProviderNames.CLASSLINK,
+  google: SsoProviderNames.GOOGLE,
+}
+
+export function getSsoProviderName(provider: SsoProvider): SsoProviderNames {
+  return ssoProviderNames[provider]
 }
 
 export function getSsoProviderFromRequest(req: Request): SsoProvider | '' {
@@ -427,7 +461,7 @@ export function getSsoProviderFromRequest(req: Request): SsoProvider | '' {
 
   if (referer?.includes('clever')) return 'clever'
   if (referer?.includes('classlink')) return 'classlink'
-  if (isSupportedSsoProvider(queryProvider)) return queryProvider as SsoProvider
+  if (isSupportedSsoProvider(queryProvider)) return queryProvider
   return ''
 }
 
@@ -447,7 +481,7 @@ export function getSsoRequestDiagnostics(req: Request) {
     ssoSessionFound:
       typeof signedCookie === 'string' && signedCookie === req.sessionID,
     ssoSessionAuthenticated: req.isAuthenticated(),
-    ssoSessionHasSsoData: !!(req.session as SessionWithSsoData).sso,
+    ssoSessionHasSsoData: !!req.session.sso,
   }
 }
 
@@ -551,6 +585,136 @@ async function checkRecaptcha(req: Request, res: Response, next: NextFunction) {
   res.status(500).json({
     err: 'Something went wrong. Please contact the UPchieve team at support@upchieve.org for help.',
   })
+}
+
+export const PENDING_SSO_LINK_TTL_MS = minutesInMs(5)
+
+export type SsoStudentData = Pick<
+  RegisterStudentPayload,
+  | 'schoolId'
+  | 'studentPartnerOrgKey'
+  | 'studentPartnerOrgSiteName'
+  | 'gradeLevel'
+>
+
+export function getSsoStudentData(
+  userData?: Partial<RegisterStudentPayload>
+): SsoStudentData | undefined {
+  if (!userData) return undefined
+  const {
+    schoolId,
+    studentPartnerOrgKey,
+    studentPartnerOrgSiteName,
+    gradeLevel,
+  } = userData
+  if (
+    !schoolId &&
+    !studentPartnerOrgKey &&
+    !studentPartnerOrgSiteName &&
+    !gradeLevel
+  )
+    return undefined
+  return {
+    schoolId,
+    studentPartnerOrgKey,
+    studentPartnerOrgSiteName,
+    gradeLevel,
+  }
+}
+
+export interface PendingSsoLink {
+  userId: string
+  profileId: string
+  issuer: string
+  provider: SsoProvider
+  redirect?: string
+  createdAt: number
+  // School/partner data from an SSO sign-up, applied once the account is linked.
+  studentData?: SsoStudentData
+  teacherRosterKey?: string
+}
+
+export function holdPendingSsoLink(
+  session: SessionWithSsoData,
+  link: Omit<PendingSsoLink, 'createdAt'>
+) {
+  session.sso = { pendingLink: { ...link, createdAt: Date.now() } }
+}
+
+export async function holdTeacherRoster(roster: {
+  classes: TCleverSectionData[]
+  students: TCleverStudentData[]
+}): Promise<string> {
+  const held: {
+    classes: TCleverRosterClass[]
+    students: TCleverRosterStudent[]
+  } = {
+    classes: roster.classes.map(({ id, name, subject, students }) => ({
+      id,
+      name,
+      subject,
+      students,
+    })),
+    students: roster.students.map(({ id, email, name, roles }) => ({
+      id,
+      email,
+      name: { first: name.first, last: name.last },
+      roles: { student: { grade: roles.student.grade } },
+    })),
+  }
+  const key = `sso-pending-teacher-roster:${randomUUID()}`
+  await cache.saveWithExpiration(key, JSON.stringify(held), minutesInSeconds(5))
+  return key
+}
+
+export async function readAndDeleteTeacherRoster(
+  key: string
+): Promise<
+  | { classes: TCleverRosterClass[]; students: TCleverRosterStudent[] }
+  | undefined
+> {
+  const value = await cache.getIfExists(key)
+  if (!value) return undefined
+  await cache.remove(key)
+  return JSON.parse(value)
+}
+
+export function getValidPendingLink(session: SessionWithSsoData) {
+  if (!session.sso?.pendingLink) return undefined
+  const link = session.sso.pendingLink
+  if (Date.now() - link.createdAt > PENDING_SSO_LINK_TTL_MS) {
+    delete session.sso.pendingLink
+    return undefined
+  }
+  return link
+}
+
+export async function linkPendingSso(
+  pending: PendingSsoLink | undefined,
+  userId: Ulid
+): Promise<SsoProvider | undefined> {
+  if (!pending) return undefined
+
+  if (pending.userId !== userId) {
+    logger.warn('Pending SSO link belongs to a different user; not linking.', {
+      pendingUserId: pending.userId,
+      userId,
+      provider: pending.provider,
+    })
+    return undefined
+  }
+
+  try {
+    await FedCredService.linkAccount(pending.profileId, pending.issuer, userId)
+    return pending.provider
+  } catch (err) {
+    logger.error('Failed to link SSO account after proving ownership.', {
+      err,
+      userId,
+      provider: pending.provider,
+    })
+    return undefined
+  }
 }
 
 export const authPassport = {

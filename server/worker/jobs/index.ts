@@ -6,6 +6,7 @@ import backfillAvailabilityHistories from '../../scripts/backfill-availability-h
 import backfillElapsedAvailability from '../../scripts/backfill-elapsed-availability'
 import backfillEmailNiceToMeetYou from '../../scripts/backfill-email-nice-to-meet-you'
 import backfillEmailVolunteerInactive from '../../scripts/backfill-email-volunteer-inactive'
+import backfillRosterSsoLinks from '../../scripts/backfill-roster-sso-links'
 import backfillStudentPosthog from '../../scripts/backfill-student-posthog'
 import backfillStudentUsersRoles from '../../scripts/backfill-student-users-roles'
 import deleteDuplicateUserSurveys from '../../scripts/delete-duplicate-user-surveys'
@@ -98,6 +99,7 @@ export const jobProcessors = {
   BackfillElapsedAvailability: backfillElapsedAvailability,
   BackfillEmailNiceToMeetYou: backfillEmailNiceToMeetYou,
   BackfillEmailVolunteersInactive: backfillEmailVolunteerInactive,
+  BackfillRosterSsoLinks: backfillRosterSsoLinks,
   BackfillSessionEndedTasks: backfillSessionEndedTasks,
   BackfillStudentAmbassadorRole: backfillStudentAmbassadorRole,
   BackfillStudentPosthog: backfillStudentPosthog,

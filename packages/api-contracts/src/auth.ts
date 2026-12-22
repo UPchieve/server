@@ -1,4 +1,3 @@
-import type { Uuid } from './shared.js'
 import type {
   SponsorOrgPublic,
   StudentPartnerOrgPublic,
@@ -9,6 +8,8 @@ import type {
   NewUserPublic,
   NewVolunteerPublic,
 } from './users.js'
+
+export type SsoProvider = 'google' | 'clever' | 'classlink'
 
 export type AuthStatusResponse = {
   authenticated: boolean
@@ -22,6 +23,7 @@ export type LogoutResponse = {
 
 export type LoginResponse = {
   user: LegacyUserPublic
+  linkedProvider?: SsoProvider
 }
 
 export type CheckCredentialResponse = {
@@ -32,8 +34,9 @@ export type NewUserResponse = {
   user: NewUserPublic
 }
 
-export type ExistingUserResponse = {
-  user: { id: Uuid }
+export type SsoLinkRequiredResponse = {
+  err: string
+  linkProvider: SsoProvider
 }
 
 export type NewVolunteerResponse = {
@@ -68,4 +71,12 @@ export type SponsorOrgsResponse = {
 
 export type ResetPasswordResponse = {
   msg: 'If an account with this email address exists then we will send a password reset email'
+}
+
+export type PendingSsoLinkResponse = {
+  provider: SsoProvider
+  email: string
+  redirect?: string
+  expiresAt: string
+  proof: 'password' | 'code' | 'none'
 }

@@ -16,6 +16,7 @@ export type ClassLinkPassportProfile = passport.Profile & {
   issuer: string
   userType: UserRole
   schoolId?: Uuid
+  sourcedId: string
 }
 
 // TODO: Centralize shared logic with CleverStrategy to helpers
@@ -58,6 +59,7 @@ export default class ClassLinkStrategy extends OAuth2Strategy {
         },
         provider: 'ClassLink',
         userType,
+        sourcedId: user.SourcedId,
       }
       return done(null, profile)
     } catch (error) {

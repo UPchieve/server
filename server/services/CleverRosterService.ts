@@ -31,6 +31,8 @@ import { numberToGradeLevel } from '../utils/grade-levels'
  */
 export async function rosterDistrict(districtId: string) {
   const accessToken = await CleverAPIService.getDistrictAccessToken(districtId)
+  const district = await CleverAPIService.getDistrict(districtId, accessToken)
+  const viaClassLink = CleverAPIService.isClassLinkDistrict(district)
   const schools = await CleverAPIService.getSchoolsInDistrict(accessToken)
 
   const upsertReport: {
@@ -92,7 +94,10 @@ export async function rosterDistrict(districtId: string) {
               lastName: s.name.last,
               email: s.email,
               gradeLevel: s.roles.student.grade,
-              cleverId: s.id,
+              cleverId: viaClassLink ? undefined : s.id,
+              sisId: viaClassLink
+                ? s.roles.student.sis_id || undefined
+                : undefined,
             }
           })
 
@@ -151,8 +156,8 @@ type UcCleverClass = TeacherClassWithStudents & {
  */
 export async function rosterTeacherClasses(
   teacherId: Ulid,
-  cleverClasses: CleverAPIService.TCleverSectionData[],
-  cleverTeacherStudents: CleverAPIService.TCleverStudentData[]
+  cleverClasses: CleverAPIService.TCleverRosterClass[],
+  cleverTeacherStudents: CleverAPIService.TCleverRosterStudent[]
 ) {
   const teacher = await TeacherService.getTeacherById(teacherId)
   if (!teacher) {
@@ -173,7 +178,7 @@ export async function rosterTeacherClasses(
     )
     const cleverClassIdToCleverClass = new Map<
       CleverId,
-      CleverAPIService.TCleverSectionData
+      CleverAPIService.TCleverRosterClass
     >(cleverClasses.map((cleverClass) => [cleverClass.id, cleverClass]))
 
     const { classesToAdd, classesToUpdate, classesToRemove } =
@@ -249,7 +254,7 @@ export async function rosterTeacherClasses(
  */
 async function resolveCleverStudents(
   teacherId: Ulid,
-  cleverTeacherStudents: CleverAPIService.TCleverStudentData[],
+  cleverTeacherStudents: CleverAPIService.TCleverRosterStudent[],
   schoolId: Uuid | undefined
 ) {
   const cleverStudentIdToUcId = new Map<CleverId, UcId>()
@@ -292,7 +297,7 @@ async function getUpchieveSchoolFromCleverId(cleverSchoolId: string) {
 
 // Exported for testing.
 export async function findOrCreateUpchieveStudent(
-  cleverStudent: CleverAPIService.TCleverStudentData,
+  cleverStudent: CleverAPIService.TCleverRosterStudent,
   schoolId: Uuid | undefined
 ) {
   if (
@@ -336,7 +341,7 @@ export async function findOrCreateUpchieveStudent(
 // Exported for testing.
 export function categorizeTeacherClasses(
   ucClasses: Map<CleverId, TeacherClass>,
-  cleverClasses: Map<CleverId, CleverAPIService.TCleverSectionData>
+  cleverClasses: Map<CleverId, CleverAPIService.TCleverRosterClass>
 ) {
   const ucClassKeys = [...ucClasses.keys()]
   const cleverClassKeys = [...cleverClasses.keys()]
@@ -353,7 +358,7 @@ export function categorizeTeacherClasses(
 
 async function addCleverClass(
   teacherId: Ulid,
-  cleverClass: CleverAPIService.TCleverSectionData,
+  cleverClass: CleverAPIService.TCleverRosterClass,
   tc: TransactionClient
 ) {
   const topicName = CleverAPIService.getTopicFromCleverSubject(

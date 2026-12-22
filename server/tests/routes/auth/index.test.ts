@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest'
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import request, { Response } from 'supertest'
 import { Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import passport from 'passport'
@@ -11,6 +11,7 @@ import * as UserRolesService from '../../../services/UserRolesService'
 import * as UserAction from '../../../models/UserAction'
 import * as UserQueries from '../../../models/User/queries'
 import * as LegacyUser from '../../../models/User/legacy-user'
+import * as AccountVerificationClient from '../../../clients/twilio'
 import {
   buildCreatedVolunteer,
   buildLegacyUser,
@@ -23,7 +24,7 @@ import {
   getLastName,
 } from '../../mocks/generate'
 import { mockApp, mockPassportMiddleware } from '../../mock-app'
-import { ACCOUNT_USER_ACTIONS } from '../../../constants'
+import { ACCOUNT_USER_ACTIONS, VERIFICATION_METHOD } from '../../../constants'
 import { RoleContext } from '../../../services/UserRolesService'
 import { AppUser } from '../../types'
 import { getUuid } from '../../../models/pgUtils'
@@ -45,6 +46,7 @@ vi.mock(import('../../../services/UserRolesService'), async () => {
 vi.mock(import('../../../models/UserAction'))
 vi.mock(import('../../../models/User/queries'))
 vi.mock(import('../../../models/User/legacy-user'))
+vi.mock(import('../../../clients/twilio'))
 vi.mock(import('../../../router/auth/passport-auth-middleware'))
 vi.mock(import('../../../logger'))
 vi.mock<{ default: Partial<typeof import('passport')> }>(
@@ -101,6 +103,7 @@ const mockedUserRolesService = vi.mocked(UserRolesService)
 const mockedUserAction = vi.mocked(UserAction)
 const mockedUserQueries = vi.mocked(UserQueries)
 const mockedLegacyUser = vi.mocked(LegacyUser)
+const mockedAccountVerificationClient = vi.mocked(AccountVerificationClient)
 const mockedPassport = vi.mocked(passport)
 const mockedLogger = vi.mocked(logger)
 
@@ -115,8 +118,17 @@ function mockGetUser() {
   return mockUser
 }
 
+// SSO data to seed into each request's session, and the last session a route saw.
+let mockSso: Record<string, unknown> | undefined
+let lastSession: { sso?: any } | undefined
+
 const app = mockApp()
 app.use(mockPassportMiddleware(mockGetUser, asyncLogin, asyncLogout, vi.fn()))
+app.use((req, _res, next) => {
+  if (mockSso) (req.session as unknown as { sso?: unknown }).sso = mockSso
+  lastSession = req.session as unknown as { sso?: any }
+  next()
+})
 AuthRouter.routes(app)
 
 const agent = request.agent(app)
@@ -156,6 +168,8 @@ describe('AuthRouter.routes', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     mockUser = buildUser()
+    mockSso = undefined
+    lastSession = undefined
     asyncLogin.mockReset()
     asyncLogout.mockReset()
     asyncLogin.mockResolvedValue(undefined)
@@ -293,6 +307,31 @@ describe('AuthRouter.routes', () => {
       expect(mockedUserRolesService.switchActiveRole).not.toHaveBeenCalled()
       expect(response.body).toEqual({
         user: buildLegacyUserPublic(user),
+      })
+    })
+
+    test('links a SSO sign-in and returns the provider', async () => {
+      const user = buildLegacyUser()
+      mockedLegacyUser.getLegacyUserObject.mockResolvedValueOnce(user)
+      const pendingLink = {
+        userId: user.id,
+        profileId: 'classlink-profile-1',
+        issuer: 'https://launchpad.classlink.com',
+        provider: 'classlink',
+        createdAt: Date.now(),
+      }
+      mockSso = { pendingLink }
+
+      const response = await sendPost('/login', {
+        email: user.email,
+        password,
+        linkPendingSso: true,
+      })
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({
+        user: buildLegacyUserPublic(user),
+        linkedProvider: 'classlink',
       })
     })
   })
@@ -438,6 +477,35 @@ describe('AuthRouter.routes', () => {
         ])
       })
     })
+
+    describe('email matched an existing account', () => {
+      const PENDING_LINK = {
+        userId: 'existing-user-id',
+        profileId: 'provider-profile-1',
+        issuer: 'https://clever.com',
+        studentData: { schoolId: 'school-1' },
+      }
+
+      test('redirects to login and holds the SSO sign-in in the session', async () => {
+        mockSso = { provider: 'clever', redirect: '/dashboard' }
+        mockAuthenticateResult(null, false, { pendingLink: PENDING_LINK })
+
+        const response = await sendCallback()
+
+        expect(response.status).toBe(302)
+        const location = new URL(response.header.location, 'http://localhost')
+        expect(location.pathname).toBe('/login')
+        expect(location.searchParams.get('linkProvider')).toBe('clever')
+        expect(lastSession?.sso).toEqual({
+          pendingLink: {
+            ...PENDING_LINK,
+            provider: 'clever',
+            redirect: '/dashboard',
+            createdAt: expect.any(Number),
+          },
+        })
+      })
+    })
   })
 
   describe('POST /auth/register/checkcred', () => {
@@ -458,6 +526,237 @@ describe('AuthRouter.routes', () => {
     })
   })
 
+  describe('GET /auth/sso/pending-link', () => {
+    const userId = getUuid()
+    const email = 'linked-student@example.org'
+    const createdAt = new Date('2026-11-04T12:00:00Z').getTime()
+
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: [
+          'Date',
+          'hrtime',
+          'performance',
+          'queueMicrotask',
+          'clearImmediate',
+          'setInterval',
+          'clearInterval',
+          'setTimeout',
+          'clearTimeout',
+        ],
+      })
+      vi.setSystemTime(createdAt + 1000)
+      mockSso = {
+        pendingLink: {
+          userId,
+          profileId: 'classlink-student-1',
+          issuer: 'https://launchpad.classlink.com',
+          provider: 'classlink',
+          redirect: '/dashboard',
+          createdAt,
+        },
+      }
+      mockedUserQueries.getUserById.mockResolvedValue({
+        id: userId,
+        email,
+        isAdmin: false,
+      } as Awaited<ReturnType<typeof UserQueries.getUserById>>)
+      mockedUserQueries.getUserForPassport.mockResolvedValue({
+        id: userId,
+        email,
+      })
+      mockedUserQueries.getUserVerificationByEmail.mockResolvedValue({
+        id: userId,
+        email,
+        emailVerified: false,
+        phoneVerified: false,
+        verified: false,
+      })
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    test('describes the hold and asks for an emailed code when the account has no password', async () => {
+      const response = await sendGet('/sso/pending-link')
+
+      expect(response.status).toBe(200)
+      expect(response.body).toEqual({
+        provider: 'classlink',
+        email,
+        proof: 'code',
+        redirect: '/dashboard',
+        expiresAt: new Date(createdAt + 5 * 60 * 1000).toISOString(),
+      })
+    })
+  })
+
+  describe('POST /auth/sso/pending-link/send-code', () => {
+    const userId = getUuid()
+    const email = 'linked-student@example.org'
+
+    beforeEach(() => {
+      mockSso = {
+        pendingLink: {
+          userId,
+          profileId: 'classlink-student-1',
+          issuer: 'https://launchpad.classlink.com',
+          provider: 'classlink',
+          createdAt: Date.now(),
+        },
+      }
+      // No password and a verified email, so the proof is an emailed code.
+      mockedUserQueries.getUserById.mockResolvedValue({
+        id: userId,
+        email,
+        firstName: 'Sam',
+        isAdmin: false,
+      } as Awaited<ReturnType<typeof UserQueries.getUserById>>)
+      mockedUserQueries.getUserForPassport.mockResolvedValue({
+        id: userId,
+        email,
+      })
+      mockedUserQueries.getUserVerificationByEmail.mockResolvedValue({
+        id: userId,
+        email,
+        emailVerified: true,
+        phoneVerified: false,
+        verified: true,
+      })
+    })
+
+    test("emails a code to the held account's email", async () => {
+      const response = await sendPost('/sso/pending-link/send-code')
+
+      expect(response.status).toBe(200)
+      expect(
+        mockedAccountVerificationClient.sendVerification
+      ).toHaveBeenCalledWith(email, VERIFICATION_METHOD.EMAIL, 'Sam', userId)
+    })
+
+    test('returns 400 without sending a code when the account has a password', async () => {
+      mockedUserQueries.getUserForPassport.mockResolvedValue({
+        id: userId,
+        email,
+        password: 'hashed',
+      })
+
+      const response = await sendPost('/sso/pending-link/send-code')
+
+      expect(response.status).toBe(400)
+      expect(
+        mockedAccountVerificationClient.sendVerification
+      ).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('POST /auth/sso/pending-link/confirm-code', () => {
+    const userId = getUuid()
+    const email = 'linked-student@example.org'
+
+    beforeEach(() => {
+      mockSso = {
+        pendingLink: {
+          userId,
+          profileId: 'classlink-student-1',
+          issuer: 'https://launchpad.classlink.com',
+          provider: 'classlink',
+          createdAt: Date.now(),
+        },
+      }
+      mockedUserQueries.getUserById.mockResolvedValue({
+        id: userId,
+        email,
+        isAdmin: false,
+      } as Awaited<ReturnType<typeof UserQueries.getUserById>>)
+      mockedUserQueries.getUserForPassport.mockResolvedValue({
+        id: userId,
+        email,
+      })
+      mockedUserQueries.getUserVerificationByEmail.mockResolvedValue({
+        id: userId,
+        email,
+        emailVerified: true,
+        phoneVerified: false,
+        verified: true,
+      })
+    })
+
+    describe('when the code is correct', () => {
+      const studentData = {
+        schoolId: 'school-1',
+        studentPartnerOrgKey: 'partner-x',
+      }
+
+      beforeEach(() => {
+        ;(
+          mockSso as { pendingLink: Record<string, unknown> }
+        ).pendingLink.studentData = studentData
+        mockedAccountVerificationClient.confirmVerification.mockResolvedValueOnce(
+          true
+        )
+        mockedLegacyUser.getLegacyUserObject.mockResolvedValueOnce(
+          buildLegacyUser({ id: userId })
+        )
+      })
+
+      test('links, applies the sign-up data, verifies the email and logs the user in', async () => {
+        const response = await sendPost('/sso/pending-link/confirm-code', {
+          code: '123456',
+        })
+
+        expect(response.status).toBe(200)
+        expect(response.body.linkedProvider).toBe('classlink')
+        expect(mockedUserCreationService.upsertStudent).toHaveBeenCalledWith({
+          ...studentData,
+          userId,
+        })
+        expect(asyncLogin).toHaveBeenCalledWith({ id: userId, isAdmin: false })
+      })
+    })
+
+    test('returns 400 without checking the code when the account has a password', async () => {
+      mockedUserQueries.getUserForPassport.mockResolvedValue({
+        id: userId,
+        email,
+        password: 'hashed',
+      })
+
+      const response = await sendPost('/sso/pending-link/confirm-code', {
+        code: '123456',
+      })
+
+      expect(response.status).toBe(400)
+      expect(
+        mockedAccountVerificationClient.confirmVerification
+      ).not.toHaveBeenCalled()
+      expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+      expect(asyncLogin).not.toHaveBeenCalled()
+    })
+
+    test('rejects a wrong code without linking or logging in', async () => {
+      mockedAccountVerificationClient.confirmVerification.mockResolvedValueOnce(
+        false
+      )
+
+      const response = await sendPost('/sso/pending-link/confirm-code', {
+        code: '123456',
+      })
+
+      expect(response.status).toBe(400)
+      expect(response.body.err).toBe(
+        "That code didn't work. Please enter the most recent code we emailed you."
+      )
+      expect(
+        mockedAccountVerificationClient.confirmVerification
+      ).toHaveBeenCalledWith(email, '123456')
+      expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+      expect(asyncLogin).not.toHaveBeenCalled()
+      expect(mockedUserAction.createAccountAction).not.toHaveBeenCalled()
+    })
+  })
+
   describe('POST /auth/register/student', () => {
     test('registers a student and logs them in when password is present', async () => {
       const student = buildNewUser({ userType: 'student' })
@@ -473,6 +772,74 @@ describe('AuthRouter.routes', () => {
       expect(mockedUserCreationService.registerStudent).toHaveBeenCalledTimes(1)
       expect(asyncLogin).toHaveBeenCalledWith(student)
       expect(response.body).toEqual({ user: student })
+    })
+
+    describe('when an SSO sign-up has no provider email', () => {
+      const studentId = getUuid()
+      const fedCredData = {
+        profileId: 'clever-student-1',
+        issuer: 'https://clever.com',
+        validator: 'session-validator',
+      }
+
+      beforeEach(() => {
+        mockSso = { fedCredData, redirect: '/join-class/ABC123' }
+      })
+
+      test('holds the SSO identity instead of linking when the typed email matches an existing student', async () => {
+        mockedStudentService.getStudentByEmail.mockResolvedValueOnce({
+          id: studentId,
+        } as Awaited<ReturnType<typeof StudentService.getStudentByEmail>>)
+
+        const response = await sendPost('/register/student', {
+          email: 'existing@example.org',
+          firstName: 'Sam',
+          lastName: getLastName(),
+          validator: fedCredData.validator,
+        })
+
+        expect(response.status).toBe(409)
+        expect(response.body).toEqual({
+          err: 'You already have an UPchieve account with this email. Sign in to connect it to Clever.',
+          linkProvider: 'clever',
+        })
+        expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+        expect(asyncLogin).not.toHaveBeenCalled()
+        expect(mockedUserCreationService.registerStudent).not.toHaveBeenCalled()
+        expect(lastSession?.sso).toEqual({
+          pendingLink: {
+            userId: studentId,
+            profileId: fedCredData.profileId,
+            issuer: fedCredData.issuer,
+            provider: 'clever',
+            redirect: '/join-class/ABC123',
+            createdAt: expect.any(Number),
+          },
+        })
+      })
+
+      test('registers a new student with the SSO identity when the typed email is new', async () => {
+        const student = buildNewUser({ userType: 'student' })
+        mockedStudentService.getStudentByEmail.mockResolvedValueOnce(undefined)
+        mockedUserCreationService.registerStudent.mockResolvedValueOnce(student)
+
+        const response = await sendPost('/register/student', {
+          email: student.email,
+          firstName: student.firstName,
+          lastName: getLastName(),
+          validator: fedCredData.validator,
+        })
+
+        expect(response.status).toBe(200)
+        const [, fedCred] =
+          mockedUserCreationService.registerStudent.mock.calls[0]
+        expect(fedCred).toEqual({
+          profileId: fedCredData.profileId,
+          issuer: fedCredData.issuer,
+        })
+        expect(asyncLogin).toHaveBeenCalledWith(student)
+        expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+      })
     })
 
     test('registers a student without login when password is not present', async () => {

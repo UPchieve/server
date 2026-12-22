@@ -45,6 +45,13 @@ export class AuthRedirect {
     return this.baseRedirect + '/sign-up/student/account?' + params.toString()
   }
 
+  static linkAccountRedirect(provider: string) {
+    const params = new URLSearchParams({
+      linkProvider: provider,
+    })
+    return this.baseRedirect + '/login?' + params.toString()
+  }
+
   static failureRedirect(
     isLogin: boolean,
     provider: string,

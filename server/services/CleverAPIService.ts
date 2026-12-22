@@ -1,4 +1,4 @@
-import axios, { AxiosRequestConfig } from 'axios'
+import axios, { AxiosRequestConfig, AxiosResponse } from 'axios'
 import config from '../config'
 import { ISOString, SUBJECT_TYPES } from '../constants'
 
@@ -18,7 +18,7 @@ type TCleverManyResponse<T> = {
   links: TCleverLinks
 }
 
-type TCleverLinkType = 'self' | 'canonical'
+type TCleverLinkType = 'self' | 'canonical' | 'next'
 type TCleverLinks = Array<{
   rel: TCleverLinkType
   uri: string
@@ -73,11 +73,17 @@ type TCleverDistrict = {
   data: Array<{
     id: string
     created: ISOString
-    owner: Object
+    owner: { type: string; id: string }
     access_token: string
     scopes: string[]
   }>
   links: TCleverLinks
+}
+
+export type TCleverDistrictData = {
+  id: string
+  name: string
+  sis_type?: string
 }
 
 type TCleverSchools = {
@@ -186,6 +192,16 @@ export type TCleverSectionData = {
   id: string // This section (i.e. class) ID.
 }
 
+// Only store what we need in Redis
+export type TCleverRosterStudent = Pick<TCleverStudentData, 'id' | 'email'> & {
+  name: Pick<TCleverStudentData['name'], 'first' | 'last'>
+  roles: { student: Pick<TCleverStudentData['roles']['student'], 'grade'> }
+}
+export type TCleverRosterClass = Pick<
+  TCleverSectionData,
+  'id' | 'name' | 'subject' | 'students'
+>
+
 export type UPchieveSchoolId = string
 
 export async function getDistrictAccessToken(
@@ -200,6 +216,27 @@ export async function getDistrictAccessToken(
   )
 
   return response.data.data[0].access_token
+}
+
+type ConnectedDistrict = { districtId: string; accessToken: string }
+
+export async function getConnectedDistricts(): Promise<ConnectedDistrict[]> {
+  const districts: ConnectedDistrict[] = []
+  let url: string | undefined = OAUTH_BASE_URI + '?owner_type=district'
+  while (url) {
+    const response: AxiosResponse<TCleverDistrict> = await axios.get(url, {
+      headers: createBasicAuthHeader(),
+    })
+    for (const token of response.data.data) {
+      districts.push({
+        districtId: token.owner.id,
+        accessToken: token.access_token,
+      })
+    }
+    const next = response.data.links?.find((link) => link.rel === 'next')
+    url = next ? new URL(next.uri, OAUTH_BASE_URI).toString() : undefined
+  }
+  return districts
 }
 
 /*
@@ -238,11 +275,36 @@ export async function getUserProfile(
 /*
  * @accessToken for district.
  */
+export async function getDistrict(
+  districtId: string,
+  accessToken: string
+): Promise<TCleverDistrictData> {
+  const url = API_BASE_URI + '/districts/' + districtId
+  return cleverGetSingle<TCleverDistrictData>(url, accessToken)
+}
+
+/**
+ * Whether Clever syncs this district from ClassLink (Clever AnySchool). Its
+ * students sign in with ClassLink, not Clever.
+ */
+export function isClassLinkDistrict(district: TCleverDistrictData) {
+  return !!district.sis_type?.toLowerCase().startsWith('classlink')
+}
+
+/*
+ * @accessToken for district.
+ */
 export async function getSchoolsInDistrict(
   accessToken: string
 ): Promise<TCleverSchoolData[]> {
-  const url = API_BASE_URI + '/schools'
-  return cleverGetMany<TCleverSchoolData>(url, accessToken)
+  const schools: TCleverSchoolData[] = []
+  for await (const page of cleverPages<TCleverSchoolData>(
+    API_BASE_URI + '/schools?limit=500',
+    accessToken
+  )) {
+    schools.push(...page)
+  }
+  return schools
 }
 
 /*
@@ -273,6 +335,23 @@ export async function getStudentsInSchool(
     '/users?primary=true&role=student&limit=500' +
     (startingAfterId ? `&starting_after=${startingAfterId}` : '')
   return cleverGetMany<TCleverStudentData>(url, accessToken)
+}
+
+/*
+ * Each page of a school's students, until Clever has no more.
+ * @accessToken for district.
+ */
+export function getStudentPagesInSchool(
+  cleverSchoolId: string,
+  accessToken: string
+): AsyncGenerator<TCleverStudentData[]> {
+  return cleverPages<TCleverStudentData>(
+    API_BASE_URI +
+      '/schools/' +
+      cleverSchoolId +
+      '/users?primary=true&role=student&limit=500',
+    accessToken
+  )
 }
 
 export async function getTeacherClasses(
@@ -362,4 +441,24 @@ async function cleverGetMany<T>(
     headers: createBearerAuthHeader(accessToken),
   })
   return response.data.data.map((d) => d.data)
+}
+
+/**
+ * Pages through a Clever list endpoint with `starting_after`, yielding each
+ * page until one comes back empty. `url` must already have a query string.
+ */
+async function* cleverPages<T extends { id: string }>(
+  url: string,
+  accessToken: string
+): AsyncGenerator<T[]> {
+  let startingAfter: string | undefined
+  while (true) {
+    const page = await cleverGetMany<T>(
+      url + (startingAfter ? `&starting_after=${startingAfter}` : ''),
+      accessToken
+    )
+    if (!page.length) return
+    yield page
+    startingAfter = page[page.length - 1].id
+  }
 }

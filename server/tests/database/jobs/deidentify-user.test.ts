@@ -160,6 +160,24 @@ describe('deidentifyUserJob', () => {
     expect(totpAfter.rowCount).toBe(0)
   })
 
+  test('hard deletes records in roster_sis_ids', async () => {
+    const user = await createTestUser(client)
+    const userId = user.id
+
+    await client.query(
+      'INSERT INTO upchieve.roster_sis_ids (user_id, sis_id) VALUES ($1, $2)',
+      [userId, 'test-sis-id']
+    )
+
+    await deidentifyUserJob(createJob(userId))
+
+    const rosterSisIdsAfter = await client.query(
+      'SELECT * FROM upchieve.roster_sis_ids WHERE user_id = $1',
+      [userId]
+    )
+    expect(rosterSisIdsAfter.rowCount).toBe(0)
+  })
+
   test('hard deletes records in users_schools', async () => {
     const user = await createTestUser(client)
     const userId = user.id

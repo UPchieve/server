@@ -7746,6 +7746,14 @@ COPY upchieve.required_email_domains (id, domain, volunteer_partner_org_id, crea
 
 
 --
+-- Data for Name: roster_sis_ids; Type: TABLE DATA; Schema: upchieve; Owner: admin
+--
+
+COPY upchieve.roster_sis_ids (user_id, sis_id, created_at, updated_at) FROM stdin;
+\.
+
+
+--
 -- Data for Name: school_nces_metadata; Type: TABLE DATA; Schema: upchieve; Owner: admin
 --
 

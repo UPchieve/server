@@ -25,12 +25,14 @@ import * as StudentPartnerOrgRepo from '../models/StudentPartnerOrg'
 import { createUPFByUserId } from '../models/UserProductFlags'
 import { createAccountAction } from '../models/UserAction'
 import * as SignUpSourceRepo from '../models/SignUpSource'
+import * as RosterSisIdRepo from '../models/RosterSisId'
 import { ACCOUNT_USER_ACTIONS, USER_ROLES_TYPE } from '../constants/user'
 import { STUDENT_EVENTS, USER_EVENTS, USER_ROLES } from '../constants'
 import { emitter } from './EventsService'
 import { GetStudentPartnerOrgResult } from '../models/StudentPartnerOrg'
 import { insertFederatedCredential } from '../models/FederatedCredential'
 import * as AuthService from './AuthService'
+import * as FederatedCredentialService from './FederatedCredentialService'
 import { verifyEligibility } from './EligibilityService'
 import * as TeacherService from './TeacherService'
 import {
@@ -54,6 +56,7 @@ import { Issuer } from './FederatedCredentialService'
 
 export interface RosterStudentPayload {
   cleverId?: string
+  sisId?: string
   email: string
   firstName: string
   gradeLevel: string
@@ -223,6 +226,19 @@ export async function rosterPartnerStudents(
               schoolId,
             }
             await upsertStudent(studentData, tc)
+
+            if (student.cleverId) {
+              await FederatedCredentialService.linkAccount(
+                student.cleverId,
+                FederatedCredentialService.Issuer.CLEVER,
+                user.id,
+                tc
+              )
+            }
+
+            if (student.sisId) {
+              await RosterSisIdRepo.saveRosterSisId(user.id, student.sisId, tc)
+            }
 
             if (user.isCreated) {
               newUsers.push({ passwordResetToken, ...user })

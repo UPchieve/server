@@ -10,14 +10,16 @@ import * as UserRepo from '../../models/User/queries'
 import * as CleverAPIService from '../../services/CleverAPIService'
 import * as CleverRosterService from '../../services/CleverRosterService'
 import * as FedCredService from '../../services/FederatedCredentialService'
+import * as RosterSisIdRepo from '../../models/RosterSisId'
 import * as UserCreationService from '../../services/UserCreationService'
 import {
   RegisterStudentPayload,
+  getSsoStudentData,
   RegisterTeacherPayload,
   RegisterVolunteerPayload,
-  SessionWithSsoData,
   SsoProviderNames,
   verifyPassword,
+  holdTeacherRoster,
 } from '../../utils/auth-utils'
 import { isDevEnvironment } from '../../utils/environments'
 import { maskEmail } from '../../utils/mask-contact'
@@ -135,6 +137,8 @@ type SSOProfile = passport.Profile & {
     students: CleverAPIService.TCleverStudentData[]
   }
   gradeLevel?: GRADES
+  // ClassLink only: the student's SIS id, the second half of profile.id.
+  sourcedId?: string
 }
 
 type SSOHandlerOptions = {
@@ -147,6 +151,25 @@ type SSOHandlerOptions = {
     classes: CleverAPIService.TCleverSectionData[],
     students: CleverAPIService.TCleverStudentData[]
   ) => Promise<void>
+}
+
+/**
+ * Whether this ClassLink sign-in is the student the Clever district sync
+ * rostered into this account: its SourcedId matches the sis_id saved for them.
+ */
+async function isRosteredClassLinkStudent(
+  profile: SSOProfile,
+  userId: Uuid,
+  options: SSOHandlerOptions
+) {
+  if (
+    profile.issuer !== FedCredService.Issuer.CLASSLINK ||
+    !options.isStudent(profile.userType) ||
+    !profile.sourcedId
+  )
+    return false
+  const sisId = await RosterSisIdRepo.getRosterSisIdForUser(userId)
+  return !!sisId && sisId === profile.sourcedId
 }
 
 /** Roster the teacher's classes, logging any failure so it never refuses the sign-in. */
@@ -178,14 +201,14 @@ export async function handleSSOStrategy(
   options: SSOHandlerOptions
 ) {
   try {
-    const { userData } = (req.session as SessionWithSsoData).sso ?? {}
+    const { userData } = req.session.sso ?? {}
     // Check if the user already has used SSO provider.
     const existingFedCred = await FedCredService.getFedCredForUser(
       profile.id,
       profile.issuer
     )
 
-    if (existingFedCred) {
+    const signInLinkedUser = async (userId: Uuid) => {
       if (userData && options.isStudent(profile.userType)) {
         const data = {
           schoolId: (userData as RegisterStudentPayload).schoolId,
@@ -193,7 +216,7 @@ export async function handleSSOStrategy(
             .studentPartnerOrgKey,
           studentPartnerOrgSiteName: (userData as RegisterStudentPayload)
             .studentPartnerOrgSiteName,
-          userId: existingFedCred.userId,
+          userId,
           gradeLevel:
             profile.gradeLevel ??
             (userData as RegisterStudentPayload).gradeLevel,
@@ -202,9 +225,13 @@ export async function handleSSOStrategy(
         await UserCreationService.upsertStudent(data)
       } else if (options.isTeacher(profile.userType)) {
         // Always update the teacher's classes whenever they sign in.
-        await rosterTeacher(existingFedCred.userId, profile, options)
+        await rosterTeacher(userId, profile, options)
       }
-      return done(null, { id: existingFedCred.userId })
+      return done(null, { id: userId })
+    }
+
+    if (existingFedCred) {
+      return signInLinkedUser(existingFedCred.userId)
     }
 
     const firstName = profile.name?.givenName
@@ -233,29 +260,62 @@ export async function handleSSOStrategy(
     // the provider's email: userData.email comes from the browser.
     const existingUser = await getUserVerificationByEmails(email)
 
-    if (existingUser && existingUser.emailVerified) {
-      if (userData && options.isStudent(profile.userType)) {
-        const data = {
-          schoolId: (userData as RegisterStudentPayload).schoolId,
-          studentPartnerOrgKey: (userData as RegisterStudentPayload)
-            .studentPartnerOrgKey,
-          studentPartnerOrgSiteName: (userData as RegisterStudentPayload)
-            .studentPartnerOrgSiteName,
-          userId: existingUser.id,
-          gradeLevel:
-            profile.gradeLevel ??
-            (userData as RegisterStudentPayload).gradeLevel,
-        }
-        await UserCreationService.upsertStudent(data)
-      } else if (options.isTeacher(profile.userType)) {
-        await rosterTeacher(existingUser.id, profile, options)
-      }
+    // A ClassLink district rostered through Clever: the sync saved this
+    // student's sis_id, so a matching SourcedId proves it's the same student.
+    if (
+      existingUser &&
+      (await isRosteredClassLinkStudent(profile, existingUser.id, options))
+    ) {
       await FedCredService.linkAccount(
         profile.id,
         profile.issuer,
         existingUser.id
       )
-      return done(null, { id: existingUser.id })
+      return signInLinkedUser(existingUser.id)
+    }
+
+    // Whether or not the user is verified, we should still have them log in to prove
+    // the account belongs to them via password or emailed code
+    if (existingUser) {
+      let teacherRosterKey: string | undefined
+      if (
+        options.isTeacher(profile.userType) &&
+        options.rosterTeacherFn &&
+        profile.teacher
+      ) {
+        try {
+          teacherRosterKey = await holdTeacherRoster({
+            classes: profile.teacher.classes,
+            students: profile.teacher.students,
+          })
+        } catch (err) {
+          // No need to throw an error; classes will roster on their next Clever sign-in.
+          logger.error('Failed to hold teacher roster for SSO link.', {
+            err,
+            userId: existingUser.id,
+          })
+        }
+      }
+
+      return done(null, false, {
+        pendingLink: {
+          userId: existingUser.id,
+          profileId: profile.id,
+          issuer: profile.issuer,
+          studentData:
+            userData && options.isStudent(profile.userType)
+              ? getSsoStudentData({
+                  ...userData,
+                  gradeLevel:
+                    profile.gradeLevel ??
+                    ('gradeLevel' in userData
+                      ? userData.gradeLevel
+                      : undefined),
+                })
+              : undefined,
+          teacherRosterKey,
+        },
+      })
     }
 
     // If the user doesn't exist, register them.
@@ -353,12 +413,11 @@ export function addPassportAuthMiddleware() {
         profile: passport.Profile,
         done: Function
       ) {
-        const { isLogin } = (req.session as SessionWithSsoData).sso ?? {}
+        const { isLogin } = req.session.sso ?? {}
         if (isLogin) {
           return passportLoginUser(profile, issuer, done)
         } else {
-          const { accountType, userData } =
-            (req.session as SessionWithSsoData).sso ?? {}
+          const { accountType, userData } = req.session.sso ?? {}
           return passportRegisterUser(
             profile,
             issuer,

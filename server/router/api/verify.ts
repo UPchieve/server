@@ -9,6 +9,47 @@ import { authPassport } from '../../utils/auth-utils'
 import type { Request, Response } from 'express'
 import type { ConfirmVerificationResponse } from '@upchieve/api-contracts/verify'
 
+export function resSendVerificationError(res: Response, err: unknown) {
+  let message =
+    'We were unable to send you a verification code. Please contact the UPchieve team at support@upchieve.org for help.'
+  let status = 500
+
+  if (err instanceof TwilioError) {
+    logger.error('Twilio verification error', {
+      err,
+    })
+
+    if (err.status === 429) {
+      status = 429
+      message =
+        "You've made too many attempts for a verification code. Please wait 10 minutes before requesting a new one."
+    }
+  } else if (err instanceof AlreadyInUseError) {
+    message = err.message
+    status = 400
+  }
+
+  resError(res, new Error(message), status)
+}
+
+export function resConfirmVerificationError(res: Response, err: unknown) {
+  logger.error('Twilio confirm verfication error', {
+    err,
+  })
+
+  let status = 500
+  let message =
+    'Please double-check your verification code. If the problem persists, please contact the UPchieve team at support@upchieve.org for help.'
+
+  if (err instanceof TwilioError && err.status === 404) {
+    status = 400
+    message =
+      'The code has expired. Please request a new verification code and try again.'
+  }
+
+  resError(res, new Error(message), status)
+}
+
 const sendVerificationCommon = async (
   req: Request,
   res: Response<void>
@@ -20,26 +61,7 @@ const sendVerificationCommon = async (
     await VerificationService.initiateVerification(user, data)
     res.sendStatus(200)
   } catch (err) {
-    let message =
-      'We were unable to send you a verification code. Please contact the UPchieve team at support@upchieve.org for help.'
-    let status = 500
-
-    if (err instanceof TwilioError) {
-      logger.error('Twilio verification error', {
-        err,
-      })
-
-      if (err.status === 429) {
-        status = 429
-        message =
-          "You've made too many attempts for a verification code. Please wait 10 minutes before requesting a new one."
-      }
-    } else if (err instanceof AlreadyInUseError) {
-      message = err.message
-      status = 400
-    }
-
-    resError(res, new Error(message), status)
+    resSendVerificationError(res, err)
   }
 }
 export function routeVerify(router: Router) {
@@ -75,21 +97,7 @@ export function routeVerify(router: Router) {
       )
       res.json({ success: isVerified })
     } catch (err) {
-      logger.error('Twilio confirm verfication error', {
-        err,
-      })
-
-      let status = 500
-      let message =
-        'Please double-check your verification code. If the problem persists, please contact the UPchieve team at support@upchieve.org for help.'
-
-      if (err instanceof TwilioError && err.status === 404) {
-        status = 400
-        message =
-          'The code has expired. Please request a new verification code and try again.'
-      }
-
-      resError(res, new Error(message), status)
+      resConfirmVerificationError(res, err)
     }
   })
 }

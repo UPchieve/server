@@ -9,28 +9,69 @@ import {
 import * as FedCredService from '../../../services/FederatedCredentialService'
 import * as UserCreationService from '../../../services/UserCreationService'
 import * as UserRepo from '../../../models/User/queries'
+import * as RosterSisIdRepo from '../../../models/RosterSisId'
+import type { ClassLinkPassportProfile } from '../../../router/auth/classlink-strategy'
 import { SsoProviderNames } from '../../../utils/auth-utils'
+import * as cache from '../../../cache'
+import logger from '../../../logger'
 import { GRADES } from '../../../constants'
 import { buildNewUser } from '../../mocks/generate'
 
 vi.mock(import('../../../models/User/queries'))
+vi.mock(import('../../../models/RosterSisId'))
 vi.mock(import('../../../services/FederatedCredentialService'))
 vi.mock(import('../../../services/UserCreationService'))
 vi.mock(import('../../../logger'))
+// A factory so the real module (and its Redis connection) is never loaded.
+vi.mock(import('../../../cache'), () => ({
+  saveWithExpiration: vi.fn(),
+  getIfExists: vi.fn(),
+  remove: vi.fn(),
+}))
 
 const mockedFedCredService = vi.mocked(FedCredService)
 const mockedUserCreationService = vi.mocked(UserCreationService)
 const mockedUserRepo = vi.mocked(UserRepo)
+const mockedRosterSisIdRepo = vi.mocked(RosterSisIdRepo)
+const mockedCache = vi.mocked(cache)
+const mockedLogger = vi.mocked(logger)
 
 const rosterTeacherFn = vi.fn()
 
 const TEACHER_ID = 'teacher-user-id'
 const CLEVER_TEACHER_PROFILE = {
+  id: 'clever-teacher-1',
+  issuer: 'https://clever.com',
   name: { givenName: 'A', familyName: 'Teacher' },
   emails: [{ value: 'teacher@example.edu' }],
   provider: 'Clever',
   userType: 'teacher',
-  teacher: {},
+  schoolId: 'school-uuid',
+  teacher: {
+    classes: [
+      {
+        id: 'cc-1',
+        name: 'CleverClass1',
+        subject: 'math',
+        students: ['cs-1'],
+        sis_id: 'section-sis-1',
+      },
+    ],
+    students: [
+      {
+        id: 'cs-1',
+        email: 'student@district.example.org',
+        name: { first: 'Nova', last: 'Rostered', middle: 'M' },
+        roles: {
+          student: {
+            grade: '9',
+            dob: '04/17/2011',
+            location: { address: '121 Example Ave', zip: '11201' },
+          },
+        },
+      },
+    ],
+  },
 } as unknown as TCleverPassportProfile
 
 async function signInWithClever() {
@@ -48,6 +89,158 @@ async function signInWithClever() {
   )
   return done
 }
+
+describe('SSO sign-in for a student whose email matches an existing account', () => {
+  const STUDENT_ID = 'student-user-id'
+  const STUDENT_PROFILE = {
+    ...CLEVER_TEACHER_PROFILE,
+    id: 'clever-student-1',
+    userType: 'student',
+    teacher: undefined,
+  } as unknown as TCleverPassportProfile
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
+    mockedUserRepo.getUserVerificationByEmail.mockResolvedValue({
+      id: STUDENT_ID,
+      email: 'teacher@example.edu',
+      emailVerified: false,
+      phoneVerified: false,
+      verified: false,
+    })
+  })
+
+  async function signInAsStudent(
+    userData?: Record<string, unknown>,
+    profile = STUDENT_PROFILE
+  ) {
+    const done = vi.fn()
+    await handleSSOStrategy(
+      { session: { sso: { userData } } } as unknown as Request,
+      profile,
+      done,
+      {
+        providerName: SsoProviderNames.CLEVER,
+        isStudent: () => true,
+        isTeacher: () => false,
+      }
+    )
+    return done
+  }
+
+  test('keeps school and partner data from the sign-up on the hold', async () => {
+    const done = await signInAsStudent({
+      email: 'typed@example.org',
+      schoolId: 'school-1',
+      studentPartnerOrgKey: 'partner-x',
+      studentPartnerOrgSiteName: 'Site A',
+    })
+
+    expect(done).toHaveBeenCalledWith(null, false, {
+      pendingLink: {
+        userId: STUDENT_ID,
+        profileId: STUDENT_PROFILE.id,
+        issuer: STUDENT_PROFILE.issuer,
+        studentData: {
+          schoolId: 'school-1',
+          studentPartnerOrgKey: 'partner-x',
+          studentPartnerOrgSiteName: 'Site A',
+        },
+      },
+    })
+    expect(mockedUserCreationService.upsertStudent).not.toHaveBeenCalled()
+    expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+  })
+
+  test('holds without student data when the sign-in had none', async () => {
+    const done = await signInAsStudent(undefined, {
+      ...STUDENT_PROFILE,
+      gradeLevel: CLEVER_GRADE,
+    })
+
+    expect(done).toHaveBeenCalledWith(null, false, {
+      pendingLink: {
+        userId: STUDENT_ID,
+        profileId: STUDENT_PROFILE.id,
+        issuer: STUDENT_PROFILE.issuer,
+        studentData: undefined,
+      },
+    })
+  })
+})
+
+describe('ClassLink sign-in for a student rostered through Clever', () => {
+  const STUDENT_ID = 'rostered-student-id'
+  const CLASSLINK_STUDENT_PROFILE = {
+    id: '1355:sourced-id-1',
+    sourcedId: 'sourced-id-1',
+    issuer: 'https://launchpad.classlink.com',
+    name: { givenName: 'A', familyName: 'Student' },
+    emails: [{ value: 'student@district.org' }],
+    provider: 'ClassLink',
+    userType: 'student',
+  } as unknown as ClassLinkPassportProfile
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
+    mockedUserRepo.getUserVerificationByEmail.mockResolvedValue({
+      id: STUDENT_ID,
+      email: 'student@district.org',
+      emailVerified: true,
+      phoneVerified: false,
+      verified: true,
+    })
+  })
+
+  async function signInWithClassLink() {
+    const done = vi.fn()
+    await handleSSOStrategy(
+      { session: {} } as Request,
+      CLASSLINK_STUDENT_PROFILE,
+      done,
+      {
+        providerName: SsoProviderNames.CLASSLINK,
+        isStudent: () => true,
+        isTeacher: () => false,
+      }
+    )
+    return done
+  }
+
+  test('links and signs in when the SourcedId matches the saved sis_id', async () => {
+    mockedRosterSisIdRepo.getRosterSisIdForUser.mockResolvedValue(
+      'sourced-id-1'
+    )
+
+    const done = await signInWithClassLink()
+
+    expect(mockedFedCredService.linkAccount).toHaveBeenCalledWith(
+      CLASSLINK_STUDENT_PROFILE.id,
+      CLASSLINK_STUDENT_PROFILE.issuer,
+      STUDENT_ID
+    )
+    expect(done).toHaveBeenCalledWith(null, { id: STUDENT_ID })
+  })
+
+  test('holds the sign-in when the SourcedId does not match', async () => {
+    mockedRosterSisIdRepo.getRosterSisIdForUser.mockResolvedValue(
+      'someone-else'
+    )
+
+    const done = await signInWithClassLink()
+
+    expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+    expect(done).toHaveBeenCalledWith(
+      null,
+      false,
+      expect.objectContaining({
+        pendingLink: expect.objectContaining({ userId: STUDENT_ID }),
+      })
+    )
+  })
+})
 
 describe('Clever SSO teacher sign-in when rostering fails', () => {
   beforeEach(() => {
@@ -76,27 +269,6 @@ describe('Clever SSO teacher sign-in when rostering fails', () => {
     expect(done).toHaveBeenCalledWith(null, { id: TEACHER_ID })
   })
 
-  test('links and signs in a teacher with a verified email', async () => {
-    mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
-    mockedUserRepo.getUserVerificationByEmail.mockResolvedValue({
-      id: TEACHER_ID,
-      email: 'teacher@example.edu',
-      emailVerified: true,
-      phoneVerified: false,
-      verified: true,
-    })
-
-    const done = await signInWithClever()
-
-    expect(rosterTeacherFn).toHaveBeenCalled()
-    expect(mockedFedCredService.linkAccount).toHaveBeenCalledWith(
-      CLEVER_TEACHER_PROFILE.id,
-      CLEVER_TEACHER_PROFILE.issuer,
-      TEACHER_ID
-    )
-    expect(done).toHaveBeenCalledWith(null, { id: TEACHER_ID })
-  })
-
   test('registers and signs in a brand new teacher', async () => {
     mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
     mockedUserRepo.getUserVerificationByEmail.mockResolvedValue(undefined)
@@ -112,10 +284,87 @@ describe('Clever SSO teacher sign-in when rostering fails', () => {
     const done = await signInWithClever()
 
     expect(rosterTeacherFn).toHaveBeenCalled()
+    expect(mockedCache.saveWithExpiration).not.toHaveBeenCalled()
     expect(done).toHaveBeenCalledWith(
       null,
       expect.objectContaining({ id: TEACHER_ID })
     )
+  })
+})
+
+describe('Clever teacher roster while the sign-in is held', () => {
+  const EXISTING_TEACHER = {
+    id: TEACHER_ID,
+    email: 'teacher@example.edu',
+    emailVerified: true,
+    phoneVerified: false,
+    verified: true,
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
+    mockedUserRepo.getUserVerificationByEmail.mockResolvedValue(
+      EXISTING_TEACHER
+    )
+  })
+
+  test('keeps the Clever classes and students in Redis for the length of the hold', async () => {
+    const done = await signInWithClever()
+
+    expect(mockedCache.saveWithExpiration).toHaveBeenCalledWith(
+      expect.stringMatching(/^sso-pending-teacher-roster:/),
+      JSON.stringify({
+        classes: [
+          {
+            id: 'cc-1',
+            name: 'CleverClass1',
+            subject: 'math',
+            students: ['cs-1'],
+          },
+        ],
+        students: [
+          {
+            id: 'cs-1',
+            email: 'student@district.example.org',
+            name: { first: 'Nova', last: 'Rostered' },
+            roles: { student: { grade: '9' } },
+          },
+        ],
+      }),
+      5 * 60
+    )
+    const [rosterKey] = mockedCache.saveWithExpiration.mock.calls[0]
+    expect(done).toHaveBeenCalledWith(null, false, {
+      pendingLink: expect.objectContaining({
+        userId: TEACHER_ID,
+        teacherRosterKey: rosterKey,
+      }),
+    })
+    expect(rosterTeacherFn).not.toHaveBeenCalled()
+  })
+
+  test('does not hold a roster for a Clever teacher with no class data', async () => {
+    const done = vi.fn()
+    await handleSSOStrategy(
+      { session: {} } as Request,
+      {
+        ...CLEVER_TEACHER_PROFILE,
+        teacher: undefined,
+      } as TCleverPassportProfile,
+      done,
+      {
+        providerName: SsoProviderNames.CLEVER,
+        isStudent: () => false,
+        isTeacher: () => true,
+        rosterTeacherFn,
+      }
+    )
+
+    expect(mockedCache.saveWithExpiration).not.toHaveBeenCalled()
+    expect(done).toHaveBeenCalledWith(null, false, {
+      pendingLink: expect.objectContaining({ teacherRosterKey: undefined }),
+    })
   })
 })
 
@@ -389,7 +638,7 @@ describe('SSO student grade level', () => {
     })
 
     test.each(GRADE_SOURCES)(
-      'sets %s',
+      'holds %s',
       async (_description, providerName, profile, formGrade, expectedGrade) => {
         const done = await studentSignInWithSso(providerName, profile, {
           gradeLevel: formGrade,
@@ -418,7 +667,7 @@ describe('SSO student grade level', () => {
     })
   })
 
-  describe('student linked by email', () => {
+  describe('student whose email matches an existing account', () => {
     beforeEach(() => {
       mockedFedCredService.getFedCredForUser.mockResolvedValue(undefined)
       mockedUserRepo.getUserVerificationByEmail.mockResolvedValue({
@@ -431,23 +680,21 @@ describe('SSO student grade level', () => {
     })
 
     test.each(GRADE_SOURCES)(
-      'sets %s',
+      'holds %s',
       async (_description, providerName, profile, formGrade, expectedGrade) => {
         const done = await studentSignInWithSso(providerName, profile, {
           gradeLevel: formGrade,
         })
 
-        expect(mockedFedCredService.linkAccount).toHaveBeenCalledWith(
-          profile.id,
-          profile.issuer,
-          STUDENT_ID
-        )
+        // Linking waits for the user to prove the account is theirs, so the
+        // grade is kept on the hold and applied once they link.
+        expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
         expect(mockedUserCreationService.registerStudent).not.toHaveBeenCalled()
-        expect(mockedUserCreationService.upsertStudent).toHaveBeenCalledTimes(1)
-        expect(
-          mockedUserCreationService.upsertStudent.mock.calls[0][0].gradeLevel
-        ).toBe(expectedGrade)
-        expect(done).toHaveBeenCalledWith(null, { id: STUDENT_ID })
+        expect(mockedUserCreationService.upsertStudent).not.toHaveBeenCalled()
+        const [, user, info] = done.mock.calls[0]
+        expect(user).toBe(false)
+        expect(info.pendingLink.userId).toBe(STUDENT_ID)
+        expect(info.pendingLink.studentData?.gradeLevel).toBe(expectedGrade)
       }
     )
   })

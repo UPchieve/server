@@ -153,6 +153,15 @@ export async function initiateVerification(
     )
   }
 
+  await sendVerificationCode(sendTo, verificationMethod, firstName, userId)
+}
+
+export async function sendVerificationCode(
+  sendTo: string,
+  verificationMethod: VERIFICATION_METHOD,
+  firstName: string,
+  userId: Ulid
+): Promise<void> {
   try {
     await AccountVerificationClient.sendVerification(
       sendTo,
@@ -167,11 +176,40 @@ export async function initiateVerification(
     }
     logger.error('Failed to send Twilio verification code.', {
       err,
-      ...logData,
+      userId,
+      verificationMethod,
     })
     throw new TwilioError(
       error.message ?? 'Could not send verification',
       error.status
+    )
+  }
+}
+
+export async function checkVerificationCode(
+  sendTo: string,
+  verificationCode: string
+): Promise<boolean> {
+  const VERIFICATION_CODE_LENGTH = 6
+  if (
+    verificationCode.length !== VERIFICATION_CODE_LENGTH ||
+    isNaN(Number(verificationCode))
+  )
+    throw new InputError('Must enter a valid 6-digit validation code')
+
+  try {
+    return await AccountVerificationClient.confirmVerification(
+      sendTo,
+      verificationCode
+    )
+  } catch (err) {
+    const error = err as {
+      message: string
+      status: number
+    }
+    throw new TwilioError(
+      error.message ?? 'Could not confirm verification code',
+      error.status ?? 500
     )
   }
 }
@@ -234,33 +272,10 @@ export async function confirmVerification(
     initialVerificationMethod
   )
 
-  // Validate code
-  const VERIFICATION_CODE_LENGTH = 6
-  if (
-    verificationCode.length !== VERIFICATION_CODE_LENGTH ||
-    isNaN(Number(verificationCode))
-  )
-    throw new InputError('Must enter a valid 6-digit validation code')
-
   const shouldSendOnboardingEmails = forSignup ?? true
   const isPhoneVerification = verificationMethod === VERIFICATION_METHOD.SMS
 
-  let isVerified: boolean = false
-  try {
-    isVerified = await AccountVerificationClient.confirmVerification(
-      sendTo,
-      verificationCode
-    )
-  } catch (err) {
-    const error = err as {
-      message: string
-      status: number
-    }
-    throw new TwilioError(
-      error.message ?? 'Could not confirm verification code',
-      error.status ?? 500
-    )
-  }
+  const isVerified = await checkVerificationCode(sendTo, verificationCode)
 
   if (isVerified) {
     if (verificationType === VERIFICATION_TYPE.EMAIL_FOR_PROXY_EMAIL)

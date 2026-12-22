@@ -7,6 +7,7 @@ import {
   upsertStudent,
 } from '../../../services/UserCreationService'
 import { ACCOUNT_USER_ACTIONS, USER_ROLES } from '../../../constants'
+import * as RosterSisIdRepo from '../../../models/RosterSisId'
 import { InputError } from '../../../models/Errors'
 import {
   buildRosterStudent,
@@ -46,6 +47,7 @@ vi.mock(import('../../../models/UserSessionMetrics/queries'))
 vi.mock(import('../../../models/UserProductFlags/queries'))
 vi.mock(import('../../../models/UserAction/queries'))
 vi.mock(import('../../../models/FederatedCredential/queries'))
+vi.mock(import('../../../models/RosterSisId'))
 vi.mock(import('../../../models/UsersSchools'))
 vi.mock(import('../../../models/UsersGradeLevels'))
 vi.mock(import('../../../services/AuthService'))
@@ -54,6 +56,8 @@ vi.mock(import('../../../services/MailService'))
 vi.mock(import('../../../services/ReferralService'))
 vi.mock(import('../../../services/TeacherService'))
 vi.mock(import('../../../utils/auth-utils'))
+
+const mockedRosterSisIdRepo = vi.mocked(RosterSisIdRepo)
 
 describe('rosterPartnerStudents', () => {
   beforeAll(() => installAuthAndSignupMocks('Roster'))
@@ -175,6 +179,36 @@ describe('rosterPartnerStudents', () => {
       expect(mockedUPFRepo.createUPFByUserId).not.toHaveBeenCalled()
       expect(mockedUserActionRepo.createAccountAction).not.toHaveBeenCalled()
       expect(mockedStudentRepo.upsertStudentProfile).toHaveBeenCalled()
+    })
+  })
+
+  describe('ids from the Clever district sync', () => {
+    test('links an existing account to its Clever id', async () => {
+      const rosterStudent = buildRosterStudent({ cleverId: 'clever-student-1' })
+      mockUpsertedUser(rosterStudent, { id: 'user-1', isCreated: false })
+
+      await rosterPartnerStudents([rosterStudent], 'school-1', false)
+
+      expect(mockedFedCredRepo.insertFederatedCredential).toHaveBeenCalledWith(
+        'clever-student-1',
+        'https://clever.com',
+        'user-1',
+        expect.toBeTransactionClient()
+      )
+    })
+
+    test('saves the sis_id instead of a Clever link for ClassLink districts', async () => {
+      const rosterStudent = buildRosterStudent({ sisId: 'sourced-id-1' })
+      mockUpsertedUser(rosterStudent, { id: 'user-2', isCreated: false })
+
+      await rosterPartnerStudents([rosterStudent], 'school-1', false)
+
+      expect(mockedRosterSisIdRepo.saveRosterSisId).toHaveBeenCalledWith(
+        'user-2',
+        'sourced-id-1',
+        expect.toBeTransactionClient()
+      )
+      expect(mockedFedCredRepo.insertFederatedCredential).not.toHaveBeenCalled()
     })
   })
 })

@@ -14,7 +14,26 @@ import {
   buildTeacherClassWithStudents,
 } from '../mocks/generate'
 import { GRADES } from '../../constants'
+import * as SchoolRepo from '../../models/School'
+import * as SchoolService from '../../services/SchoolService'
 
+vi.mock(import('../../services/CleverAPIService'), async () => {
+  const actual = await vi.importActual<
+    typeof import('../../services/CleverAPIService')
+  >('../../services/CleverAPIService')
+  return {
+    ...actual,
+    getDistrictAccessToken: vi.fn(),
+    getDistrict: vi.fn(),
+    getSchoolsInDistrict: vi.fn(),
+    getStudentsInSchool: vi.fn(),
+  }
+})
+const mockedCleverAPIService = vi.mocked(CleverAPIService)
+vi.mock(import('../../models/School'))
+const mockedSchoolRepo = vi.mocked(SchoolRepo)
+vi.mock(import('../../services/SchoolService'))
+const mockedSchoolService = vi.mocked(SchoolService)
 vi.mock(import('../../services/FederatedCredentialService'))
 const mockedFedCredService = FederatedCredentialService
 vi.mock(import('../../services/StudentService'))
@@ -25,6 +44,72 @@ vi.mock(import('../../services/TeacherService'))
 const mockedTeacherService = vi.mocked(TeacherService)
 vi.mock(import('../../services/UserCreationService'))
 const mockedUserCreationService = vi.mocked(UserCreationService)
+
+describe('rosterDistrict', () => {
+  const cleverStudent = {
+    id: 'clever-student-1',
+    email: 'student@district.org',
+    name: { first: 'A', last: 'Student' },
+    roles: { student: { grade: '9', sis_id: 'sourced-id-1' } },
+  } as unknown as CleverAPIService.TCleverStudentData
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockedCleverAPIService.getDistrictAccessToken.mockResolvedValue('token')
+    mockedCleverAPIService.getSchoolsInDistrict.mockResolvedValue([
+      { id: 'clever-school-1' },
+    ] as unknown as Awaited<
+      ReturnType<typeof CleverAPIService.getSchoolsInDistrict>
+    >)
+    mockedCleverAPIService.getStudentsInSchool
+      .mockResolvedValueOnce([cleverStudent])
+      .mockResolvedValueOnce([])
+    mockedSchoolRepo.getUpchieveSchoolIdFromCleverId.mockResolvedValue(
+      'uc-school-1'
+    )
+    mockedSchoolService.getSchool.mockResolvedValue({
+      id: 'uc-school-1',
+    } as unknown as Awaited<ReturnType<typeof SchoolService.getSchool>>)
+    mockedUserCreationService.rosterPartnerStudents.mockResolvedValue({
+      created: [],
+      updated: [],
+      deactivated: [],
+      failed: [],
+    } as unknown as Awaited<
+      ReturnType<typeof UserCreationService.rosterPartnerStudents>
+    >)
+  })
+
+  test('passes the Clever id for a Clever district', async () => {
+    mockedCleverAPIService.getDistrict.mockResolvedValue({
+      id: 'district-1',
+      name: 'Clever District',
+      sis_type: 'clever',
+    })
+
+    await CleverRosterService.rosterDistrict('district-1')
+
+    const [students] =
+      mockedUserCreationService.rosterPartnerStudents.mock.calls[0]
+    expect(students[0].cleverId).toBe('clever-student-1')
+    expect(students[0].sisId).toBeUndefined()
+  })
+
+  test('sends the sis_id instead of the Clever id for a ClassLink district', async () => {
+    mockedCleverAPIService.getDistrict.mockResolvedValue({
+      id: 'district-2',
+      name: 'ClassLink District',
+      sis_type: 'classlink-oneroster-api-v1p1',
+    })
+
+    await CleverRosterService.rosterDistrict('district-2')
+
+    const [students] =
+      mockedUserCreationService.rosterPartnerStudents.mock.calls[0]
+    expect(students[0].cleverId).toBeUndefined()
+    expect(students[0].sisId).toBe('sourced-id-1')
+  })
+})
 
 describe('rosterTeacherClasses', () => {
   beforeEach(() => {

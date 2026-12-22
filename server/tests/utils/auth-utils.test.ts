@@ -17,15 +17,36 @@ import {
   verifyPassword,
   RegistrationError,
   authPassport,
+  holdPendingSsoLink,
+  getValidPendingLink,
+  linkPendingSso,
+  holdTeacherRoster,
+  readAndDeleteTeacherRoster,
+  PENDING_SSO_LINK_TTL_MS,
+  type PendingSsoLink,
+  type SessionWithSsoData,
 } from '../../utils/auth-utils'
 import { InputError, NotAllowedError } from '../../models/Errors'
 import * as RecaptchaService from '../../services/RecaptchaService'
 import * as EmailDomainBlocklist from '../../models/EmailDomainBlocklist'
 import { RoleContext } from '../../services/UserRolesService'
+import * as FedCredService from '../../services/FederatedCredentialService'
+import logger from '../../logger'
+import * as cache from '../../cache'
 
 vi.mock(import('../../services/RecaptchaService'))
 vi.mock(import('../../models/EmailDomainBlocklist'))
+vi.mock(import('../../services/FederatedCredentialService'))
+vi.mock(import('../../logger'))
+vi.mock(import('../../cache'), () => ({
+  saveWithExpiration: vi.fn(),
+  getIfExists: vi.fn(),
+  remove: vi.fn(),
+}))
 const mockedEmailDomainBlocklist = vi.mocked(EmailDomainBlocklist)
+const mockedFedCredService = vi.mocked(FedCredService)
+const mockedLogger = vi.mocked(logger)
+const mockedCache = vi.mocked(cache)
 
 describe('name validator', () => {
   test('accepts two valid names', async () => {
@@ -266,6 +287,129 @@ describe('authPassport', () => {
       await authPassport.checkRecaptcha(req, mockRes as any, nextMock)
       expect(nextMock).not.toHaveBeenCalled()
       expect(mockRes.status).toHaveBeenCalledWith(500)
+    })
+  })
+})
+
+describe('pending SSO link', () => {
+  const NOW = new Date('2026-10-21T12:00:00Z').getTime()
+  const USER_ID = 'held-user-id'
+  const LINK = {
+    userId: USER_ID,
+    profileId: 'classlink-profile-1',
+    issuer: 'https://launchpad.classlink.com',
+    provider: 'classlink' as const,
+    redirect: '/dashboard',
+  }
+
+  function sessionWith(sso?: SessionWithSsoData['sso']) {
+    return { sso } as SessionWithSsoData
+  }
+
+  function heldLink(createdAt: number): PendingSsoLink {
+    return { ...LINK, createdAt }
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  describe('holdPendingSsoLink', () => {
+    test('stores the link with the time it was held', () => {
+      const session = sessionWith()
+
+      holdPendingSsoLink(session, LINK)
+
+      expect(session.sso).toEqual({ pendingLink: { ...LINK, createdAt: NOW } })
+    })
+  })
+
+  describe('getValidPendingLink', () => {
+    test('returns the hold while it is under 5 minutes old', () => {
+      const link = heldLink(NOW - PENDING_SSO_LINK_TTL_MS + 1000)
+      const session = sessionWith({ pendingLink: link })
+
+      expect(getValidPendingLink(session)).toEqual(link)
+      expect(session.sso?.pendingLink).toEqual(link)
+    })
+
+    test('returns undefined and deletes the hold once it is over 5 minutes old', () => {
+      const session = sessionWith({
+        pendingLink: heldLink(NOW - PENDING_SSO_LINK_TTL_MS - 1),
+      })
+
+      expect(getValidPendingLink(session)).toBeUndefined()
+      expect(session.sso?.pendingLink).toBeUndefined()
+    })
+  })
+
+  describe('readAndDeleteTeacherRoster', () => {
+    test('returns the roster holdTeacherRoster saved and deletes it', async () => {
+      const roster = {
+        classes: [
+          {
+            id: 'section-1',
+            name: 'Algebra',
+            subject: 'math',
+            students: ['student-1'],
+          },
+        ],
+        students: [
+          {
+            id: 'student-1',
+            email: 'student@district.example.org',
+            name: { first: 'Nova', last: 'Rostered' },
+            roles: { student: { grade: '9' } },
+          },
+        ],
+      } as unknown as Parameters<typeof holdTeacherRoster>[0]
+
+      const key = await holdTeacherRoster(roster)
+      const [, saved] = mockedCache.saveWithExpiration.mock.calls[0]
+      mockedCache.getIfExists.mockResolvedValue(saved)
+
+      expect(await readAndDeleteTeacherRoster(key)).toEqual(roster)
+      expect(mockedCache.getIfExists).toHaveBeenCalledWith(key)
+      expect(mockedCache.remove).toHaveBeenCalledWith(key)
+    })
+  })
+
+  describe('linkPendingSso', () => {
+    test('returns undefined when there is no hold', async () => {
+      expect(await linkPendingSso(undefined, USER_ID)).toBeUndefined()
+      expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+    })
+
+    test('links the SSO identity for the user and returns the provider', async () => {
+      const result = await linkPendingSso(heldLink(NOW), USER_ID)
+
+      expect(mockedFedCredService.linkAccount).toHaveBeenCalledWith(
+        LINK.profileId,
+        LINK.issuer,
+        USER_ID
+      )
+      expect(result).toBe('classlink')
+    })
+
+    test('does not link when the hold belongs to a different user', async () => {
+      const result = await linkPendingSso(heldLink(NOW), 'some-other-user-id')
+
+      expect(result).toBeUndefined()
+      expect(mockedFedCredService.linkAccount).not.toHaveBeenCalled()
+      expect(mockedLogger.warn).toHaveBeenCalledWith(
+        'Pending SSO link belongs to a different user; not linking.',
+        {
+          pendingUserId: USER_ID,
+          userId: 'some-other-user-id',
+          provider: 'classlink',
+        }
+      )
     })
   })
 })

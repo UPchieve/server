@@ -1,7 +1,6 @@
 import { Express, Router, Request, Response } from 'express'
 import passport from 'passport'
 import * as AuthService from '../../services/AuthService'
-import * as FedCredService from '../../services/FederatedCredentialService'
 import * as StudentService from '../../services/StudentService'
 import * as UserCreationService from '../../services/UserCreationService'
 import { switchActiveRole } from '../../services/UserRolesService'
@@ -15,8 +14,15 @@ import {
   isSupportedSsoProvider,
   registerStudentValidator,
   registerTeacherValidator,
-  SessionWithSsoData,
   SsoRequestDiagnostics,
+  PendingSsoLink,
+  SsoProvider,
+  PENDING_SSO_LINK_TTL_MS,
+  getValidPendingLink,
+  holdPendingSsoLink,
+  getSsoProviderFromIssuer,
+  getSsoProviderName,
+  getSsoStudentData,
 } from '../../utils/auth-utils'
 import { InputError, LookupError } from '../../models/Errors'
 import { resError } from '../res-error'
@@ -27,7 +33,11 @@ import logger from '../../logger'
 import { getLegacyUserObject } from '../../models/User/legacy-user'
 import { extractUser } from '../extract-user'
 import config from '../../config'
-import { ACCOUNT_USER_ACTIONS, GRADES } from '../../constants'
+import {
+  ACCOUNT_USER_ACTIONS,
+  GRADES,
+  VERIFICATION_METHOD,
+} from '../../constants'
 import { createAccountAction } from '../../models/UserAction'
 import { AuthRedirect } from './auth-redirect'
 import { v4 as uuidv4 } from 'uuid'
@@ -36,7 +46,7 @@ import { toLegacyUserPublic } from '../../contracts/users.mappers'
 import type {
   AuthStatusResponse,
   CheckCredentialResponse,
-  ExistingUserResponse,
+  SsoLinkRequiredResponse,
   LoginResponse,
   LogoutResponse,
   NewUserResponse,
@@ -48,6 +58,7 @@ import type {
   StudentPartnerOrgsResponse,
   VolunteerPartnerOrgResponse,
   VolunteerPartnerOrgsResponse,
+  PendingSsoLinkResponse,
 } from '@upchieve/api-contracts/auth'
 import {
   toNewUserPublic,
@@ -58,6 +69,12 @@ import {
   toStudentPartnerOrgPublic,
   toVolunteerPartnerOrgPublic,
 } from '../../contracts/partner-orgs.mappers'
+import * as SsoLinkService from '../../services/SsoLinkService'
+import * as VerificationService from '../../services/VerificationService'
+import {
+  resConfirmVerificationError,
+  resSendVerificationError,
+} from '../api/verify'
 
 async function trackLoggedIn(userId: Ulid, ipAddress?: string) {
   await createAccountAction({
@@ -67,7 +84,12 @@ async function trackLoggedIn(userId: Ulid, ipAddress?: string) {
   })
 }
 
-type SsoCallbackOutcome = 'success' | 'restart' | 'needsEmail' | 'failed'
+type SsoCallbackOutcome =
+  | 'success'
+  | 'restart'
+  | 'needsEmail'
+  | 'needsLink'
+  | 'failed'
 
 function logSsoCallback(
   ssoProvider: string,
@@ -141,11 +163,26 @@ export function routes(app: Express) {
     }
   })
 
+  type LoginLocals = { pendingLink?: PendingSsoLink }
+
   router.route('/login').post(
+    // Read any SSO hold before passport regenerates the session on login.
+    function (req: Request, res: Response<unknown, LoginLocals>, next) {
+      if (req.body?.linkPendingSso === true) {
+        res.locals.pendingLink = getValidPendingLink(req.session)
+      }
+      next()
+    },
+
     passport.authenticate('local'),
     // If successfully authed, return user object (otherwise 401 is returned from middleware).
-    async function (req: Request, res: Response<LoginResponse>) {
+    async function (req: Request, res: Response<LoginResponse, LoginLocals>) {
       const user = await getLegacyUserObject(extractUser(req).id)
+
+      const linkedProvider = await SsoLinkService.linkPendingSsoForUser(
+        res.locals.pendingLink,
+        user.id
+      )
 
       if (
         req.body?.forceLoginWithRole &&
@@ -160,7 +197,7 @@ export function routes(app: Express) {
       }
 
       await trackLoggedIn(user.id, req.ip || '')
-      res.json({ user: toLegacyUserPublic(user) })
+      res.json({ user: toLegacyUserPublic(user), linkedProvider })
     }
   )
 
@@ -176,7 +213,7 @@ export function routes(app: Express) {
       return
     }
 
-    const session = req.session as SessionWithSsoData
+    const session = req.session
     const previousStartedAt = session.sso?.startedAt
     const startedAt = Date.now()
     logger.info('SSO start', {
@@ -219,7 +256,7 @@ export function routes(app: Express) {
       redirect = '',
       errorRedirect = '',
       userData = {},
-    } = (req.session as SessionWithSsoData).sso ?? {}
+    } = req.session.sso ?? {}
     if (!provider || !isSupportedSsoProvider(provider)) {
       const reason = `Unknown provider: ${provider}`
       logSsoCallback(provider, 'failed', reason, diagnostics)
@@ -263,11 +300,31 @@ export function routes(app: Express) {
           lastName?: string
           gradeLevel?: GRADES
           errorMessage?: string
+          pendingLink?: Pick<
+            PendingSsoLink,
+            | 'userId'
+            | 'profileId'
+            | 'issuer'
+            | 'studentData'
+            | 'teacherRosterKey'
+          >
         }
       ) {
+        //The email matched an existing account
+        //Hold the SSO sign-in and have user prove the account is theirs
+        if (data?.pendingLink) {
+          holdPendingSsoLink(req.session, {
+            ...data.pendingLink,
+            provider,
+            redirect,
+          })
+          logSsoCallback(provider, 'needsLink')
+          return res.redirect(AuthRedirect.linkAccountRedirect(provider))
+        }
+
         if (data?.profileId && data?.issuer) {
           const validator = getUuid()
-          ;(req.session as SessionWithSsoData).sso = {
+          req.session.sso = {
             fedCredData: {
               profileId: data.profileId,
               issuer: data.issuer,
@@ -282,6 +339,7 @@ export function routes(app: Express) {
               // which we'd want when the SSO provider doesn't give us one.
               ...(data.gradeLevel && { gradeLevel: data.gradeLevel }),
             },
+            redirect,
           }
           logSsoCallback(provider, 'needsEmail')
           return res.redirect(AuthRedirect.emailRedirect(validator))
@@ -318,6 +376,105 @@ export function routes(app: Express) {
     )(req, res)
   })
 
+  router.route('/sso/pending-link').get(async function (
+    req,
+    res: Response<PendingSsoLinkResponse>
+  ) {
+    try {
+      const pending = await SsoLinkService.getPendingLinkWithUser(req.session)
+      if (!pending) return res.sendStatus(404)
+      const { link, user } = pending
+
+      const proof = await SsoLinkService.getPendingLinkProof(user)
+
+      res.json({
+        provider: link.provider,
+        email: user.email,
+        proof,
+        redirect: link.redirect,
+        expiresAt: new Date(
+          link.createdAt + PENDING_SSO_LINK_TTL_MS
+        ).toISOString(),
+      })
+    } catch (err) {
+      resError(res, err)
+    }
+  })
+
+  router.route('/sso/pending-link/send-code').post(async function (
+    req,
+    res: Response<void>
+  ) {
+    try {
+      const pending = await SsoLinkService.getPendingLinkWithUser(req.session)
+      if (!pending) {
+        return res.sendStatus(404)
+      }
+      const { user } = pending
+
+      if ((await SsoLinkService.getPendingLinkProof(user)) !== 'code') {
+        return res.sendStatus(400)
+      }
+
+      await VerificationService.sendVerificationCode(
+        user.email,
+        VERIFICATION_METHOD.EMAIL,
+        user.firstName,
+        user.id
+      )
+      res.sendStatus(200)
+    } catch (err) {
+      resSendVerificationError(res, err)
+    }
+  })
+
+  router.route('/sso/pending-link/confirm-code').post(async function (
+    req,
+    res: Response<LoginResponse>
+  ) {
+    try {
+      const pending = await SsoLinkService.getPendingLinkWithUser(req.session)
+      if (!pending) return res.sendStatus(404)
+      const { link, user } = pending
+
+      if ((await SsoLinkService.getPendingLinkProof(user)) !== 'code')
+        return res.sendStatus(400)
+
+      let isValid = false
+      try {
+        isValid = await VerificationService.checkVerificationCode(
+          user.email,
+          asString(req.body?.code ?? '')
+        )
+      } catch (err) {
+        if (err instanceof InputError) return resError(res, err)
+        return resConfirmVerificationError(res, err)
+      }
+
+      if (!isValid)
+        return resError(
+          res,
+          new InputError(
+            "That code didn't work. Please enter the most recent code we emailed you."
+          ),
+          400
+        )
+
+      await SsoLinkService.markEmailVerified(user)
+      const linkedProvider = await SsoLinkService.linkPendingSsoForUser(
+        link,
+        user.id
+      )
+      await req.asyncLogin({ id: user.id, isAdmin: false })
+      await trackLoggedIn(user.id, req.ip || '')
+
+      const legacyUser = await getLegacyUserObject(user.id)
+      res.json({ user: toLegacyUserPublic(legacyUser), linkedProvider })
+    } catch (err) {
+      resError(res, err)
+    }
+  })
+
   router.route('/register/checkcred').post(async function (
     req,
     res: Response<CheckCredentialResponse>
@@ -336,10 +493,10 @@ export function routes(app: Express) {
       authPassport.checkRecaptcha,
       async function (
         req,
-        res: Response<NewUserResponse | ExistingUserResponse>
+        res: Response<NewUserResponse | SsoLinkRequiredResponse>
       ) {
         try {
-          const sso = (req.session as SessionWithSsoData).sso
+          const sso = req.session.sso
           const fedCredData =
             sso?.fedCredData && req.body.validator === sso.fedCredData.validator
               ? {
@@ -350,20 +507,29 @@ export function routes(app: Express) {
 
           if (fedCredData) {
             const existingStudent = await StudentService.getStudentByEmail(
-              req.body.email
+              asString(req.body.email ?? '').toLowerCase()
             )
+            const provider = getSsoProviderFromIssuer(fedCredData.issuer)
+            if (existingStudent && provider) {
+              holdPendingSsoLink(req.session, {
+                userId: existingStudent.id,
+                profileId: fedCredData.profileId,
+                issuer: fedCredData.issuer,
+                provider,
+                redirect: sso?.redirect,
+                studentData: getSsoStudentData(sso?.userData),
+              })
+              logSsoCallback(provider, 'needsLink')
+              return res.status(409).json({
+                err: `You already have an UPchieve account with this email. Sign in to connect it to ${getSsoProviderName(provider)}.`,
+                linkProvider: provider,
+              })
+            }
             if (existingStudent) {
-              await FedCredService.linkAccount(
-                fedCredData.profileId,
-                fedCredData.issuer,
-                existingStudent.id
-              )
-              await req.asyncLogin({ id: existingStudent.id, isAdmin: false })
-              delete (req.session as SessionWithSsoData).sso
-              return res.json({ user: existingStudent })
+              throw new InputError('An account with this email already exists.')
             }
           } else {
-            delete (req.session as SessionWithSsoData).sso
+            delete req.session.sso
           }
 
           const phCookie = config.posthogToken
@@ -376,7 +542,7 @@ export function routes(app: Express) {
 
           const data = registerStudentValidator({
             ...req.body,
-            ...((req.session as SessionWithSsoData).sso?.userData ?? {}),
+            ...(req.session.sso?.userData ?? {}),
             ip: req.ip,
             phId: distinctId,
           })
@@ -387,7 +553,7 @@ export function routes(app: Express) {
           if (data.password || fedCredData) {
             await req.asyncLogin(student)
           }
-          delete (req.session as SessionWithSsoData).sso
+          delete req.session.sso
           return res.json({ user: toNewUserPublic(student) })
         } catch (e) {
           resError(res, e)
