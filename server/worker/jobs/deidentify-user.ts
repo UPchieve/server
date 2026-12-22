@@ -72,6 +72,7 @@ export default async (job: Job<DeidentifyUserJob>): Promise<void> => {
 async function hardDeleteRows(userId: Ulid, tc: TransactionClient) {
   await Promise.all([
     tc.query('DELETE FROM admin_profiles WHERE user_id = $1', [userId]),
+    tc.query('DELETE FROM pending_roster WHERE user_id = $1', [userId]),
     tc.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]),
     tc.query('DELETE FROM roster_sis_ids WHERE user_id = $1', [userId]),
     tc.query('DELETE FROM users_ip_addresses WHERE user_id = $1', [userId]),

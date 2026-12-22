@@ -4147,6 +4147,85 @@ COMMENT ON COLUMN upchieve.parents_guardians_students.students_id IS 'not_pii: F
 
 
 --
+-- Name: pending_roster; Type: TABLE; Schema: upchieve; Owner: -
+--
+
+CREATE TABLE upchieve.pending_roster (
+    id uuid DEFAULT upchieve.generate_ulid() NOT NULL,
+    class_id uuid NOT NULL,
+    clever_student_id text NOT NULL,
+    user_id uuid NOT NULL,
+    first_name text NOT NULL,
+    last_name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: TABLE pending_roster; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON TABLE upchieve.pending_roster IS 'Students a teacher rostered from Clever whose email matches an existing, unlinked UPchieve account. They join the class once they link Clever to that account.';
+
+
+--
+-- Name: COLUMN pending_roster.id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.id IS 'not_pii: Primary key';
+
+
+--
+-- Name: COLUMN pending_roster.class_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.class_id IS 'not_pii: Foreign key to upchieve.teacher_classes';
+
+
+--
+-- Name: COLUMN pending_roster.clever_student_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.clever_student_id IS 'pii: Clever student identifier';
+
+
+--
+-- Name: COLUMN pending_roster.user_id; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.user_id IS 'not_pii: Foreign key to upchieve.users (the unlinked account whose email matched)';
+
+
+--
+-- Name: COLUMN pending_roster.first_name; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.first_name IS 'pii: First name from Clever';
+
+
+--
+-- Name: COLUMN pending_roster.last_name; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.last_name IS 'pii: Last name from Clever';
+
+
+--
+-- Name: COLUMN pending_roster.created_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.created_at IS 'not_pii';
+
+
+--
+-- Name: COLUMN pending_roster.updated_at; Type: COMMENT; Schema: upchieve; Owner: -
+--
+
+COMMENT ON COLUMN upchieve.pending_roster.updated_at IS 'not_pii';
+
+
+--
 -- Name: photo_id_statuses; Type: TABLE; Schema: upchieve; Owner: -
 --
 
@@ -13041,6 +13120,22 @@ ALTER TABLE ONLY upchieve.parents_guardians_students
 
 
 --
+-- Name: pending_roster pending_roster_class_id_clever_student_id; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.pending_roster
+    ADD CONSTRAINT pending_roster_class_id_clever_student_id UNIQUE (class_id, clever_student_id);
+
+
+--
+-- Name: pending_roster pending_roster_pkey; Type: CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.pending_roster
+    ADD CONSTRAINT pending_roster_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: photo_id_statuses photo_id_statuses_name_key; Type: CONSTRAINT; Schema: upchieve; Owner: -
 --
 
@@ -14497,6 +14592,20 @@ CREATE INDEX partial_session_id_idx ON upchieve.user_actions USING btree (sessio
 
 
 --
+-- Name: pending_roster_clever_student_id; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX pending_roster_clever_student_id ON upchieve.pending_roster USING btree (clever_student_id);
+
+
+--
+-- Name: pending_roster_user_id; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX pending_roster_user_id ON upchieve.pending_roster USING btree (user_id);
+
+
+--
 -- Name: presence_actions_created_at_idx; Type: INDEX; Schema: upchieve; Owner: -
 --
 
@@ -15479,6 +15588,22 @@ ALTER TABLE ONLY upchieve.parents_guardians_students
 
 ALTER TABLE ONLY upchieve.parents_guardians_students
     ADD CONSTRAINT parents_guardians_students_students_id_fkey FOREIGN KEY (students_id) REFERENCES upchieve.student_profiles(user_id);
+
+
+--
+-- Name: pending_roster pending_roster_class_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.pending_roster
+    ADD CONSTRAINT pending_roster_class_id_fkey FOREIGN KEY (class_id) REFERENCES upchieve.teacher_classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: pending_roster pending_roster_user_id_fkey; Type: FK CONSTRAINT; Schema: upchieve; Owner: -
+--
+
+ALTER TABLE ONLY upchieve.pending_roster
+    ADD CONSTRAINT pending_roster_user_id_fkey FOREIGN KEY (user_id) REFERENCES upchieve.users(id) ON DELETE CASCADE;
 
 
 --
@@ -17045,6 +17170,7 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261106150000'),
     ('20261113202123'),
     ('20261113220026'),
+    ('20261119154315'),
     ('20261123182252'),
     ('20261124120000'),
     ('20261130152253'),

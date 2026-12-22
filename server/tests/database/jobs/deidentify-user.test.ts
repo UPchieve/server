@@ -6,6 +6,7 @@ import deidentifyUserJob from '../../../worker/jobs/deidentify-user'
 import * as AwsService from '../../../services/AwsService'
 import {
   createTestStudent,
+  createTestTeacherClass,
   createTestUser,
   createTestVolunteer,
 } from '../seed-utils'
@@ -176,6 +177,35 @@ describe('deidentifyUserJob', () => {
       [userId]
     )
     expect(rosterSisIdsAfter.rowCount).toBe(0)
+  })
+
+  test('hard deletes records in pending_roster', async () => {
+    const student = await createTestStudent(client)
+    const userId = student.user_id
+    const otherStudent = await createTestStudent(client)
+    const classA = await createTestTeacherClass(client)
+    const classB = await createTestTeacherClass(client)
+
+    await client.query(
+      `INSERT INTO upchieve.pending_roster (class_id, clever_student_id, user_id, first_name, last_name)
+       VALUES ($1, $3, $4, 'First', 'Last'), ($2, $3, $4, 'First', 'Last'), ($1, $5, $6, 'Other', 'Student')`,
+      [
+        classA.id,
+        classB.id,
+        'clever-id',
+        userId,
+        'other-clever-id',
+        otherStudent.user_id,
+      ]
+    )
+
+    await deidentifyUserJob(createJob(userId))
+
+    const pendingAfter = await client.query(
+      'SELECT user_id FROM upchieve.pending_roster WHERE class_id = ANY($1)',
+      [[classA.id, classB.id]]
+    )
+    expect(pendingAfter.rows).toEqual([{ user_id: otherStudent.user_id }])
   })
 
   test('hard deletes records in users_schools', async () => {

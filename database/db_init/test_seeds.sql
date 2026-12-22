@@ -6477,6 +6477,14 @@ COPY upchieve.parents_guardians_students (parents_guardians_id, students_id) FRO
 
 
 --
+-- Data for Name: pending_roster; Type: TABLE DATA; Schema: upchieve; Owner: admin
+--
+
+COPY upchieve.pending_roster (id, class_id, clever_student_id, user_id, first_name, last_name, created_at, updated_at) FROM stdin;
+\.
+
+
+--
 -- Data for Name: photo_id_statuses; Type: TABLE DATA; Schema: upchieve; Owner: admin
 --
 
