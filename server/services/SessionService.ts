@@ -1536,6 +1536,25 @@ export async function isRecapDmsAvailable(
   return { eligible: true }
 }
 
+export async function isSessionStudentDmsEnabled(
+  sessionId: Ulid,
+  userId: Ulid
+): Promise<boolean> {
+  const session = await SessionRepo.getSessionById(sessionId)
+  if (
+    !sessionUtils.isSessionParticipant(
+      session.studentId,
+      session.volunteerId,
+      userId
+    )
+  ) {
+    throw new NotAllowedError(
+      'Only session participants are allowed to view this session'
+    )
+  }
+  return FeatureFlagsService.isDirectMessagesEnabled(session.studentId)
+}
+
 export async function getStudentSessionDetails(
   studentId: Ulid,
   teacherId: Ulid

@@ -289,6 +289,7 @@ export type SessionHistoryTotalResponse = {
 
 export type SessionRecapEligibilityResponse = {
   isEligible: boolean
+  isStudentDmsEnabled: boolean
 }
 
 export type SessionRecapResponse = {

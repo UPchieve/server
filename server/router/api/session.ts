@@ -560,10 +560,13 @@ export function routeSession(router: Router) {
     '/sessions/history/:sessionId/eligible',
     async function (req, res: Response<SessionRecapEligibilityResponse>) {
       try {
+        const user = extractUser(req)
         const { sessionId } = req.params
-        const isEligible =
-          await SessionService.isEligibleForSessionRecap(sessionId)
-        res.json({ isEligible })
+        const [isEligible, isStudentDmsEnabled] = await Promise.all([
+          SessionService.isEligibleForSessionRecap(sessionId),
+          SessionService.isSessionStudentDmsEnabled(sessionId, user.id),
+        ])
+        res.json({ isEligible, isStudentDmsEnabled })
       } catch (err) {
         resError(res, err)
       }

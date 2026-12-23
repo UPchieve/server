@@ -870,8 +870,12 @@ describe('routeSession', () => {
     test('returns session recap eligibility', async () => {
       const sessionId = getUuid()
       const isEligible = true
+      const isStudentDmsEnabled = true
       mockedSessionService.isEligibleForSessionRecap.mockResolvedValueOnce(
         isEligible
+      )
+      mockedSessionService.isSessionStudentDmsEnabled.mockResolvedValueOnce(
+        isStudentDmsEnabled
       )
 
       const response = await sendPost(
@@ -881,7 +885,10 @@ describe('routeSession', () => {
       expect(
         mockedSessionService.isEligibleForSessionRecap
       ).toHaveBeenCalledWith(sessionId)
-      expect(response.body).toEqual({ isEligible })
+      expect(
+        mockedSessionService.isSessionStudentDmsEnabled
+      ).toHaveBeenCalledWith(sessionId, mockUser.id)
+      expect(response.body).toEqual({ isEligible, isStudentDmsEnabled })
     })
   })
 
