@@ -77,10 +77,12 @@ export async function deleteAccount(userId: Ulid) {
   >[0])
 }
 
-export async function createSchool(): Promise<Ulid> {
+export async function createSchool(
+  name = `${getName()} ${faker.string.alphanumeric(8)}`
+): Promise<Ulid> {
   const { rows } = await getClient().query(
     `INSERT INTO schools (id, name, city_id) VALUES (gen_random_uuid(), $1, 1) RETURNING id`,
-    [`${getName()} ${faker.string.alphanumeric(8)}`]
+    [name]
   )
   return rows[0].id
 }
