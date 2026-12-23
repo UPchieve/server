@@ -3,6 +3,8 @@ import sgMail from '@sendgrid/mail'
 import config from '../../config'
 import {
   sendNTHSCampaignEmail,
+  sendNTHSCandidateApplicationApproved,
+  sendNTHSChapterImpactPathOfficialStatusNotification,
   NTHSCampaignEmailRecipient,
 } from '../../services/MailService'
 import {
@@ -32,6 +34,10 @@ vi.mock(import('../../utils/environments'), async () => ({
 }))
 
 const mockedSend = vi.mocked(sgMail.send)
+const unsubscribeSettings = {
+  asm: { groupId: 35636 },
+  trackingSettings: { subscriptionTracking: { enable: false } },
+}
 
 beforeEach(() => {
   mockedSend.mockReset()
@@ -54,10 +60,38 @@ describe('sendNTHSCampaignEmail', () => {
             to: recipient.to,
             templateId: config.sendgrid.nthsCandidateEngagment[email],
             dynamic_template_data: recipient.dynamicData,
+            ...unsubscribeSettings,
           }),
         ],
         true
       )
     }
+  )
+})
+
+test('application approval uses the NTHS Admin unsubscribe group', async () => {
+  await sendNTHSCandidateApplicationApproved([
+    {
+      email: 'president@example.com',
+      firstName: 'Taylor',
+      launchDate: 'June 1',
+    },
+  ])
+
+  expect(mockedSend).toHaveBeenCalledWith(
+    [expect.objectContaining(unsubscribeSettings)],
+    true
+  )
+})
+
+test('impact path official notification uses the NTHS Admin unsubscribe group', async () => {
+  await sendNTHSChapterImpactPathOfficialStatusNotification(
+    [{ email: 'president@example.com', firstName: 'Taylor' }],
+    'Chapter',
+    3
+  )
+
+  expect(mockedSend).toHaveBeenCalledWith(
+    expect.objectContaining(unsubscribeSettings)
   )
 })

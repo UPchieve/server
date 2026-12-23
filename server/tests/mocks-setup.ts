@@ -92,6 +92,7 @@ vi.mock<MockedConfigModule>(import('../config'), () => {
         chapterClosed: 'd-9bdffac5ac524baa9d6316ef258ec2f8',
       },
       nthsCandidateApplicationApproved: 'nths-application-approved',
+      unsubscribeGroup: { nthsAdmin: 35636 as const },
       nthsCandidateEngagment: {
         setupDay3: 'setup-day-3',
         recruitingDay3: 'recruiting-day-3',

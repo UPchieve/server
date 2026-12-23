@@ -1684,6 +1684,11 @@ export async function sendStudentFavoritedVolunteerEmail(
   )
 }
 
+const nthsAdminEmailOverrides = {
+  asm: { groupId: config.sendgrid.unsubscribeGroup.nthsAdmin },
+  trackingSettings: { subscriptionTracking: { enable: false } },
+}
+
 export async function sendNTHSCandidateApplicationApproved(
   recipients: { firstName: string; email: string; launchDate: string }[]
 ): Promise<void> {
@@ -1693,6 +1698,7 @@ export async function sendNTHSCandidateApplicationApproved(
       firstName: recipient.firstName,
       launch_date: recipient.launchDate,
     },
+    overrides: nthsAdminEmailOverrides,
   }))
 
   await sendBulkEmail(
@@ -1716,23 +1722,6 @@ export async function sendNTHSCandidateApplicationDenied(
     config.mail.senders.nths,
     'UPchieve',
     config.sendgrid.nthsCandidateApplicationDenied
-  )
-}
-
-export async function sendNthsEngagementEmail(
-  recipients: { firstName: string; email: string }[],
-  templateId: string
-) {
-  const emailData: BulkEmail[] = recipients.map((recipient) => ({
-    to: recipient.email,
-    dynamicData: { firstName: recipient.firstName },
-  }))
-
-  await sendBulkEmail(
-    emailData,
-    config.mail.senders.nths,
-    'UPchieve',
-    templateId
   )
 }
 
@@ -1785,7 +1774,10 @@ export async function sendNTHSCampaignEmail<T extends NTHSCampaignEmail>(
   recipients: NTHSCampaignEmailRecipient<T>[]
 ): Promise<void> {
   await sendBulkEmail(
-    recipients,
+    recipients.map((recipient) => ({
+      ...recipient,
+      overrides: nthsAdminEmailOverrides,
+    })),
     config.mail.senders.nths,
     'UPchieve',
     config.sendgrid.nthsCandidateEngagment[email]
@@ -1837,7 +1829,8 @@ export async function sendNTHSChapterImpactPathOfficialStatusNotification(
         firstName: recipient.firstName,
         chapterName,
         tutoring_count: tutoringCount,
-      }
+      },
+      nthsAdminEmailOverrides
     )
   }
 }
