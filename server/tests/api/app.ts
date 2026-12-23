@@ -13,6 +13,7 @@ import { getUserForAuth } from '../../services/UserService'
 import { realTransaction } from '../database/seed-utils'
 
 const USER_HEADER = 'x-test-user'
+const SECOND_STEP_HEADER = 'x-test-second-step'
 
 function buildApp() {
   const app = express()
@@ -22,6 +23,9 @@ function buildApp() {
     const userId = req.header(USER_HEADER)
     if (userId) req.user = await getUserForAuth(userId)
     req.isAuthenticated = (() => !!req.user) as typeof req.isAuthenticated
+    req.session = {
+      totpVerifiedAt: req.header(SECOND_STEP_HEADER) ? Date.now() : undefined,
+    } as typeof req.session
     next()
   })
   const io = new Server(http.createServer(app))
@@ -33,7 +37,7 @@ function buildApp() {
 
 const app = buildApp()
 
-type Method = 'post' | 'delete'
+type Method = 'post' | 'put' | 'delete'
 
 function clientWith(headers: Record<string, string>) {
   const send = (method: Method) => (path: string, body?: object) =>
@@ -42,6 +46,7 @@ function clientWith(headers: Record<string, string>) {
     get: (path: string, query: Record<string, string> = {}) =>
       request(app).get(path).set(headers).query(query),
     post: send('post'),
+    put: send('put'),
     delete: send('delete'),
   }
 }
@@ -50,6 +55,10 @@ export const signedOut = clientWith({})
 
 export function signedInAs(userId: Ulid) {
   return clientWith({ [USER_HEADER]: userId })
+}
+
+export function signedInAsStaff(userId: Ulid) {
+  return clientWith({ [USER_HEADER]: userId, [SECOND_STEP_HEADER]: 'yes' })
 }
 
 /** Run before each test. Real transactions, so a refused request really rolls back. */

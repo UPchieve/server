@@ -1,8 +1,10 @@
 import { faker } from '@faker-js/faker'
 import { getClient } from '../../db'
 import { USER_BAN_TYPES } from '../../constants'
+import { GRADES } from '../../constants/user'
 import { Ulid } from '../../models/pgUtils'
 import { getUserById, insertUserRoleByUserId } from '../../models/User'
+import { upsertUserGradeLevel } from '../../models/UsersGradeLevels'
 import {
   insertVolunteerOccupations,
   updateVolunteerApproved,
@@ -12,17 +14,20 @@ import {
 import { getName } from '../mocks/generate'
 import {
   createTestStudent,
+  createTestTeacher,
   createTestUser,
   createTestVolunteer,
 } from '../database/seed-utils'
 
 type CoachOptions = {
+  occupation?: VolunteerOccupations
   onboarded?: boolean
   approved?: boolean
   banType?: USER_BAN_TYPES
 }
 
 export async function createCoach({
+  occupation = VolunteerOccupations.HIGH_SCHOOL_STUDENT,
   onboarded = true,
   approved = true,
   banType,
@@ -33,17 +38,33 @@ export async function createCoach({
   await createTestVolunteer(client, id)
   if (onboarded) await updateVolunteerOnboarded(id, client)
   await updateVolunteerApproved(id, approved)
-  await insertVolunteerOccupations(
-    id,
-    [VolunteerOccupations.HIGH_SCHOOL_STUDENT],
-    client
-  )
+  await insertVolunteerOccupations(id, [occupation], client)
   return id
 }
 
-export async function createStudent(): Promise<Ulid> {
-  const { user_id: id } = await createTestStudent(getClient())
+type StudentOptions = { grade?: GRADES; banType?: USER_BAN_TYPES }
+
+export async function createStudent({
+  grade,
+  banType,
+}: StudentOptions = {}): Promise<Ulid> {
+  const { user_id: id } = await createTestStudent(getClient(), { banType })
   await insertUserRoleByUserId(id, 'student')
+  if (grade) await upsertUserGradeLevel(id, grade)
+  return id
+}
+
+export async function createTeacher(): Promise<Ulid> {
+  const client = getClient()
+  const { id } = await createTestUser(client)
+  await insertUserRoleByUserId(id, 'teacher')
+  await createTestTeacher(id, client)
+  return id
+}
+
+export async function createStaff(): Promise<Ulid> {
+  const id = await createCoach()
+  await insertUserRoleByUserId(id, 'admin')
   return id
 }
 

@@ -2,8 +2,8 @@ import { GRADES } from '../../../constants/user'
 import { Ulid } from '../../../models/pgUtils'
 import { decideCandidateApplication } from '../../../models/NTHSApplication'
 import { NTHSCandidateApplicationStatus } from '../../../models/NTHSGroups'
-import { signedInAs } from '../app'
-import { createCoach, emailOf } from '../people'
+import { signedInAs, signedInAsStaff } from '../app'
+import { createCoach, createStaff, emailOf } from '../people'
 
 export const ANSWERS = {
   whyStartChapter: 'My school has nothing like this',
@@ -46,12 +46,19 @@ export async function decideApplication(
 
 export type Chapter = { id: string; inviteCode: string; president: Ulid }
 
+export async function createApprovedApplicant(
+  overrides: Record<string, unknown> = {}
+): Promise<Ulid> {
+  const userId = await createCoach()
+  await applyAs(userId, overrides).expect(200)
+  await decideApplication(userId, 'approved')
+  return userId
+}
+
 export async function foundChapter(
   overrides: Record<string, unknown> = {}
 ): Promise<Chapter> {
-  const president = await createCoach()
-  await applyAs(president, overrides).expect(200)
-  await decideApplication(president, 'approved')
+  const president = await createApprovedApplicant(overrides)
   const { body } = await signedInAs(president)
     .post('/api/nths-groups/new')
     .expect(200)
@@ -59,17 +66,51 @@ export async function foundChapter(
   return { id, inviteCode, president }
 }
 
+export async function joinByInvite(userId: Ulid, inviteCode: string) {
+  return signedInAs(userId).post('/api-public/nths-groups/join', {
+    inviteCode,
+    email: await emailOf(userId),
+  })
+}
+
 export async function addMember(chapter: Chapter): Promise<Ulid> {
   const userId = await createCoach()
-  await signedInAs(userId)
-    .post('/api-public/nths-groups/join', {
-      inviteCode: chapter.inviteCode,
-      email: await emailOf(userId),
-    })
-    .expect(200)
+  const { status } = await joinByInvite(userId, chapter.inviteCode)
+  if (status !== 200) throw new Error(`Joining failed with a ${status}`)
   return userId
 }
 
 export function leaveChapter(chapter: Chapter, userId: Ulid) {
   return signedInAs(userId).delete(`/api/nths-groups/${chapter.id}/leave`)
+}
+
+export function removeMember(chapter: Chapter, userId: Ulid) {
+  return signedInAs(chapter.president).put(
+    `/api/nths-groups/${chapter.id}/members/${userId}`,
+    { isActive: false }
+  )
+}
+
+async function staff() {
+  return signedInAsStaff(await createStaff())
+}
+
+export async function closeChapter(chapter: Chapter) {
+  await (await staff())
+    .post('/api/admin/nths/chapters/close', { chapterIds: [chapter.id] })
+    .expect(200, { results: [{ chapterId: chapter.id, status: 'closed' }] })
+}
+
+/** Undefined for someone who was never in the chapter. */
+export async function membershipOf(chapter: Chapter, userId: Ulid) {
+  const { status, body } = await (
+    await staff()
+  ).get(`/api/admin/nths/chapters/${chapter.id}/members/${userId}`)
+  if (status === 422) return undefined
+  if (status !== 200) throw new Error(`Member page failed with a ${status}`)
+  return {
+    role: body.member.roleName,
+    title: body.member.title,
+    current: !body.member.deactivatedAt,
+  }
 }
