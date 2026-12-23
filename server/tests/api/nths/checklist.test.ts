@@ -37,6 +37,8 @@ describe('the president checklist', () => {
       'complete',
     ],
     ['three members with only one', 'three-members-tutoring', 'complete'],
+    ['an unknown status', 'text-five-friends-or-peers', 'checked'],
+    ['no status', 'text-five-friends-or-peers', undefined],
   ])('refuses %s', async (_name, item, status) => {
     await markTask(await foundChapter(), item, status).expect(422)
   })

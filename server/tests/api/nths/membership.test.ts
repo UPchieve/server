@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { VolunteerOccupations } from '../../../models/Volunteer'
 import { Ulid } from '../../../models/pgUtils'
+import QueueService from '../../../services/QueueService'
 import { setUpApi, signedInAs, signedOut } from '../app'
 import { createCoach, deleteAccount } from '../people'
 import {
@@ -9,9 +10,12 @@ import {
   changeMember,
   Chapter,
   foundChapter,
+  joinByInvite,
   leaveChapter,
   membershipOf,
+  memberUrl,
   removeMember,
+  staff,
 } from './chapters'
 
 const CURRENT_MEMBER = { role: 'member', title: null, current: true }
@@ -57,7 +61,74 @@ describe('who can change a member', () => {
   })
 })
 
+test('a malformed member or chapter id is refused', async () => {
+  const chapter = await foundChapter()
+  const president = signedInAs(chapter.president)
+
+  await president
+    .put(`/api/nths-groups/${chapter.id}/members/not-an-id`, { role: 'admin' })
+    .expect(422)
+  await president.delete('/api/nths-groups/not-an-id/leave').expect(422)
+})
+
 describe('roles and titles', () => {
+  test.each(['President', 'Vice President', 'Executive Board Member'])(
+    'someone can be made an admin and %s at once, beside the current president',
+    async (title) => {
+      const chapter = await foundChapter()
+      const member = await addMember(chapter)
+
+      await changeAsPresident(chapter, member, {
+        role: 'admin',
+        title,
+      }).expect(204)
+
+      expect(await membershipOf(chapter, member)).toEqual({
+        role: 'admin',
+        title,
+        current: true,
+      })
+      expect(await membershipOf(chapter, chapter.president)).toEqual({
+        role: 'admin',
+        title: 'President',
+        current: true,
+      })
+    }
+  )
+
+  test('a title stays when only the role changes, and can be cleared', async () => {
+    const chapter = await foundChapter()
+    const member = await addMember(chapter)
+    const title = 'Executive Board Member'
+    await changeAsPresident(chapter, member, { title }).expect(204)
+
+    await changeAsPresident(chapter, member, { role: 'admin' }).expect(204)
+    expect(await membershipOf(chapter, member)).toMatchObject({ title })
+
+    await changeAsPresident(chapter, member, { title: null }).expect(204)
+    expect(await membershipOf(chapter, member)).toMatchObject({
+      role: 'admin',
+      title: null,
+    })
+  })
+
+  test('an admin cannot be demoted into a leadership title', async () => {
+    const chapter = await foundChapter()
+    const admin = await addAdmin(chapter)
+
+    for (const title of ['President', 'Vice President']) {
+      await changeAsPresident(chapter, admin, { role: 'member', title }).expect(
+        422
+      )
+    }
+
+    expect(await membershipOf(chapter, admin)).toEqual({
+      role: 'admin',
+      title: null,
+      current: true,
+    })
+  })
+
   test.each([
     ['President', 'admin'],
     ['Vice President', 'admin'],
@@ -85,6 +156,7 @@ describe('roles and titles', () => {
     ],
     ['a title that is not on the list', { title: 'Treasurer' }],
     ['a role that does not exist', { role: 'owner' }],
+    ['bringing back someone who never left', { isActive: true }],
     ['a removal that also sets a role', { isActive: false, role: 'admin' }],
     ['a removal that also sets a title', { isActive: false, title: null }],
   ])('refuses %s', async (_what, update) => {
@@ -163,7 +235,49 @@ describe('roles and titles', () => {
   })
 })
 
+test('joining, a new title, leaving and being removed each update their email contact', async () => {
+  const chapter = await foundChapter()
+  const [leaver, removed] = [await createCoach(), await createCoach()]
+  const updatesDuring = async (
+    userId: Ulid,
+    change: () => PromiseLike<unknown>
+  ) => {
+    vi.mocked(QueueService.add).mockClear()
+    await change()
+    return vi
+      .mocked(QueueService.add)
+      .mock.calls.filter(
+        ([job, , data]) =>
+          job === 'SyncSendGridContact' &&
+          Object.values(data as object).includes(userId)
+      ).length
+  }
+
+  expect(
+    await updatesDuring(leaver, () => joinByInvite(leaver, chapter.inviteCode))
+  ).toBe(1)
+  expect(
+    await updatesDuring(leaver, () =>
+      changeAsPresident(chapter, leaver, { title: 'Executive Board Member' })
+    )
+  ).toBe(1)
+  expect(await updatesDuring(leaver, () => leaveChapter(chapter, leaver))).toBe(
+    1
+  )
+  await joinByInvite(removed, chapter.inviteCode)
+  expect(
+    await updatesDuring(removed, () => removeMember(chapter, removed))
+  ).toBe(1)
+})
+
 describe('leaving and being removed', () => {
+  async function departureOf(chapter: Chapter, member: Ulid) {
+    const { body } = await (await staff())
+      .get(memberUrl(chapter, member))
+      .expect(200)
+    return body.member.deactivatedAt
+  }
+
   test('a removed member loses access, and removing them again is harmless', async () => {
     const chapter = await foundChapter()
     const member = await addMember(chapter)
@@ -171,7 +285,9 @@ describe('leaving and being removed', () => {
     await signedInAs(member).get(actions).expect(200)
 
     await removeMember(chapter, member).expect(204)
+    const removedAt = await departureOf(chapter, member)
     await removeMember(chapter, member).expect(204)
+    expect(await departureOf(chapter, member)).toBe(removedAt)
 
     await signedInAs(member).get(actions).expect(403)
     expect(await membershipOf(chapter, member)).toMatchObject({

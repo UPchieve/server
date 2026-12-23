@@ -3,6 +3,7 @@ import { Job } from 'bull'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
+import { USER_BAN_TYPES } from '../../../constants'
 import { VolunteerOccupations } from '../../../models/Volunteer'
 import updateChapterStatus, {
   UpdateNTHSChapterStatusJobData,
@@ -116,7 +117,65 @@ describe('who can see what a chapter shows its members', () => {
   })
 })
 
+test.each(Object.values(USER_BAN_TYPES))(
+  'a member with a %s ban still sees their chapter',
+  async (banType) => {
+    const chapter = await foundChapter()
+    const member = await addMember(chapter, { banType })
+
+    for (const endpoint of ENDPOINTS) {
+      await view(chapter, member, endpoint).expect(200)
+    }
+  }
+)
+
 describe('the member list', () => {
+  test('shows every current member, banned or not, and how far they are with training', async () => {
+    const chapter = await foundChapter()
+    const banned = await addMember(chapter, {
+      banType: USER_BAN_TYPES.COMPLETE,
+    })
+    const untrained = await addMember(chapter, { onboarded: false })
+    const unapproved = await addMember(chapter, { approved: false })
+    await leaveChapter(chapter, await addMember(chapter)).expect(204)
+    const testUser = await addMember(chapter)
+    await getClient().query('UPDATE users SET test_user = TRUE WHERE id = $1', [
+      testUser,
+    ])
+
+    const { body } = await view(chapter, chapter.president, 'roster').expect(
+      200
+    )
+
+    const row = {
+      firstName: expect.any(String),
+      lastInitial: expect.stringMatching(/^.$/),
+      roleName: 'member',
+      title: null,
+      joinedAt: expect.any(String),
+      trainingComplete: true,
+      safetyApproved: true,
+      subjects: [],
+      studentsHelpedThisYear: 0,
+    }
+    expect(body.roster.members).toHaveLength(4)
+    expect(body.roster.members).toEqual(
+      expect.arrayContaining(
+        [
+          {
+            ...row,
+            userId: chapter.president,
+            roleName: 'admin',
+            title: 'President',
+          },
+          { ...row, userId: banned },
+          { ...row, userId: untrained, trainingComplete: false },
+          { ...row, userId: unapproved, safetyApproved: false },
+        ].map((expected) => expect.objectContaining(expected))
+      )
+    )
+  })
+
   test.each(['member', 'admin'])(
     'keeps email, phone and full last names out of the %s view',
     async (viewer) => {
@@ -203,7 +262,14 @@ describe('becoming an official chapter', () => {
 
     await tutored(chapter, third)
     expect(await impactOf(chapter)).toMatchObject({
-      schoolYearToDate: { membersTutoring: 3, hoursTutored: 2.25 },
+      groupId: chapter.id,
+      schoolYearToDate: {
+        membersTutoring: 3,
+        hoursTutored: 2.25,
+        sessionsCompleted: 3,
+        studentsHelped: 3,
+      },
+      allTime: { hoursTutored: 2.25, sessionsCompleted: 3, studentsHelped: 3 },
       official: true,
     })
   })
@@ -267,6 +333,8 @@ describe('the dates the member list counts from', () => {
       periodHours: { thisWeek: 0.5, lastTwoWeeks: 1.5, thisMonth: 3 },
       rangeSessions: 2,
       rangeHours: 2.5,
+      studentsHelpedThisYear: 3,
+      lastActiveAt: expect.any(String),
     })
   })
 
@@ -308,6 +376,10 @@ describe('the dates the member list counts from', () => {
       () => fromNow(-62 * DAY - MINUTE),
       422,
     ],
+    ['lastTwoWeeksStartsAt', '63 days old', () => fromNow(-63 * DAY), 422],
+    ['monthStartsAt', '63 days old', () => fromNow(-63 * DAY), 422],
+    ['weekStartsAt', 'that is not a date', () => 'last monday', 422],
+    ['weekStartsAt', 'left blank', () => '', 422],
   ])('%s %s', async (name, _case, value, expected) => {
     const chapter = await foundChapter()
     await view(chapter, chapter.president, 'roster', {
@@ -323,6 +395,12 @@ describe('the dates the member list counts from', () => {
     [
       'wholly in the future',
       () => ({ rangeStartsAt: fromNow(DAY), rangeEndsAt: fromNow(2 * DAY) }),
+    ],
+    ['only a start', () => ({ rangeStartsAt: fromNow(-DAY) })],
+    ['only an end', () => ({ rangeEndsAt: fromNow(-DAY) })],
+    [
+      'a malformed start',
+      () => ({ rangeStartsAt: 'monday', rangeEndsAt: fromNow(-DAY) }),
     ],
   ])('refuses an admin a range with %s', async (_case, range) => {
     const chapter = await foundChapter()

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { USER_BAN_TYPES } from '../../../constants'
 import { GRADES } from '../../../constants/user'
@@ -5,6 +6,7 @@ import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
 import { VolunteerOccupations } from '../../../models/Volunteer'
 import { getNthsStudentConversionChapterId } from '../../../services/FeatureFlagService'
+import QueueService from '../../../services/QueueService'
 import { setUpApi, signedInAs, signedOut } from '../app'
 import { createCoach, createStudent, createTeacher, emailOf } from '../people'
 import {
@@ -31,8 +33,15 @@ async function rolesOf(userId: Ulid): Promise<string[]> {
   return body.user.roles.sort()
 }
 
-function joinAsStudent(userId: Ulid, inviteCode: string) {
-  return signedInAs(userId).post(JOIN_AS_STUDENT, { inviteCode })
+function joinAsStudent(
+  userId: Ulid,
+  inviteCode?: string,
+  secondaryEmail?: unknown
+) {
+  return signedInAs(userId).post(JOIN_AS_STUDENT, {
+    inviteCode,
+    secondaryEmail,
+  })
 }
 
 describe('looking up an invite', () => {
@@ -68,6 +77,15 @@ describe('looking up an invite', () => {
 })
 
 describe('a coach joining by invite', () => {
+  test('is refused with a code no chapter has', async () => {
+    const coach = await createCoach()
+
+    expect((await joinByInvite(coach, 'NOPE99')).status).toBe(422)
+    await signedOut
+      .post(JOIN, { inviteCode: 'NOPE99', email: await emailOf(coach) })
+      .expect(422)
+  })
+
   test('becomes a member with no title', async () => {
     const chapter = await foundChapter()
     const coach = await createCoach()
@@ -141,13 +159,25 @@ describe('a coach joining by invite', () => {
     expect(await membershipOf(chapter, applicant)).toEqual(CURRENT_MEMBER)
   })
 
-  test('is refused by a closed chapter', async () => {
+  test('is refused by a closed chapter, even if they were in it', async () => {
     const chapter = await foundChapter()
+    const formerMember = await addMember(chapter)
     await closeChapter(chapter)
     const coach = await createCoach()
 
-    expect((await joinByInvite(coach, chapter.inviteCode)).status).toBe(403)
+    for (const userId of [coach, formerMember]) {
+      expect((await joinByInvite(userId, chapter.inviteCode)).status).toBe(403)
+    }
+    await signedOut
+      .post(JOIN, {
+        inviteCode: chapter.inviteCode,
+        email: 'new-coach@example.org',
+      })
+      .expect(403)
     expect(await membershipOf(chapter, coach)).toBeUndefined()
+    expect(await membershipOf(chapter, formerMember)).toMatchObject({
+      current: false,
+    })
   })
 })
 
@@ -218,10 +248,33 @@ describe('a student joining by invite', () => {
     const chapter = await foundChapter()
     const student = await createStudent({ grade: GRADES.TENTH })
 
-    await joinAsStudent(student, chapter.inviteCode).expect(200)
+    const { body } = await joinAsStudent(student, chapter.inviteCode).expect(
+      200
+    )
 
+    expect(body.groups).toMatchObject([{ groupInfo: { id: chapter.id } }])
     expect(await membershipOf(chapter, student)).toEqual(CURRENT_MEMBER)
     expect(await rolesOf(student)).toEqual(['student', 'volunteer'])
+    const { body: me } = await signedInAs(student).get('/api/user').expect(200)
+    expect(me.user.occupation).toEqual([
+      VolunteerOccupations.HIGH_SCHOOL_STUDENT,
+    ])
+  })
+
+  test('can type the code in small letters with spaces around it', async () => {
+    const chapter = await foundChapter()
+    const student = await createStudent({ grade: GRADES.TENTH })
+
+    await joinAsStudent(
+      student,
+      ` ${chapter.inviteCode.toLowerCase()} `
+    ).expect(200)
+
+    expect(await membershipOf(chapter, student)).toEqual(CURRENT_MEMBER)
+  })
+
+  test.each([undefined, '  '])('is refused with the code %j', async (code) => {
+    await joinAsStudent(await createStudent(), code).expect(422)
   })
 
   test('can join the same chapter twice with no further effect', async () => {
@@ -316,6 +369,114 @@ describe('a student joining by invite', () => {
       current: false,
     })
   })
+})
+
+describe("a student's secondary email", () => {
+  const newEmail = () => `${randomUUID()}@example.org`
+
+  async function secondaryEmailOf(userId: Ulid) {
+    const { body } = await signedInAs(userId).get('/api/user').expect(200)
+    return body.user.proxyEmail
+  }
+
+  test('is saved when they join, and a later one does not replace it', async () => {
+    const [first, second] = [await foundChapter(), await foundChapter()]
+    const student = await createStudent({ grade: GRADES.TENTH })
+    const email = newEmail()
+
+    await joinAsStudent(student, first.inviteCode, ` ${email} `).expect(200)
+    expect(await secondaryEmailOf(student)).toBe(email)
+
+    await leaveChapter(first, student).expect(204)
+    await joinAsStudent(student, second.inviteCode, newEmail()).expect(200)
+    expect(await secondaryEmailOf(student)).toBe(email)
+  })
+
+  test.each([
+    [
+      'their account email in capitals',
+      async (student: Ulid) => ` ${(await emailOf(student)).toUpperCase()} `,
+    ],
+    ['malformed', async () => 'not-an-email'],
+    ['not text', async () => 42],
+  ])('is refused when %s, and they do not join', async (_what, emailFor) => {
+    const chapter = await foundChapter()
+    const student = await createStudent({ grade: GRADES.TENTH })
+
+    await joinAsStudent(
+      student,
+      chapter.inviteCode,
+      await emailFor(student)
+    ).expect(422)
+
+    expect(await membershipOf(chapter, student)).toBeUndefined()
+    expect(await rolesOf(student)).toEqual(['student'])
+  })
+
+  test('is not saved when the chapter has closed', async () => {
+    const chapter = await foundChapter()
+    await closeChapter(chapter)
+    const student = await createStudent({ grade: GRADES.TENTH })
+
+    await joinAsStudent(student, chapter.inviteCode, newEmail()).expect(403)
+
+    expect(await secondaryEmailOf(student)).toBeFalsy()
+  })
+})
+
+describe('the jobs queued when a student joins', () => {
+  const REMINDER = 'EmailOnboardingReminderOne'
+  const CONTACT_SYNC = 'SyncSendGridContact'
+
+  function queuedFor(userId: Ulid, wanted: string) {
+    return vi
+      .mocked(QueueService.add)
+      .mock.calls.filter(
+        ([job, , data]) =>
+          job === wanted && Object.values(data as object).includes(userId)
+      )
+      .map(([, options]) => options)
+  }
+
+  test('remind them about coach training once, not again in a second chapter', async () => {
+    const [first, second] = [await foundChapter(), await foundChapter()]
+    const student = await createStudent({ grade: GRADES.TENTH })
+    await joinAsStudent(student, first.inviteCode).expect(200)
+    expect(queuedFor(student, REMINDER)).toHaveLength(1)
+
+    await leaveChapter(first, student).expect(204)
+    await joinAsStudent(student, second.inviteCode).expect(200)
+
+    expect(queuedFor(student, REMINDER)).toHaveLength(1)
+  })
+
+  // The same job id is what stops a retry from sending twice.
+  test.each([
+    [REMINDER, ['student']],
+    [CONTACT_SYNC, ['student', 'volunteer']],
+  ])(
+    'let them try again when %s cannot be queued',
+    async (failingJob, rolesAfterFailure) => {
+      const chapter = await foundChapter()
+      const student = await createStudent({ grade: GRADES.TENTH })
+      vi.mocked(QueueService.add).mockImplementation(async (job) => {
+        if (job === failingJob) throw new Error('Queue is down')
+        return undefined as never
+      })
+      await joinAsStudent(student, chapter.inviteCode).expect(500, {
+        err: 'Something went wrong. Please try again.',
+      })
+      expect(await rolesOf(student)).toEqual(rolesAfterFailure)
+
+      vi.mocked(QueueService.add).mockResolvedValue(undefined as never)
+      await joinAsStudent(student, chapter.inviteCode).expect(200)
+
+      expect(await membershipOf(chapter, student)).toEqual(CURRENT_MEMBER)
+      const [failed, retried] = queuedFor(student, failingJob)
+      expect(retried).toMatchObject({ jobId: expect.any(String) })
+      expect(retried).toEqual(failed)
+    }
+  )
 })
 
 describe('a student joining the at-large chapter', () => {

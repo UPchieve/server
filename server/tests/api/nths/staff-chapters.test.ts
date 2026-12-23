@@ -10,9 +10,11 @@ import {
   addMember,
   Chapter,
   chaptersOf,
+  changeMember,
   closeChapter,
   foundChapter,
   joinByInvite,
+  leaveChapter,
   membershipOf,
   staff,
   submitAdvisor,
@@ -115,6 +117,34 @@ describe('the close report', () => {
       { closedAt: expect.any(String), currentMemberCount: 0 },
     ])
   })
+
+  test('leaves out presidents and members who left or were deleted', async () => {
+    const chapter = await foundChapter()
+    const second = await foundChapter()
+    const [former, deleted] = [await addAdmin(chapter), await addAdmin(chapter)]
+    for (const userId of [former, deleted]) {
+      await changeMember(chapter, chapter.president, userId, {
+        title: 'President',
+      }).expect(204)
+    }
+    await leaveChapter(chapter, former).expect(204)
+    await deleteAccount(deleted)
+
+    const report = await reportOn(chapter.id, second.id)
+
+    for (const { id, president } of [chapter, second]) {
+      const { body } = await (await staff())
+        .get(`/api/user/${president}`)
+        .expect(200)
+      expect(report).toContainEqual(
+        expect.objectContaining({
+          id,
+          currentMemberCount: 1,
+          presidents: [{ firstName: body.firstName, lastName: body.lastName }],
+        })
+      )
+    }
+  })
 })
 
 describe('closing chapters', () => {
@@ -150,6 +180,7 @@ describe('closing chapters', () => {
   test('gives each chapter its own result and emails only those it closed', async () => {
     const already = await foundChapter()
     await closeChapter(already)
+    const [{ closedAt }] = await reportOn(already.id)
     const first = await foundChapter()
     const last = await foundChapter()
     const unknownId = getUuid()
@@ -171,6 +202,7 @@ describe('closing chapters', () => {
       })
 
     expect(chaptersEmailedAboutClosing()).toEqual([first.id, last.id])
+    expect(await reportOn(already.id)).toMatchObject([{ closedAt }])
   })
 
   test('closes nothing when one id is malformed', async () => {
@@ -226,6 +258,8 @@ describe('marking chapters affiliated with their school', () => {
     const chapter = await foundChapter()
     const admin = await addAdmin(chapter)
     await addMember(chapter)
+    await leaveChapter(chapter, await addAdmin(chapter)).expect(204)
+    await deleteAccount(await addAdmin(chapter))
     const advisorEmail = await addAdvisor(chapter)
 
     await markAffiliated(chapter)
@@ -239,6 +273,24 @@ describe('marking chapters affiliated with their school', () => {
         advisorEmail,
       ].sort()
     )
+  })
+
+  test('emails only the advisor when no admin is left, and marks the rest', async () => {
+    const chapter = await foundChapter()
+    const member = await addMember(chapter)
+    const advisorEmail = await addAdvisor(chapter)
+    await leaveChapter(chapter, chapter.president).expect(204)
+    const other = await foundChapter()
+    await addAdvisor(other)
+
+    await markAffiliated(chapter, other)
+
+    const [{ schoolAffiliationStatus }] = await chaptersOf(member)
+    expect(schoolAffiliationStatus).toBe('AFFILIATED')
+    expect(affiliationEmail.mock.calls[0][0].map(({ email }) => email)).toEqual(
+      [advisorEmail]
+    )
+    expect(await schoolStatusOf(other)).toBe('AFFILIATED')
   })
 
   test('skips a closed chapter, emails nobody about it and marks the rest', async () => {

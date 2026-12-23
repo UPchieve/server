@@ -39,7 +39,10 @@ describe('starting a chapter', () => {
       title: 'President',
       current: true,
     })
-    expect((await chaptersOf(applicant))[0].groupInfo.id).toBe(id)
+    expect((await chaptersOf(applicant))[0].groupInfo).toMatchObject({
+      id,
+      createdAt: expect.any(String),
+    })
   })
 
   test('holds the applied-for school for that chapter alone', async () => {
@@ -197,8 +200,8 @@ describe('naming a chapter', () => {
     )
   })
 
-  test('refuses a blank name', async () => {
-    await rename(await foundChapter(), '   ').expect(422)
+  test.each(['   ', undefined, 42])('refuses the name %j', async (name) => {
+    await rename(await foundChapter(), name).expect(422)
   })
 
   test('refuses a name another chapter has', async () => {
@@ -226,6 +229,26 @@ describe('naming a chapter', () => {
 })
 
 describe('chapter actions', () => {
+  test('are shown to current members only', async () => {
+    const chapter = await foundChapter()
+    const member = await addMember(chapter)
+    const formerMember = await addMember(chapter)
+    await leaveChapter(chapter, formerMember).expect(204)
+    const actions = `/api/nths-groups/${chapter.id}/actions`
+
+    await signedOut.get(actions).expect(401)
+    for (const userId of [formerMember, await createCoach()]) {
+      await signedInAs(userId).get(actions).expect(403)
+    }
+    const { body } = await signedInAs(member).get(actions).expect(200)
+    expect(body.actions).toContainEqual(
+      expect.objectContaining({ name: 'REVIEWED RESOURCES' })
+    )
+    await signedInAs(member)
+      .get('/api/nths-groups/not-a-chapter/actions')
+      .expect(403)
+  })
+
   const actionNames = async (chapterId: string, userId: string) => {
     const { body } = await signedInAs(userId)
       .get(`/api/nths-groups/${chapterId}/actions`)
@@ -276,15 +299,56 @@ describe('chapter actions', () => {
   test.each([
     'ADVISOR VERIFIED',
     'SCHOOL AFFILIATION DENIED',
+    'SUBMITTED ADVISOR CONTACT INFO',
     'NAMED YOUR TEAM',
-  ])('an admin cannot record %s for themselves', async (action) => {
+    'NOT AN ACTION',
+  ])('an admin cannot record or undo %s', async (action) => {
     const chapter = await foundChapter()
-    await signedInAs(chapter.president)
-      .post(`/api/nths-groups/${chapter.id}/actions`, { action })
-      .expect(422)
+    const president = signedInAs(chapter.president)
+    const actions = `/api/nths-groups/${chapter.id}/actions`
+
+    await president.post(actions, { action }).expect(422)
+    await president.delete(`${actions}/${encodeURI(action)}`).expect(422)
+
     expect(await actionNames(chapter.id, chapter.president)).not.toContain(
       action
     )
+  })
+
+  test('undoing an action recorded twice clears it, in that chapter only', async () => {
+    const [chapter, other] = [await foundChapter(), await foundChapter()]
+    const action = 'REVIEWED RESOURCES'
+    for (const { id, president } of [chapter, chapter, other]) {
+      await signedInAs(president)
+        .post(`/api/nths-groups/${id}/actions`, { action })
+        .expect(200)
+    }
+
+    await signedInAs(chapter.president)
+      .delete(`/api/nths-groups/${chapter.id}/actions/${encodeURI(action)}`)
+      .expect(204)
+
+    expect(await actionNames(chapter.id, chapter.president)).toEqual([])
+    expect(await actionNames(other.id, other.president)).toEqual([action])
+  })
+
+  test('naming the chapter is recorded the first time the name changes', async () => {
+    const chapter = await foundChapter()
+    const rename = async (name: string) => {
+      await signedInAs(chapter.president)
+        .put(`/api/nths-groups/${chapter.id}`, { name })
+        .expect(200)
+      return actionNames(chapter.id, chapter.president)
+    }
+    const [{ groupInfo }] = await chaptersOf(chapter.president)
+
+    expect(await rename(groupInfo.name)).toEqual([])
+    expect(await rename(`First ${chapter.inviteCode}`)).toEqual([
+      'NAMED YOUR TEAM',
+    ])
+    expect(await rename(`Second ${chapter.inviteCode}`)).toEqual([
+      'NAMED YOUR TEAM',
+    ])
   })
 })
 

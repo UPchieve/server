@@ -100,11 +100,18 @@ describe('the member page', () => {
   test("says when the member is the chapter's last admin", async () => {
     const chapter = await foundChapter()
     await addMember(chapter)
+    await leaveChapter(chapter, await addAdmin(chapter)).expect(204)
+    const onlyAdmin = await memberPage(chapter, chapter.president)
+    expect(onlyAdmin.member.isLastAdmin).toBe(true)
+    expect(onlyAdmin.otherAdmins).toEqual([])
 
-    const page = await memberPage(chapter, chapter.president)
-
-    expect(page.member.isLastAdmin).toBe(true)
-    expect(page.otherAdmins).toEqual([])
+    const deletedAdmin = await addAdmin(chapter)
+    await deleteAccount(deletedAdmin)
+    const besideDeleted = await memberPage(chapter, chapter.president)
+    expect(besideDeleted.member.isLastAdmin).toBe(true)
+    expect(besideDeleted.otherAdmins).toMatchObject([
+      { userId: deletedAdmin, deleted: true },
+    ])
   })
 
   test('opens for a deleted account and says it is deleted', async () => {
@@ -121,15 +128,20 @@ describe('the member page', () => {
     })
   })
 
-  test('shows members of a closed chapter as leaving when it closed', async () => {
+  test('shows members of a closed chapter as leaving when it closed, unless they left before', async () => {
     const chapter = await foundChapter()
     const member = await addMember(chapter)
+    const formerMember = await addMember(chapter)
+    await leaveChapter(chapter, formerMember).expect(204)
+    const before = await memberPage(chapter, formerMember)
     await closeChapter(chapter)
 
     const page = await memberPage(chapter, member)
 
     expect(page.chapter.closedAt).toEqual(expect.any(String))
     expect(page.member.deactivatedAt).toBe(page.chapter.closedAt)
+    const after = await memberPage(chapter, formerMember)
+    expect(after.member.deactivatedAt).toBe(before.member.deactivatedAt)
   })
 
   test('refuses someone who was never in the chapter, even an admin elsewhere', async () => {

@@ -328,6 +328,10 @@ describe('what an application needs', () => {
       'with a link that is not a web address',
       { ...HAND_ENTERED_SCHOOL, website: 'ftp://somewherehigh.org' },
     ],
+    [
+      'with a website that cannot be a link',
+      { ...HAND_ENTERED_SCHOOL, website: 'we have no website' },
+    ],
     ['with a detail we never asked for', { ...HAND_ENTERED_SCHOOL, zip: '1' }],
   ])('is refused for a school %s', async (_name, unlistedSchool) => {
     await expectRefused({ unlistedSchool })

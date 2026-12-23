@@ -83,15 +83,7 @@ import { ModerationInfraction } from '../../models/ModerationInfractions/types'
 import { SessionAudioTranscriptMessage } from '../../models/SessionAudioTranscriptMessages/types'
 import { RoleContext } from '../../services/UserRolesService'
 import { UserSessionMetrics } from '../../models/UserSessionMetrics'
-import {
-  NTHSChapterImpact,
-  NTHSChapterRoster,
-  NTHSChapterRosterMember,
-  NTHSGroup,
-  NTHSGroupMemberWithRole,
-  NTHSGroupWithMemberInfo,
-} from '../../models/NTHSGroups'
-import { schoolYearFor } from '../../utils/school-year'
+import { NTHSGroup } from '../../models/NTHSGroups'
 import type {
   CurrentSession,
   CurrentSessionUser,
@@ -1580,23 +1572,6 @@ export function buildUserQuiz(
   }
 }
 
-export function buildNTHSGroupMemberWithRole(
-  overrides: Partial<NTHSGroupMemberWithRole> = {}
-): NTHSGroupMemberWithRole {
-  return {
-    nthsGroupId: getUuid(),
-    userId: getUuid(),
-    title: null,
-    joinedAt: new Date(),
-    updatedAt: new Date(),
-    firstName: faker.person.firstName(),
-    lastInitial: faker.person.lastName().charAt(0),
-    roleName: 'member',
-    deleted: false,
-    ...overrides,
-  }
-}
-
 export function buildNTHSGroup(overrides: Partial<NTHSGroup> = {}): NTHSGroup {
   return {
     id: getDbUlid(),
@@ -1618,107 +1593,6 @@ export function buildNTHSGroupJoinPublic(
     key: group.key,
     createdAt: group.createdAt?.toISOString(),
     closedAt: group.closedAt?.toISOString() ?? null,
-  }
-}
-
-export function buildNTHSGroupWithMemberInfo(
-  overrides: Partial<NTHSGroupWithMemberInfo> = {}
-): NTHSGroupWithMemberInfo {
-  const groupId = getDbUlid()
-  const groupName = 'NTHS Chapter'
-  const groupKey = 'nths-chapter'
-  const inviteCode = faker.string.hexadecimal({ length: 6 })
-  const joinedAt = overrides.joinedAt ?? new Date()
-  return {
-    groupInfo: {
-      id: groupId,
-      name: groupName,
-      key: groupKey,
-      createdAt: new Date(),
-      inviteCode,
-    },
-    memberInfo: {
-      title: null,
-      joinedAt,
-      roleName: 'member',
-    },
-    memberTitle: null,
-    joinedAt,
-    groupId,
-    groupName,
-    groupKey,
-    inviteCode,
-    roleName: 'member',
-    schoolAffiliationStatus: null,
-    hasSchoolOnRecord: false,
-    ...overrides,
-  }
-}
-
-export function buildNTHSChapterRosterMember(
-  overrides: Partial<NTHSChapterRosterMember> = {}
-): NTHSChapterRosterMember {
-  return {
-    userId: getUuid(),
-    firstName: faker.person.firstName(),
-    lastInitial: faker.person.lastName().charAt(0),
-    roleName: 'member',
-    title: null,
-    joinedAt: new Date(),
-    trainingComplete: true,
-    safetyApproved: true,
-    accountClosed: false,
-    sessionsThisYear: 0,
-    hoursThisYear: 0,
-    periodHours: {
-      thisWeek: 0,
-      lastTwoWeeks: 0,
-      thisMonth: 0,
-      thisSchoolYear: 0,
-      allTime: 0,
-    },
-    periodSessions: {
-      thisWeek: 0,
-      lastTwoWeeks: 0,
-      thisMonth: 0,
-      thisSchoolYear: 0,
-      allTime: 0,
-    },
-    rangeHours: 0,
-    rangeSessions: 0,
-    studentsHelpedThisYear: 0,
-    subjects: [],
-    ...overrides,
-  }
-}
-
-export function buildNTHSChapterRoster(
-  overrides: Partial<NTHSChapterRoster> = {}
-): NTHSChapterRoster {
-  return {
-    groupId: getUuid(),
-    schoolYear: schoolYearFor(new Date()),
-    members: [],
-    ...overrides,
-  }
-}
-
-export function buildNTHSChapterImpact(
-  overrides: Partial<NTHSChapterImpact> = {}
-): NTHSChapterImpact {
-  return {
-    groupId: getUuid(),
-    schoolYear: schoolYearFor(new Date()),
-    schoolYearToDate: {
-      studentsHelped: 0,
-      sessionsCompleted: 0,
-      hoursTutored: 0,
-      membersTutoring: 0,
-    },
-    allTime: { studentsHelped: 0, sessionsCompleted: 0, hoursTutored: 0 },
-    goals: { hoursTutored: 40, membersTutoring: 3 },
-    official: false,
-    ...overrides,
   }
 }
 
