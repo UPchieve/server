@@ -8,7 +8,7 @@ import updateChapterStatus, {
   UpdateNTHSChapterStatusJobData,
 } from '../../../worker/jobs/updateNTHSChapterStatusForImpactPath'
 import { signedInAs, signedOut } from '../app'
-import { createCoach, emailOf, markAccountDeleted } from '../people'
+import { createCoach, deleteAccount, emailOf } from '../people'
 import {
   addAdmin,
   addMember,
@@ -146,7 +146,7 @@ describe('the member list', () => {
     const chapter = await foundChapter()
     const member = await addMember(chapter)
     const deleted = await addMember(chapter)
-    await markAccountDeleted(deleted)
+    await deleteAccount(deleted)
     const closedByUserId = async (userId: Ulid) => {
       const { body } = await view(chapter, userId, 'roster').expect(200)
       return Object.fromEntries(

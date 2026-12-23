@@ -26,6 +26,7 @@ function buildApp() {
     req.session = {
       totpVerifiedAt: req.header(SECOND_STEP_HEADER) ? Date.now() : undefined,
     } as typeof req.session
+    req.asyncLogout = async () => {}
     next()
   })
   const io = new Server(http.createServer(app))
@@ -50,6 +51,8 @@ function clientWith(headers: Record<string, string>) {
     delete: send('delete'),
   }
 }
+
+export type Client = ReturnType<typeof clientWith>
 
 export const signedOut = clientWith({})
 

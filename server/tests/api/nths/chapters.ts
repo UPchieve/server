@@ -123,7 +123,7 @@ export async function addAdmin(
   return userId
 }
 
-async function staff() {
+export async function staff() {
   return signedInAsStaff(await createStaff())
 }
 
@@ -133,11 +133,13 @@ export async function closeChapter(chapter: Chapter) {
     .expect(200, { results: [{ chapterId: chapter.id, status: 'closed' }] })
 }
 
+export function memberUrl(chapter: Chapter, userId: Ulid) {
+  return `/api/admin/nths/chapters/${chapter.id}/members/${userId}`
+}
+
 /** Undefined for someone who was never in the chapter. */
 export async function membershipOf(chapter: Chapter, userId: Ulid) {
-  const { status, body } = await (
-    await staff()
-  ).get(`/api/admin/nths/chapters/${chapter.id}/members/${userId}`)
+  const { status, body } = await (await staff()).get(memberUrl(chapter, userId))
   if (status === 422) return undefined
   if (status !== 200) throw new Error(`Member page failed with a ${status}`)
   return {

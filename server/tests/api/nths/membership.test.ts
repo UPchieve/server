@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { VolunteerOccupations } from '../../../models/Volunteer'
 import { Ulid } from '../../../models/pgUtils'
 import { setUpApi, signedInAs, signedOut } from '../app'
-import { createCoach, markAccountDeleted } from '../people'
+import { createCoach, deleteAccount } from '../people'
 import {
   addAdmin,
   addMember,
@@ -148,7 +148,7 @@ describe('roles and titles', () => {
   test('a deleted account can be removed but not given the admin role or a title', async () => {
     const chapter = await foundChapter()
     const member = await addMember(chapter)
-    await markAccountDeleted(member)
+    await deleteAccount(member)
 
     await changeAsPresident(chapter, member, { role: 'admin' }).expect(422)
     await changeAsPresident(chapter, member, {
@@ -207,7 +207,7 @@ describe('leaving and being removed', () => {
     ['nobody else', async () => {}],
     [
       'only a deleted account',
-      async (chapter: Chapter) => markAccountDeleted(await addMember(chapter)),
+      async (chapter: Chapter) => deleteAccount(await addMember(chapter)),
     ],
     [
       'only someone who left',

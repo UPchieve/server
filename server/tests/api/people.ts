@@ -18,6 +18,8 @@ import {
   createTestUser,
   createTestVolunteer,
 } from '../database/seed-utils'
+import deidentifyUser from '../../worker/jobs/deidentify-user'
+import { signedInAs } from './app'
 
 export type CoachOptions = {
   occupation?: VolunteerOccupations
@@ -68,10 +70,11 @@ export async function createStaff(): Promise<Ulid> {
   return id
 }
 
-export async function markAccountDeleted(userId: Ulid) {
-  await getClient().query(`UPDATE users SET deleted = TRUE WHERE id = $1`, [
-    userId,
-  ])
+export async function deleteAccount(userId: Ulid) {
+  await signedInAs(userId).delete('/api/user').expect(200)
+  await deidentifyUser({ data: { userId } } as Parameters<
+    typeof deidentifyUser
+  >[0])
 }
 
 export async function createSchool(): Promise<Ulid> {
