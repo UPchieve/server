@@ -68,6 +68,12 @@ export async function createStaff(): Promise<Ulid> {
   return id
 }
 
+export async function markAccountDeleted(userId: Ulid) {
+  await getClient().query(`UPDATE users SET deleted = TRUE WHERE id = $1`, [
+    userId,
+  ])
+}
+
 export async function createSchool(): Promise<Ulid> {
   const { rows } = await getClient().query(
     `INSERT INTO schools (id, name, city_id) VALUES (gen_random_uuid(), $1, 1) RETURNING id`,

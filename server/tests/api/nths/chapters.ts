@@ -84,11 +84,28 @@ export function leaveChapter(chapter: Chapter, userId: Ulid) {
   return signedInAs(userId).delete(`/api/nths-groups/${chapter.id}/leave`)
 }
 
-export function removeMember(chapter: Chapter, userId: Ulid) {
-  return signedInAs(chapter.president).put(
-    `/api/nths-groups/${chapter.id}/members/${userId}`,
-    { isActive: false }
+export function changeMember(
+  chapter: Chapter,
+  by: Ulid,
+  member: Ulid,
+  update: object
+) {
+  return signedInAs(by).put(
+    `/api/nths-groups/${chapter.id}/members/${member}`,
+    update
   )
+}
+
+export function removeMember(chapter: Chapter, userId: Ulid) {
+  return changeMember(chapter, chapter.president, userId, { isActive: false })
+}
+
+export async function addAdmin(chapter: Chapter): Promise<Ulid> {
+  const userId = await addMember(chapter)
+  await changeMember(chapter, chapter.president, userId, {
+    role: 'admin',
+  }).expect(204)
+  return userId
 }
 
 async function staff() {
