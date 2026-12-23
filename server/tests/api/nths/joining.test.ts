@@ -9,7 +9,6 @@ import { setUpApi, signedInAs, signedOut } from '../app'
 import { createCoach, createStudent, createTeacher, emailOf } from '../people'
 import {
   addMember,
-  Chapter,
   closeChapter,
   createApprovedApplicant,
   foundChapter,

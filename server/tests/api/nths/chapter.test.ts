@@ -7,7 +7,6 @@ import {
   addMember,
   applyAs,
   approvedHoursAgo,
-  Chapter,
   chaptersOf,
   createApprovedApplicant,
   decideApplication,
@@ -29,7 +28,12 @@ describe('starting a chapter', () => {
       .post('/api/nths-groups/new')
       .expect(200)
 
-    const { id } = body.group.groupInfo
+    const { id, name } = body.group.groupInfo
+    expect(name).toMatch(/^NTHS Chapter \d+$/)
+    expect(body.group).toMatchObject({
+      hasSchoolOnRecord: false,
+      schoolAffiliationStatus: null,
+    })
     expect(await membershipOf(body.group.groupInfo, applicant)).toEqual({
       role: 'admin',
       title: 'President',
@@ -332,6 +336,18 @@ describe('sending the school advisor', () => {
     expect((await chaptersOf(chapter.president))[0]).toMatchObject({
       schoolAffiliationStatus: 'UNAFFILIATED',
     })
+  })
+
+  test('without naming a school keeps the one the chapter started with', async () => {
+    const schoolId = await createSchool()
+    const chapter = await foundChapter({ schoolId, unlistedSchool: undefined })
+
+    await submitAdvisor(chapter).expect(200)
+
+    expect((await chaptersOf(chapter.president))[0]).toMatchObject({
+      hasSchoolOnRecord: true,
+    })
+    await applyAs(await createCoach(), { schoolId }).expect(409)
   })
 
   test("cannot take another chapter's school", async () => {
