@@ -5,7 +5,14 @@ import { Ulid } from '../../../models/pgUtils'
 import { decideCandidateApplication } from '../../../models/NTHSApplication'
 import { NTHSCandidateApplicationStatus } from '../../../models/NTHSGroups'
 import { signedInAs, signedInAsStaff } from '../app'
-import { createCoach, createStaff, emailOf } from '../people'
+import {
+  CoachOptions,
+  createCoach,
+  createStaff,
+  createStudent,
+  emailOf,
+} from '../people'
+import { createEndedSession } from '../sessions'
 
 export const ANSWERS = {
   whyStartChapter: 'My school has nothing like this',
@@ -75,8 +82,11 @@ export async function joinByInvite(userId: Ulid, inviteCode: string) {
   })
 }
 
-export async function addMember(chapter: Chapter): Promise<Ulid> {
-  const userId = await createCoach()
+export async function addMember(
+  chapter: Chapter,
+  options: CoachOptions = {}
+): Promise<Ulid> {
+  const userId = await createCoach(options)
   const { status } = await joinByInvite(userId, chapter.inviteCode)
   if (status !== 200) throw new Error(`Joining failed with a ${status}`)
   return userId
@@ -102,8 +112,11 @@ export function removeMember(chapter: Chapter, userId: Ulid) {
   return changeMember(chapter, chapter.president, userId, { isActive: false })
 }
 
-export async function addAdmin(chapter: Chapter): Promise<Ulid> {
-  const userId = await addMember(chapter)
+export async function addAdmin(
+  chapter: Chapter,
+  options: CoachOptions = {}
+): Promise<Ulid> {
+  const userId = await addMember(chapter, options)
   await changeMember(chapter, chapter.president, userId, {
     role: 'admin',
   }).expect(204)
@@ -159,5 +172,28 @@ export function submitAdvisor(chapter: Chapter, extra: object = {}) {
   return signedInAs(chapter.president).post(
     `/api/nths-groups/${chapter.id}/submit-school-affiliation`,
     { ...newAdvisor(), ...extra }
+  )
+}
+
+export async function tutored(
+  chapter: Chapter,
+  userId: Ulid,
+  { minutes = 45, daysAgo = 0 } = {}
+) {
+  // Only sessions after the member joined count, and the API can't backdate a join.
+  await getClient().query(
+    `UPDATE nths_group_members SET joined_at = NOW() - INTERVAL '90 days'
+      WHERE nths_group_id = $1 AND user_id = $2`,
+    [chapter.id, userId]
+  )
+  const sessionId = await createEndedSession(await createStudent(), userId)
+  // The app times sessions by the clock and counts the minutes in a later job.
+  await getClient().query(
+    `UPDATE sessions
+        SET volunteer_joined_at = NOW() - make_interval(days => $2),
+            ended_at = NOW() - make_interval(days => $2) + $3 * INTERVAL '1 minute',
+            time_tutored = $3 * 60000
+      WHERE id = $1`,
+    [sessionId, daysAgo, minutes]
   )
 }

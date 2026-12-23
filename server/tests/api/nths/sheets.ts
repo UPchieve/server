@@ -34,6 +34,29 @@ const HOME_TABS: Record<string, Row[]> = {
     { step: 'member_stage', ...RENEWAL_DATES.memberStage },
     { step: 'close_date', ...RENEWAL_DATES.closeDate },
   ],
+  tips: [
+    { tip: 'Meet every week', live: 'TRUE' },
+    { tip: 'Not ready yet', live: 'FALSE' },
+  ],
+  links: [
+    link('For everyone', { members: 'TRUE', admin_link: '/for-admins' }),
+    link('Admins only', { members: 'FALSE' }),
+    link('Not live', { members: 'TRUE', live: 'FALSE' }),
+    link('Unsafe', { members: 'TRUE', link: 'javascript:alert(1)' }),
+  ],
+  resource_groups: [
+    { group: 'Tutoring', subtitle: 'Before a session', icon: 'book' },
+    { group: 'Running a chapter', subtitle: 'For admins', icon: 'flag' },
+  ],
+  resources: [
+    { ...link('Tutor well', { members: 'TRUE' }), group: 'Tutoring', icon: '' },
+    { ...link('Plan', { members: 'FALSE' }), group: 'Tutoring', icon: '' },
+    {
+      ...link('Run a meeting', { members: 'FALSE' }),
+      group: 'Running a chapter',
+      icon: '',
+    },
+  ],
 }
 
 function task(key: string, overrides: Row = {}): Row {
@@ -43,6 +66,16 @@ function task(key: string, overrides: Row = {}): Row {
     checkable: 'TRUE',
     skippable: 'TRUE',
     active: 'TRUE',
+    ...overrides,
+  }
+}
+
+function link(title: string, overrides: Row = {}): Row {
+  return {
+    title,
+    body: `About ${title}`,
+    link: 'https://example.org/page',
+    live: 'TRUE',
     ...overrides,
   }
 }

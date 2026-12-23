@@ -19,7 +19,7 @@ import {
   createTestVolunteer,
 } from '../database/seed-utils'
 
-type CoachOptions = {
+export type CoachOptions = {
   occupation?: VolunteerOccupations
   onboarded?: boolean
   approved?: boolean

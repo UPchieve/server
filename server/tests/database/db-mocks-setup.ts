@@ -7,6 +7,7 @@ import * as PgClient from '../../db'
 vi.mock(import('../../db'))
 // Azure's client is built when a service is imported, and the API router imports them all.
 vi.mock(import('@azure/identity'))
+vi.mock(import('../../services/MailService'))
 vi.mock(import('../../utils/google-spreadsheet'), async (importOriginal) => ({
   ...(await importOriginal()),
   loadGoogleSpreadsheet: vi.fn(),
