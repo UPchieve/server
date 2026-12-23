@@ -18,6 +18,7 @@ export default defineConfig({
           name: 'unit',
           include: ['server/**/*.test.ts'],
           exclude: [
+            'server/tests/api/**',
             'server/tests/database/**',
             'server/tests/e2e/**',
             'server/tests/integration/**',
@@ -33,7 +34,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'database',
-          include: ['server/tests/database/**/*.test.ts'],
+          include: ['server/tests/{api,database}/**/*.test.ts'],
           // DB_PORT in .env picks the database these tests write to.
           setupFiles: [
             'dotenv/config',

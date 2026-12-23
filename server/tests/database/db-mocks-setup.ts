@@ -5,6 +5,8 @@ import { Pool } from 'pg'
 import * as PgClient from '../../db'
 
 vi.mock(import('../../db'))
+// Azure's client is built when a service is imported, and the API router imports them all.
+vi.mock(import('@azure/identity'))
 
 const pool = new Pool({
   database: process.env.POSTGRES_DB || 'upchieve',
