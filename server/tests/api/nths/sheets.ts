@@ -1,0 +1,79 @@
+import { vi } from 'vitest'
+import config from '../../../config'
+import { loadGoogleSpreadsheet } from '../../../utils/google-spreadsheet'
+import { overrideConfig } from '../../mocks/config'
+import { setUpApi } from '../app'
+
+type Row = Record<string, string>
+
+const RENEWAL_SHEET_ID = 'test-renewal-spreadsheet-id'
+
+const RENEWAL_DATES = {
+  nominationsOpen: { month: '5', day: '1' },
+  successorConfirmation: { month: '8', day: '1' },
+  memberStage: { month: '9', day: '15' },
+  closeDate: { month: '9', day: '30' },
+}
+
+const CHECKLIST_TABS: Record<string, Row[]> = {
+  README: [],
+  'Get started': [
+    task('complete-president-orientation', { skippable: 'FALSE' }),
+    task('name-your-chapter'),
+    task('three-members-tutoring'),
+    task('read-the-guide', { checkable: 'FALSE' }),
+    task('text-five-friends-or-peers'),
+    task('retired-task', { active: 'FALSE' }),
+  ],
+}
+
+const HOME_TABS: Record<string, Row[]> = {
+  dates: [
+    { step: 'nominations_open', ...RENEWAL_DATES.nominationsOpen },
+    { step: 'successor_confirmation', ...RENEWAL_DATES.successorConfirmation },
+    { step: 'member_stage', ...RENEWAL_DATES.memberStage },
+    { step: 'close_date', ...RENEWAL_DATES.closeDate },
+  ],
+}
+
+function task(key: string, overrides: Row = {}): Row {
+  return {
+    item_key: key,
+    title: key,
+    checkable: 'TRUE',
+    skippable: 'TRUE',
+    active: 'TRUE',
+    ...overrides,
+  }
+}
+
+function toWorksheets(tabs: Record<string, Row[]>) {
+  return Object.entries(tabs).map(([title, rows], index) => ({
+    sheetId: index,
+    title,
+    index,
+    headerValues: [...new Set(rows.flatMap((row) => Object.keys(row)))],
+    loadHeaderRow: async () => {},
+    getRows: async () =>
+      rows.map((row) => ({ get: (key: string) => row[key] })),
+  }))
+}
+
+/** Serve the team's Google Sheets from the tabs above. Services cache them, so the content is fixed. */
+function serveSheets() {
+  overrideConfig(config, {
+    nthsRenewal: { spreadsheetId: RENEWAL_SHEET_ID },
+  } as Partial<typeof config>)
+  vi.mocked(loadGoogleSpreadsheet).mockImplementation(async (spreadsheetId) => {
+    const tabs = spreadsheetId === RENEWAL_SHEET_ID ? HOME_TABS : CHECKLIST_TABS
+    return {
+      spreadsheetId,
+      sheetsByIndex: toWorksheets(tabs),
+    } as unknown as Awaited<ReturnType<typeof loadGoogleSpreadsheet>>
+  })
+}
+
+export function setUpNthsApi() {
+  setUpApi()
+  serveSheets()
+}

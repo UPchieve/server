@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { GRADES } from '../../../constants/user'
+import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
 import { decideCandidateApplication } from '../../../models/NTHSApplication'
 import { NTHSCandidateApplicationStatus } from '../../../models/NTHSGroups'
@@ -130,4 +132,32 @@ export async function membershipOf(chapter: Chapter, userId: Ulid) {
     title: body.member.title,
     current: !body.member.deactivatedAt,
   }
+}
+
+/** Needs `setUpNthsApi`: a chapter's renewal dates come from a Google Sheet. */
+export async function chaptersOf(userId: Ulid) {
+  const { body } = await signedInAs(userId).get('/api/nths-groups').expect(200)
+  return body.groups
+}
+
+export async function approvedHoursAgo(userId: Ulid, hours: number) {
+  await getClient().query(
+    `UPDATE nths_candidate_applications
+        SET activated_at = NOW() - make_interval(hours => $2) WHERE user_id = $1`,
+    [userId, hours]
+  )
+}
+
+export const newAdvisor = () => ({
+  firstName: 'Test',
+  lastName: 'Advisor',
+  email: `advisor-${randomUUID()}@example.org`,
+  title: 'Counselor',
+})
+
+export function submitAdvisor(chapter: Chapter, extra: object = {}) {
+  return signedInAs(chapter.president).post(
+    `/api/nths-groups/${chapter.id}/submit-school-affiliation`,
+    { ...newAdvisor(), ...extra }
+  )
 }
