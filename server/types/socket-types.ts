@@ -45,6 +45,7 @@ export type ClientToServerEvents = {
   list: (_data: { sessionId: Ulid }, callback: Function) => void
   typing: (data: { sessionId: Ulid }) => void
   notTyping: (data: { sessionId: Ulid }) => void
+  'session:speaking': (data: { sessionId: Ulid; isSpeaking: boolean }) => void
   celebrate: (data: { sessionId: Ulid; userId: Ulid; duration: number }) => void
   message: (data: {
     user: SocketUser
@@ -106,6 +107,11 @@ export type ServerToClientEvents = {
   'session-offer:closed': (closed: SessionOfferClosedEvent) => void
   'is-typing': (data: { sessionId: Ulid }) => void
   'not-typing': (data: { sessionId: Ulid }) => void
+  'session:partner-speaking': (data: {
+    sessionId: Ulid
+    userId: Ulid
+    isSpeaking: boolean
+  }) => void
   messageError: (data: { sessionId: Ulid }) => void
   'direct-message:new': (data: NewDirectMessageEvent) => void
   'direct-message:error': (data: DirectMessageErrorEvent) => void

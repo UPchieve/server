@@ -117,6 +117,39 @@ describe('routeSockets', () => {
     )
   })
 
+  test('relays speaking only from the joined session, including refreshes and stop', async () => {
+    const { io } = mockIo()
+    const emit = vi.fn()
+    const except = vi.fn().mockReturnValue({ emit })
+    const inRoom = vi.fn().mockReturnValue({ except })
+    const socket = connectSocket(Object.assign(io, { in: inRoom }))
+    Object.assign(socket, {
+      data: { sessionId: 'session-1' },
+      rooms: new Set(['sessions-session-1']),
+    })
+    const handler = socket.on.mock.calls.find(
+      ([event]) => event === 'session:speaking'
+    )![1]
+    await handler({ sessionId: 'other', isSpeaking: true })
+    expect(inRoom).not.toHaveBeenCalled()
+    await handler({ sessionId: 'session-1', isSpeaking: true })
+    await handler({ sessionId: 'session-1', isSpeaking: true })
+    expect(emit).toHaveBeenCalledTimes(2)
+    expect(inRoom).toHaveBeenCalledWith('sessions-session-1')
+    expect(except).toHaveBeenCalledWith(mockUser.id)
+    expect(emit).toHaveBeenLastCalledWith('session:partner-speaking', {
+      sessionId: 'session-1',
+      userId: mockUser.id,
+      isSpeaking: true,
+    })
+    await handler({ sessionId: 'session-1', isSpeaking: false })
+    expect(emit).toHaveBeenLastCalledWith('session:partner-speaking', {
+      sessionId: 'session-1',
+      userId: mockUser.id,
+      isSpeaking: false,
+    })
+  })
+
   // TODO: Review test.
   test('sends a saved message, then its translation', async () => {
     const translation = {

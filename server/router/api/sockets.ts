@@ -352,6 +352,34 @@ export function routeSockets(io: Server): void {
       })
     })
 
+    let speakingSignalSequence = 0
+    socket.on('session:speaking', async (data) => {
+      const room = getSessionRoom(data.sessionId)
+      if (socket.data.sessionId !== data.sessionId || !socket.rooms.has(room))
+        return
+      const sequence = ++speakingSignalSequence
+      try {
+        const user = await extractSocketUser(socket)
+        if (
+          sequence !== speakingSignalSequence ||
+          socket.data.sessionId !== data.sessionId ||
+          !socket.rooms.has(room)
+        )
+          return
+        io.in(room).except(user.id).emit('session:partner-speaking', {
+          sessionId: data.sessionId,
+          userId: user.id,
+          isSpeaking: data.isSpeaking,
+        })
+      } catch (err) {
+        logger.error('Failed to relay session speaking status', {
+          err,
+          sessionId: data.sessionId,
+          userId: socket.request.user?.id,
+        })
+      }
+    })
+
     socket.on('typing', async (data) => {
       await observeWebTransaction('/socket-io/typing', async () => {
         try {
