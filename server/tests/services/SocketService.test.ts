@@ -172,6 +172,23 @@ describe('SocketService session list broadcasts', () => {
     expect(volunteers.emit).toHaveBeenCalledTimes(1)
   })
 
+  test('sends a translation to everyone in its session', () => {
+    const translation = {
+      sessionId: session.id,
+      user: session.student.id,
+      contents: 'hola',
+      translation: 'hello',
+      outcome: 'translated' as const,
+    }
+    service.emitSessionTranslation(translation)
+
+    expect(io.in).toHaveBeenCalledWith(`sessions-${session.id}`)
+    expect(participants.emit).toHaveBeenCalledWith(
+      'sessionTranslation',
+      translation
+    )
+  })
+
   test('leaves out sessions that are being offered', async () => {
     await saveEmptyOfferHistory({
       id: session.id,

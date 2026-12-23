@@ -426,13 +426,7 @@ export function routeSockets(io: Server): void {
       })
     })
 
-    // TODO: Review this approach of awaiting the lastMessage, so that the
-    // messages always appear in order.
-    let lastMessage = Promise.resolve()
     socket.on('message', async (data) => {
-      const previousMessage = lastMessage
-      const { promise, resolve: finishMessage } = Promise.withResolvers<void>()
-      lastMessage = promise
       await observeWebTransaction('/socket-io/message', async () => {
         try {
           const {
@@ -500,11 +494,6 @@ export function routeSockets(io: Server): void {
             createdAt,
             saveMessageData
           )
-          const translation = await SessionTranslationService.translateMessage({
-            ...saveMessageData,
-            messageId,
-            senderId: user.id,
-          })
 
           const messageData: {
             contents: string
@@ -549,12 +538,8 @@ export function routeSockets(io: Server): void {
             })
           }
 
-          // Some messages take longer to translate, so wait to keep the order.
-          await previousMessage
           const socketRoom = getSessionRoom(saveMessageData.sessionId)
           io.in(socketRoom).emit('messageSend', messageData)
-          if (translation)
-            io.in(socketRoom).emit('sessionTranslation', translation)
 
           // If it's a recap DM, also emit to the partner's user room so they get notified
           // even if they're not on the recap page
@@ -568,14 +553,19 @@ export function routeSockets(io: Server): void {
               io.to(partnerId).emit('dm:received', { sessionId })
             }
           }
+
+          const translation = await SessionTranslationService.translateMessage({
+            ...saveMessageData,
+            messageId,
+            senderId: user.id,
+          })
+          if (translation) socketService.emitSessionTranslation(translation)
         } catch (err) {
           socket.emit('messageError', { sessionId: data.sessionId })
           logger.error("Failed sending a session's message", {
             err,
             sessionId: data.sessionId,
           })
-        } finally {
-          finishMessage()
         }
       })
     })
