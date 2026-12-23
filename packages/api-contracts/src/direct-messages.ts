@@ -1,4 +1,5 @@
 import type { ErrorCode } from './vocabulary/errors.js'
+import type { ReportReason } from './vocabulary/reports.js'
 import type { ISODateString, Uuid } from './shared.js'
 
 export type GetOrCreateConversationResponse = {
@@ -41,7 +42,7 @@ export type DirectMessageErrorEvent = {
 }
 
 export type ReportDirectMessagePayload = {
-  reportReason: string
+  reportReason: ReportReason
   reportMessage?: string
 }
 

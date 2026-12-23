@@ -5,6 +5,10 @@ Subway's eslint config limits imports of these types to `server/router`, `server
 Shared vocabulary lives in `src/vocabulary/<area>.ts` and may be imported anywhere as
 `@upchieve/api-contracts/vocabulary/<area>`.
 
+When both apps need the same fixed list, put its type in `src/vocabulary/<area>.ts`. Each app keeps
+its own runtime list and checks it against that type. Share the runtime values only when they change
+often enough that updating two lists is a burden.
+
 ## Update an existing contract
 
 Update its file under `src/`.

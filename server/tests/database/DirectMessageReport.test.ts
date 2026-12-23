@@ -26,10 +26,6 @@ async function createConversation() {
 
 beforeEach(async () => {
   await client.query(
-    'INSERT INTO report_reasons (reason) VALUES ($1) ON CONFLICT (reason) DO NOTHING',
-    [SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_CONNECT_OFFLINE]
-  )
-  await client.query(
     'INSERT INTO session_flags (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
     [UserSessionFlags.studentReportedCoachDm]
   )
@@ -60,6 +56,24 @@ describe('DirectMessageReport repo', () => {
         reportReason: SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_CONNECT_OFFLINE,
       })
     })
+
+    test.each(Object.values(SESSION_REPORT_REASON))(
+      'has a database row for the reason "%s"',
+      async (reportReason) => {
+        const conversation = await createConversation()
+        const reportId = await DirectMessageReportRepo.createReport(
+          {
+            conversationId: conversation.id,
+            reportingUserId: conversation.studentId,
+            reportedUserId: conversation.volunteerId,
+            reportReason,
+          },
+          client
+        )
+        const report = await DirectMessageReportRepo.getReportById(reportId)
+        expect(report?.reportReason).toBe(reportReason)
+      }
+    )
 
     test('rejects a report reason that does not exist', async () => {
       const conversation = await createConversation()

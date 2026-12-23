@@ -22,13 +22,13 @@ export type DirectMessageReportInput = Pick<
   'reportReason' | 'reportMessage'
 >
 
-const studentReportReasons = [
+const studentReportReasons: string[] = [
   SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_CONNECT_OFFLINE,
   SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_FELT_UNCOMFORTABLE,
   SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_INAPPROPRIATE_LANGUAGE,
   SESSION_REPORT_REASON.COACH_DM_TO_STUDENT_TALKED_INAPPROPRIATE,
 ]
-const volunteerReportReasons = [
+const volunteerReportReasons: string[] = [
   SESSION_REPORT_REASON.STUDENT_RUDE,
   SESSION_REPORT_REASON.STUDENT_SAFETY,
 ]

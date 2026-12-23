@@ -57,7 +57,7 @@ export const SESSION_REPORT_REASON = {
     'Coach used inappropriate language',
   COACH_DM_TO_STUDENT_TALKED_INAPPROPRIATE:
     'Coach talked about inappropriate and offensive topics',
-}
+} as const
 
 export enum TOOL_TYPES {
   WHITEBOARD = 'whiteboard',
