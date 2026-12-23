@@ -776,6 +776,19 @@ describe('chapter lock', () => {
       },
     ],
     [
+      'acceptPresidency to step up',
+      async (groupId) => {
+        const member = await addMember(groupId)
+        return () =>
+          acceptPresidency(
+            member,
+            groupId,
+            { ...ACCEPT, reason: 'step-up' },
+            AUGUST
+          )
+      },
+    ],
+    [
       'closeDueChapter',
       async (groupId) => {
         await addMember(groupId, PRESIDENT)

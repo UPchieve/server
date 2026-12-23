@@ -16,6 +16,7 @@ import {
 } from './chapters'
 import { setUpNthsApi } from './sheets'
 
+export const MARCH = '2027-03-10T15:00:00Z'
 export const MAY = '2027-05-10T15:00:00Z'
 export const AUGUST = '2027-08-12T15:00:00Z'
 export const SEPTEMBER = '2027-09-16T15:00:00Z'
@@ -37,13 +38,21 @@ export function setToday(moment: string) {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(moment) })
 }
 
-export async function foundRenewingChapter(): Promise<Chapter> {
+export async function foundRenewingChapter(
+  foundedOn = '2027-02-10'
+): Promise<Chapter> {
   const chapter = await foundChapter()
   await getClient().query(
-    `UPDATE nths_groups SET created_at = '2027-02-10' WHERE id = $1`,
-    [chapter.id]
+    `UPDATE nths_groups SET created_at = $2 WHERE id = $1`,
+    [chapter.id, foundedOn]
   )
   return chapter
+}
+
+export async function finishHighSchool(userId: Ulid) {
+  await signedInAs(userId)
+    .put('/api/user', { occupation: [VolunteerOccupations.UNDERGRAD_STUDENT] })
+    .expect(200)
 }
 
 export async function chapterWithEveryone() {
@@ -54,9 +63,7 @@ export async function chapterWithEveryone() {
   await changeMember(chapter, president, unclearedPresident, {
     title: 'President',
   }).expect(204)
-  await signedInAs(unclearedPresident)
-    .put('/api/user', { occupation: [VolunteerOccupations.UNDERGRAD_STUDENT] })
-    .expect(200)
+  await finishHighSchool(unclearedPresident)
   const people = {
     president,
     admin,
