@@ -199,3 +199,27 @@ export async function tutored(
     [sessionId, daysAgo, minutes]
   )
 }
+
+function checklistUrl(chapter: Chapter, task = '') {
+  return `/api/nths-groups/${chapter.id}/checklist${task && `/${task}`}`
+}
+
+export async function checklistOf(
+  chapter: Chapter,
+  admin = chapter.president
+): Promise<Record<string, string>> {
+  const { body } = await signedInAs(admin)
+    .get(checklistUrl(chapter))
+    .expect(200)
+  return Object.fromEntries(
+    body.checklist.sections
+      .flatMap((section: { items: object[] }) => section.items)
+      .map((item: { key: string; status: string }) => [item.key, item.status])
+  )
+}
+
+export function markTask(chapter: Chapter, task: string, status?: string) {
+  return signedInAs(chapter.president).put(checklistUrl(chapter, task), {
+    status,
+  })
+}

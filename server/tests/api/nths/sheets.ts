@@ -20,10 +20,13 @@ const CHECKLIST_TABS: Record<string, Row[]> = {
   'Get started': [
     task('complete-president-orientation', { skippable: 'FALSE' }),
     task('name-your-chapter'),
-    task('three-members-tutoring'),
     task('read-the-guide', { checkable: 'FALSE' }),
-    task('text-five-friends-or-peers'),
+    task('plan-first-meeting'),
     task('retired-task', { active: 'FALSE' }),
+  ],
+  'Recruit your team': [
+    task('three-members-tutoring'),
+    task('text-five-friends-or-peers'),
   ],
 }
 

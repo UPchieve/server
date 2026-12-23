@@ -1,17 +1,27 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { USER_BAN_TYPES } from '../../../constants'
 import { isNthsChapterRenewalEnabled } from '../../../services/FeatureFlagService'
-import { signedOut } from '../app'
-import { createCoach } from '../people'
-import { addMember, leaveChapter } from './chapters'
+import { signedInAs, signedOut } from '../app'
+import { createCoach, deleteAccount } from '../people'
+import {
+  addAdmin,
+  addMember,
+  checklistOf,
+  leaveChapter,
+  markTask,
+} from './chapters'
 import {
   accept,
   AFTER_CLOSE_DATE,
   AUGUST,
   chapterWithEveryone,
   EVERY_COMMITMENT,
+  finishHighSchool,
   forEachPerson,
   foundRenewingChapter,
+  MARCH,
   MAY,
+  NEXT_AUGUST,
   promptsOf,
   renewalOf,
   SEPTEMBER,
@@ -88,6 +98,14 @@ describe('what renewal asks each person', () => {
     expect(await promptsOf(people)).toEqual(NOBODY_ASKED)
     await accept(chapter, chapter.president).expect(422)
   })
+
+  test('is nothing in a chapter founded this school year, and nobody can confirm', async () => {
+    const chapter = await foundRenewingChapter('2027-07-15')
+    setToday(AUGUST)
+
+    expect((await renewalOf(chapter.president)).prompt).toBe('none')
+    await accept(chapter, chapter.president).expect(422)
+  })
 })
 
 describe('confirming a chapter for another year', () => {
@@ -137,6 +155,63 @@ describe('confirming a chapter for another year', () => {
     await accept(chapter, others.member).expect(200)
   })
 
+  test('is needed again once the confirmed president deletes their account', async () => {
+    const chapter = await foundRenewingChapter()
+    const member = await addMember(chapter)
+    setToday(AUGUST)
+    await accept(chapter, chapter.president).expect(200)
+    await deleteAccount(chapter.president)
+
+    expect((await renewalOf(member)).prompt).toBe('member-countdown')
+  })
+
+  test('is needed again the next year', async () => {
+    const chapter = await foundRenewingChapter()
+    setToday(AUGUST)
+    await accept(chapter, chapter.president).expect(200)
+
+    setToday(NEXT_AUGUST)
+
+    expect(await renewalOf(chapter.president)).toMatchObject({
+      prompt: 'confirm-return',
+      closesOn: '2028-09-30',
+    })
+    await accept(chapter, chapter.president).expect(200)
+    expect((await renewalOf(chapter.president)).prompt).toBe('none')
+  })
+
+  test('can be repeated by the confirmed president with no further effect', async () => {
+    const { chapter, people } = await chapterWithEveryone()
+    setToday(AUGUST)
+    await accept(chapter, people.president).expect(200)
+    const before = await stateOf(chapter, people)
+
+    const { body } = await accept(chapter, people.president).expect(200)
+
+    expect(body.outcome).toBe('accepted')
+    expect(await stateOf(chapter, people)).toEqual(before)
+  })
+
+  test('is open to an admin who has not finished onboarding', async () => {
+    const chapter = await foundRenewingChapter()
+    const admin = await addAdmin(chapter, { onboarded: false })
+    setToday(SEPTEMBER)
+
+    await accept(chapter, admin).expect(200)
+  })
+
+  test.each(Object.values(USER_BAN_TYPES))(
+    'is open to a member with a %s ban',
+    async (banType) => {
+      const chapter = await foundRenewingChapter()
+      const member = await addMember(chapter, { banType })
+      setToday(SEPTEMBER)
+
+      expect((await renewalOf(member)).prompt).toBe('member-countdown')
+      await accept(chapter, member).expect(200)
+    }
+  )
+
   test('changes nothing for someone who answers after the president confirmed', async () => {
     const { chapter, people } = await chapterWithEveryone()
     setToday(SEPTEMBER)
@@ -154,6 +229,7 @@ describe('confirming a chapter for another year', () => {
 
   test.each([
     ['nothing agreed to', undefined],
+    ['null commitments', null],
     [
       'one commitment refused',
       { ...EVERY_COMMITMENT, commitWeeklyHours: false },
@@ -168,6 +244,66 @@ describe('confirming a chapter for another year', () => {
 
     expect(body.code).toBe('commitments_required')
     expect((await renewalOf(chapter.president)).prompt).toBe('confirm-return')
+  })
+})
+
+describe('the checklist when a president takes over', () => {
+  test.each([
+    ['renewal', AUGUST],
+    ['step-up', MARCH],
+  ])(
+    'keeps only the name and recruitment tasks after %s',
+    async (reason, today) => {
+      const chapter = await foundRenewingChapter()
+      const member = await addMember(chapter)
+      const thirdMember = await addMember(chapter)
+      await signedInAs(chapter.president)
+        .put(`/api/nths-groups/${chapter.id}`, {
+          name: `Named ${chapter.inviteCode}`,
+        })
+        .expect(200)
+      for (const task of [
+        'complete-president-orientation',
+        'plan-first-meeting',
+        'text-five-friends-or-peers',
+      ]) {
+        await markTask(chapter, task, 'complete').expect(200)
+      }
+      await markTask(chapter, 'name-your-chapter', 'skipped').expect(200)
+      const before = {
+        'complete-president-orientation': 'complete',
+        'name-your-chapter': 'skipped',
+        'read-the-guide': 'incomplete',
+        'plan-first-meeting': 'complete',
+        'three-members-tutoring': 'complete',
+        'text-five-friends-or-peers': 'complete',
+      }
+      expect(await checklistOf(chapter)).toEqual(before)
+      await leaveChapter(chapter, thirdMember).expect(204)
+      expect(await checklistOf(chapter)).toEqual(before)
+      await finishHighSchool(chapter.president)
+      setToday(today)
+
+      await accept(chapter, member, { reason }).expect(200)
+
+      expect(await checklistOf(chapter, member)).toEqual({
+        ...before,
+        'complete-president-orientation': 'incomplete',
+        'plan-first-meeting': 'incomplete',
+        'three-members-tutoring': 'incomplete',
+      })
+    }
+  )
+
+  test('stays as it was when the president confirms their own return', async () => {
+    const chapter = await foundRenewingChapter()
+    await markTask(chapter, 'plan-first-meeting', 'complete').expect(200)
+    const before = await checklistOf(chapter)
+    setToday(AUGUST)
+
+    await accept(chapter, chapter.president).expect(200)
+
+    expect(await checklistOf(chapter)).toEqual(before)
   })
 })
 

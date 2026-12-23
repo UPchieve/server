@@ -1,37 +1,18 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { signedInAs } from '../app'
-import { addMember, Chapter, foundChapter } from './chapters'
+import { addMember, checklistOf, foundChapter, markTask } from './chapters'
 import { setUpNthsApi } from './sheets'
 
 beforeEach(setUpNthsApi)
 
 describe('the president checklist', () => {
-  const checklistUrl = (chapter: Chapter, item = '') =>
-    `/api/nths-groups/${chapter.id}/checklist${item && `/${item}`}`
-
-  async function statuses(chapter: Chapter) {
-    const { body } = await signedInAs(chapter.president)
-      .get(checklistUrl(chapter))
-      .expect(200)
-    return Object.fromEntries(
-      body.checklist.sections
-        .flatMap((section: { items: object[] }) => section.items)
-        .map((item: { key: string; status: string }) => [item.key, item.status])
-    )
-  }
-
-  function mark(chapter: Chapter, item: string, status?: string) {
-    return signedInAs(chapter.president).put(checklistUrl(chapter, item), {
-      status,
-    })
-  }
-
   test('starts incomplete and leaves out retired tasks', async () => {
-    expect(await statuses(await foundChapter())).toEqual({
+    expect(await checklistOf(await foundChapter())).toEqual({
       'complete-president-orientation': 'incomplete',
       'name-your-chapter': 'incomplete',
-      'three-members-tutoring': 'incomplete',
       'read-the-guide': 'incomplete',
+      'plan-first-meeting': 'incomplete',
+      'three-members-tutoring': 'incomplete',
       'text-five-friends-or-peers': 'incomplete',
     })
   })
@@ -39,8 +20,8 @@ describe('the president checklist', () => {
   test('a task can be completed, skipped and reopened', async () => {
     const chapter = await foundChapter()
     for (const status of ['complete', 'skipped', 'incomplete']) {
-      await mark(chapter, 'text-five-friends-or-peers', status).expect(200)
-      expect((await statuses(chapter))['text-five-friends-or-peers']).toBe(
+      await markTask(chapter, 'text-five-friends-or-peers', status).expect(200)
+      expect((await checklistOf(chapter))['text-five-friends-or-peers']).toBe(
         status
       )
     }
@@ -57,7 +38,7 @@ describe('the president checklist', () => {
     ],
     ['three members with only one', 'three-members-tutoring', 'complete'],
   ])('refuses %s', async (_name, item, status) => {
-    await mark(await foundChapter(), item, status).expect(422)
+    await markTask(await foundChapter(), item, status).expect(422)
   })
 
   test('naming the chapter completes that task', async () => {
@@ -67,17 +48,19 @@ describe('the president checklist', () => {
         name: `Named ${chapter.inviteCode}`,
       })
       .expect(200)
-    expect((await statuses(chapter))['name-your-chapter']).toBe('complete')
+    expect((await checklistOf(chapter))['name-your-chapter']).toBe('complete')
   })
 
   test('the three-member task completes on its own at three', async () => {
     const chapter = await foundChapter()
     await addMember(chapter)
-    expect((await statuses(chapter))['three-members-tutoring']).toBe(
+    expect((await checklistOf(chapter))['three-members-tutoring']).toBe(
       'incomplete'
     )
 
     await addMember(chapter)
-    expect((await statuses(chapter))['three-members-tutoring']).toBe('complete')
+    expect((await checklistOf(chapter))['three-members-tutoring']).toBe(
+      'complete'
+    )
   })
 })

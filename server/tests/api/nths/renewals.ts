@@ -21,6 +21,7 @@ export const MAY = '2027-05-10T15:00:00Z'
 export const AUGUST = '2027-08-12T15:00:00Z'
 export const SEPTEMBER = '2027-09-16T15:00:00Z'
 export const AFTER_CLOSE_DATE = '2027-10-01T13:00:00Z'
+export const NEXT_AUGUST = '2028-08-14T15:00:00Z'
 
 export const EVERY_COMMITMENT = Object.fromEntries(
   Object.entries(ANSWERS).filter(([, answer]) => answer === true)
