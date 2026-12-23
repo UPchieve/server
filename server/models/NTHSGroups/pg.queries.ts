@@ -1033,6 +1033,45 @@ const getNthsActionsIR: any = {"usedParamSet":{},"params":[],"statement":"SELECT
 export const getNthsActions = new PreparedQuery<IGetNthsActionsParams,IGetNthsActionsResult>(getNthsActionsIR);
 
 
+/** 'LockSchoolAffiliation' parameters type */
+export interface ILockSchoolAffiliationParams {
+  nthsGroupId: string;
+}
+
+/** 'LockSchoolAffiliation' return type */
+export interface ILockSchoolAffiliationResult {
+  isAffiliated: boolean | null;
+}
+
+/** 'LockSchoolAffiliation' query type */
+export interface ILockSchoolAffiliationQuery {
+  params: ILockSchoolAffiliationParams;
+  result: ILockSchoolAffiliationResult;
+}
+
+const lockSchoolAffiliationIR: any = {"usedParamSet":{"nthsGroupId":true},"params":[{"name":"nthsGroupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":266,"b":278}]}],"statement":"SELECT\n    nths_school_affiliation_status_id = (\n        SELECT\n            id\n        FROM\n            nths_school_affiliation_statuses\n        WHERE\n            name = 'AFFILIATED') AS is_affiliated\nFROM\n    nths_group_school_affiliation\nWHERE\n    nths_group_id = :nthsGroupId!\nFOR UPDATE"};
+
+/**
+ * Query generated from SQL:
+ * ```
+ * SELECT
+ *     nths_school_affiliation_status_id = (
+ *         SELECT
+ *             id
+ *         FROM
+ *             nths_school_affiliation_statuses
+ *         WHERE
+ *             name = 'AFFILIATED') AS is_affiliated
+ * FROM
+ *     nths_group_school_affiliation
+ * WHERE
+ *     nths_group_id = :nthsGroupId!
+ * FOR UPDATE
+ * ```
+ */
+export const lockSchoolAffiliation = new PreparedQuery<ILockSchoolAffiliationParams,ILockSchoolAffiliationResult>(lockSchoolAffiliationIR);
+
+
 /** 'UpsertSchoolAffiliationStatus' parameters type */
 export interface IUpsertSchoolAffiliationStatusParams {
   nthsGroupId: string;
@@ -1127,8 +1166,8 @@ const insertSchoolAffiliationIR: any = {"usedParamSet":{"nthsGroupId":true,"scho
 export const insertSchoolAffiliation = new PreparedQuery<IInsertSchoolAffiliationParams,IInsertSchoolAffiliationResult>(insertSchoolAffiliationIR);
 
 
-/** 'InsertNthsAdvisor' parameters type */
-export interface IInsertNthsAdvisorParams {
+/** 'UpsertNthsAdvisor' parameters type */
+export interface IUpsertNthsAdvisorParams {
   email: string;
   firstName: string;
   lastName: string;
@@ -1139,8 +1178,8 @@ export interface IInsertNthsAdvisorParams {
   title: string;
 }
 
-/** 'InsertNthsAdvisor' return type */
-export interface IInsertNthsAdvisorResult {
+/** 'UpsertNthsAdvisor' return type */
+export interface IUpsertNthsAdvisorResult {
   /** not_pii */
   createdAt: Date;
   /** pii: User email address */
@@ -1167,24 +1206,29 @@ export interface IInsertNthsAdvisorResult {
   verified: boolean;
 }
 
-/** 'InsertNthsAdvisor' query type */
-export interface IInsertNthsAdvisorQuery {
-  params: IInsertNthsAdvisorParams;
-  result: IInsertNthsAdvisorResult;
+/** 'UpsertNthsAdvisor' query type */
+export interface IUpsertNthsAdvisorQuery {
+  params: IUpsertNthsAdvisorParams;
+  result: IUpsertNthsAdvisorResult;
 }
 
-const insertNthsAdvisorIR: any = {"usedParamSet":{"nthsGroupId":true,"firstName":true,"lastName":true,"email":true,"phone":true,"phoneExtension":true,"title":true,"schoolId":true},"params":[{"name":"nthsGroupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":148,"b":160}]},{"name":"firstName","required":true,"transform":{"type":"scalar"},"locs":[{"a":163,"b":173}]},{"name":"lastName","required":true,"transform":{"type":"scalar"},"locs":[{"a":176,"b":185}]},{"name":"email","required":true,"transform":{"type":"scalar"},"locs":[{"a":188,"b":194}]},{"name":"phone","required":false,"transform":{"type":"scalar"},"locs":[{"a":197,"b":202}]},{"name":"phoneExtension","required":false,"transform":{"type":"scalar"},"locs":[{"a":205,"b":219}]},{"name":"title","required":true,"transform":{"type":"scalar"},"locs":[{"a":222,"b":228}]},{"name":"schoolId","required":false,"transform":{"type":"scalar"},"locs":[{"a":231,"b":239}]}],"statement":"INSERT INTO nths_advisors (id, nths_group_id, first_name, last_name, email, phone, phone_extension, title, school_id)\n    VALUES (generate_ulid (), :nthsGroupId!, :firstName!, :lastName!, :email!, :phone, :phoneExtension, :title!, :schoolId)\nRETURNING\n    *                                                                                                                                                                                                                                             "};
+const upsertNthsAdvisorIR: any = {"usedParamSet":{"nthsGroupId":true,"firstName":true,"lastName":true,"email":true,"phone":true,"phoneExtension":true,"title":true,"schoolId":true},"params":[{"name":"nthsGroupId","required":true,"transform":{"type":"scalar"},"locs":[{"a":148,"b":160}]},{"name":"firstName","required":true,"transform":{"type":"scalar"},"locs":[{"a":163,"b":173}]},{"name":"lastName","required":true,"transform":{"type":"scalar"},"locs":[{"a":176,"b":185}]},{"name":"email","required":true,"transform":{"type":"scalar"},"locs":[{"a":188,"b":194}]},{"name":"phone","required":false,"transform":{"type":"scalar"},"locs":[{"a":197,"b":202}]},{"name":"phoneExtension","required":false,"transform":{"type":"scalar"},"locs":[{"a":205,"b":219}]},{"name":"title","required":true,"transform":{"type":"scalar"},"locs":[{"a":222,"b":228}]},{"name":"schoolId","required":false,"transform":{"type":"scalar"},"locs":[{"a":231,"b":239}]}],"statement":"INSERT INTO nths_advisors (id, nths_group_id, first_name, last_name, email, phone, phone_extension, title, school_id)\n    VALUES (generate_ulid (), :nthsGroupId!, :firstName!, :lastName!, :email!, :phone, :phoneExtension, :title!, :schoolId)\nON CONFLICT (email)\n    DO UPDATE SET\n        first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, phone = EXCLUDED.phone, phone_extension = EXCLUDED.phone_extension, title = EXCLUDED.title, school_id = EXCLUDED.school_id, updated_at = NOW()\n    WHERE\n        nths_advisors.nths_group_id = EXCLUDED.nths_group_id\n    RETURNING\n        *                                                                                                                                                                                                                                             "};
 
 /**
  * Query generated from SQL:
  * ```
  * INSERT INTO nths_advisors (id, nths_group_id, first_name, last_name, email, phone, phone_extension, title, school_id)
  *     VALUES (generate_ulid (), :nthsGroupId!, :firstName!, :lastName!, :email!, :phone, :phoneExtension, :title!, :schoolId)
- * RETURNING
- *     *                                                                                                                                                                                                                                             
+ * ON CONFLICT (email)
+ *     DO UPDATE SET
+ *         first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, phone = EXCLUDED.phone, phone_extension = EXCLUDED.phone_extension, title = EXCLUDED.title, school_id = EXCLUDED.school_id, updated_at = NOW()
+ *     WHERE
+ *         nths_advisors.nths_group_id = EXCLUDED.nths_group_id
+ *     RETURNING
+ *         *                                                                                                                                                                                                                                             
  * ```
  */
-export const insertNthsAdvisor = new PreparedQuery<IInsertNthsAdvisorParams,IInsertNthsAdvisorResult>(insertNthsAdvisorIR);
+export const upsertNthsAdvisor = new PreparedQuery<IUpsertNthsAdvisorParams,IUpsertNthsAdvisorResult>(upsertNthsAdvisorIR);
 
 
 /** 'AddSchoolToSchoolAffiliation' parameters type */

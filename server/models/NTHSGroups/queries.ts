@@ -585,6 +585,22 @@ export async function getNthsActions(
   }
 }
 
+export async function lockSchoolAffiliation(
+  nthsGroupId: Ulid,
+  tc: TransactionClient
+): Promise<{ isAffiliated: boolean }> {
+  try {
+    const results = await pgQueries.lockSchoolAffiliation.run(
+      { nthsGroupId },
+      tc
+    )
+    if (!results.length) return { isAffiliated: false }
+    return makeSomeRequired(results[0], ['isAffiliated'])
+  } catch (err) {
+    throw new RepoReadError(err)
+  }
+}
+
 export async function updateSchoolAffiliationStatus(
   status: NTHSSchoolAffiliationStatusName,
   nthsGroupId: Ulid,
@@ -649,7 +665,10 @@ export async function addNTHSAdvisor(
   tc: TransactionClient = getClient()
 ): Promise<Advisor> {
   try {
-    const results = await pgQueries.insertNthsAdvisor.run(args, tc)
+    const results = await pgQueries.upsertNthsAdvisor.run(args, tc)
+    if (!results.length) {
+      throw new Error('This advisor already belongs to another chapter')
+    }
     return makeSomeRequired(results[0], [
       'id',
       'nthsGroupId',

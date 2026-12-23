@@ -240,6 +240,13 @@ describe('marking chapters affiliated with their school', () => {
     )
   }
 
+  async function actionsOf(chapter: Chapter) {
+    const { body } = await signedInAs(chapter.president)
+      .get(`/api/nths-groups/${chapter.id}/actions`)
+      .expect(200)
+    return body.groupActions
+  }
+
   test('changes every chapter picked and no other', async () => {
     const first = await foundChapter()
     const second = await foundChapter()
@@ -252,6 +259,18 @@ describe('marking chapters affiliated with their school', () => {
     expect(await schoolStatusOf(first)).toBe('AFFILIATED')
     expect(await schoolStatusOf(second)).toBe('AFFILIATED')
     expect(await schoolStatusOf(other)).toBe('PENDING_UPCHIEVE_VERIFICATION')
+  })
+
+  test('emails the advisor their own chapter named, whatever another chapter sends', async () => {
+    const chapter = await foundChapter()
+    const email = await addAdvisor(chapter)
+    await submitAdvisor(await foundChapter(), { email, firstName: 'Changed' })
+
+    await markAffiliated(chapter)
+
+    expect(affiliationEmail.mock.calls[0][0]).toContainEqual(
+      expect.objectContaining({ email, firstName: 'Test' })
+    )
   })
 
   test("emails the chapter's admins and advisor, not its other members", async () => {
@@ -346,7 +365,7 @@ describe('marking chapters affiliated with their school', () => {
     expect(affiliationEmail).toHaveBeenCalledTimes(1)
   })
 
-  test.fails.each([
+  test.each([
     ['opting out', (chapter: Chapter) => recordAction(chapter, 'OPTED OUT')],
     [
       'saying affiliation is in progress',
@@ -359,11 +378,22 @@ describe('marking chapters affiliated with their school', () => {
     await addAdvisor(chapter)
     await markAffiliated(chapter)
 
+    const recorded = await actionsOf(chapter)
+
     const { status } = await attempt(chapter)
 
     expect({
-      refused: status >= 400 && status < 500,
+      status,
       school: await schoolStatusOf(chapter),
-    }).toEqual({ refused: true, school: 'AFFILIATED' })
+      actions: await actionsOf(chapter),
+    }).toEqual({ status: 422, school: 'AFFILIATED', actions: recorded })
+  })
+
+  test('leaves the rest of the checklist open to its president', async () => {
+    const chapter = await foundChapter()
+    await addAdvisor(chapter)
+    await markAffiliated(chapter)
+
+    await recordAction(chapter, 'ATTENDED ORIENTATION').expect(200)
   })
 })

@@ -348,6 +348,22 @@ FROM
     nths_actions actions;
 
 
+/* @name lockSchoolAffiliation */
+SELECT
+    nths_school_affiliation_status_id = (
+        SELECT
+            id
+        FROM
+            nths_school_affiliation_statuses
+        WHERE
+            name = 'AFFILIATED') AS is_affiliated
+FROM
+    nths_group_school_affiliation
+WHERE
+    nths_group_id = :nthsGroupId!
+FOR UPDATE;
+
+
 /* @name upsertSchoolAffiliationStatus */
 INSERT INTO nths_group_school_affiliation (nths_group_id, nths_school_affiliation_status_id)
 SELECT
@@ -380,11 +396,16 @@ RETURNING
     nths_group_id;
 
 
-/* @name insertNthsAdvisor */
+/* @name upsertNthsAdvisor */
 INSERT INTO nths_advisors (id, nths_group_id, first_name, last_name, email, phone, phone_extension, title, school_id)
     VALUES (generate_ulid (), :nthsGroupId!, :firstName!, :lastName!, :email!, :phone, :phoneExtension, :title!, :schoolId)
-RETURNING
-    *;
+ON CONFLICT (email)
+    DO UPDATE SET
+        first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, phone = EXCLUDED.phone, phone_extension = EXCLUDED.phone_extension, title = EXCLUDED.title, school_id = EXCLUDED.school_id, updated_at = NOW()
+    WHERE
+        nths_advisors.nths_group_id = EXCLUDED.nths_group_id
+    RETURNING
+        *;
 
 
 /* Uses a COALESCE rather than a plain assignment to prevent "moving" a chapter

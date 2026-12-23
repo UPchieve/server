@@ -265,6 +265,16 @@ export class NTHSChapterSchoolFixedError extends CaughtError {
   }
 }
 
+export class NTHSChapterAffiliatedError extends CaughtError {
+  readonly httpStatus = 422
+  readonly defaultClientMessage =
+    'Your chapter is already school-approved. Contact nths@upchieve.org to change it.'
+
+  constructor() {
+    super({ message: 'The NTHS chapter is already school-affiliated' })
+  }
+}
+
 export class NTHSChapterClosedError extends CaughtError {
   readonly httpStatus = 403
   readonly defaultClientMessage =

@@ -89,16 +89,21 @@ beforeAll(async () => {
   defaultStudentId = student.id
 })
 
-async function closeFromOtherConnection(
+function closeFromOtherConnection(groupId: Ulid) {
+  return errorCodeFromOtherConnection(
+    `UPDATE nths_groups SET closed_at = now() WHERE id = $1`,
+    groupId
+  )
+}
+
+async function errorCodeFromOtherConnection(
+  sql: string,
   groupId: Ulid
 ): Promise<string | undefined> {
   const other = await globalThis.__TEST_DB_CLIENT__.connect()
   try {
     await other.query(`SET lock_timeout = '200ms'`)
-    await other.query(
-      `UPDATE nths_groups SET closed_at = now() WHERE id = $1`,
-      [groupId]
-    )
+    await other.query(sql, [groupId])
   } catch (err) {
     return (err as { code?: string }).code
   } finally {
@@ -980,6 +985,36 @@ describe('createAction', () => {
       [groupId]
     )
     expect(chapter.rows[0].closed_at).toBeNull()
+  })
+
+  test('makes staff marking the chapter affiliated wait until the action commits', async () => {
+    const groupId = await createChapter(client)
+    await NTHSGroupsRepo.updateSchoolAffiliationStatus(
+      'PENDING_UPCHIEVE_VERIFICATION',
+      groupId,
+      client
+    )
+    let affiliateErrorCode: string | undefined
+    let attempted = false
+
+    withRealTransaction((tc) => ({
+      query: async (...args: unknown[]) => {
+        const sql = sqlText(args)
+        if (!attempted && /INSERT INTO nths_group_actions/.test(sql)) {
+          attempted = true
+          affiliateErrorCode = await errorCodeFromOtherConnection(
+            `UPDATE nths_group_school_affiliation SET updated_at = now() WHERE nths_group_id = $1`,
+            groupId
+          )
+        }
+        return tc.query(...args)
+      },
+    }))
+
+    await NTHSGroupsService.createAction(groupId, 'OPTED OUT')
+
+    expect(attempted).toBe(true)
+    expect(affiliateErrorCode).toBe('55P03')
   })
 })
 

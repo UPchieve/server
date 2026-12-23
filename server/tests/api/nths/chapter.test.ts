@@ -370,21 +370,23 @@ describe('sending the school advisor', () => {
     })
   })
 
-  test.fails('again corrects the details already saved', async () => {
+  test('again corrects the details already saved', async () => {
     const chapter = await foundChapter()
     const advisor = newAdvisor()
     await submitAdvisor(chapter, advisor).expect(200)
 
-    const { status, body } = await submitAdvisor(chapter, {
-      ...advisor,
+    const corrected = {
+      email: advisor.email,
+      firstName: 'Corrected',
+      lastName: 'Name',
+      title: 'Principal',
       phone: '+12125550187',
-    })
+      phoneExtension: '12',
+    }
 
-    expect(status).toBe(200)
-    expect(body.NTHSAdvisor).toMatchObject({
-      ...advisor,
-      phone: '+12125550187',
-    })
+    const { body } = await submitAdvisor(chapter, corrected).expect(200)
+
+    expect(body.NTHSAdvisor).toMatchObject(corrected)
   })
 
   test('cannot move the chapter to another school', async () => {

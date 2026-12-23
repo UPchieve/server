@@ -42,6 +42,7 @@ import {
   InputError,
   LookupError,
   NTHSSchoolAlreadyClaimedError,
+  NTHSChapterAffiliatedError,
   NTHSChapterSchoolFixedError,
   NotAHighSchoolerNTHSJoinError,
   NotAllowedError,
@@ -866,6 +867,13 @@ export async function createAction(
         tc
       )
       ensureChapterOpen({ closedAt })
+      const { isAffiliated } = await NTHSGroupsRepo.lockSchoolAffiliation(
+        nthsGroupId,
+        tc
+      )
+      if (isAffiliated) {
+        throw new NTHSChapterAffiliatedError()
+      }
     }
     const createdAction = await NTHSGroupsRepo.insertNthsGroupAction(
       nthsGroupId,
