@@ -18,7 +18,7 @@ export function routeAssignments(router: Router): void {
     '/assignment/:assignmentId',
     async function (req, res: Response<AssignmentResponse>) {
       try {
-        const assignmentId = req.params.assignmentId as string
+        const assignmentId = req.params.assignmentId
         const assignment =
           await AssignmentsService.getAssignmentById(assignmentId)
         if (assignment)
@@ -37,7 +37,7 @@ export function routeAssignments(router: Router): void {
     '/assignment/:assignmentId/students',
     async function (req, res: Response<StudentAssignmentCompletionResponse>) {
       try {
-        const assignmentId = req.params.assignmentId as string
+        const assignmentId = req.params.assignmentId
         const studentAssignments =
           await AssignmentsService.getStudentAssignmentCompletion(assignmentId)
         res.json({

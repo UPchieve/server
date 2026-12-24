@@ -11,7 +11,6 @@ import {
   getSimpleSurveyDefinition,
   getLatestUserSubmissionsForSurveyBySurveyType,
   getLatestUserSubmissionsForSurveyBySurveyId,
-  SurveyUserResponseDefinition,
   getSurveyIdForLatestImpactStudySurveySubmission,
   getSimpleSurveyDefinitionBySurveyId,
   getSurveyTypeFromSurveyTypeId,
@@ -400,10 +399,10 @@ export async function getLatestImpactStudySurveyResponses(
     )
 
     const userResponse = matchingSubmission
-      ? ({
+      ? {
           responseId: matchingSubmission.responseId,
           response: matchingSubmission.response,
-        } as SurveyUserResponseDefinition)
+        }
       : undefined
 
     return {
@@ -460,7 +459,7 @@ export function classifyFeedback(
     isPositive:
       Number(howMuchDidYourCoachPushYouToDoYourBestWorkToday) >= minimumScore ||
       Number(howSupportiveWasYourCoachToday) >= minimumScore,
-    feedback: {} as ClassifedFeedback['feedback'],
+    feedback: {},
   }
   if (Number(howMuchDidYourCoachPushYouToDoYourBestWorkToday) >= minimumScore) {
     classifedFeedback.feedback.howMuchDidYourCoachPushYouToDoYourBestWorkToday =

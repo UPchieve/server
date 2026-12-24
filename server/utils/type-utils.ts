@@ -21,7 +21,7 @@ export function asNullable<T>(as: (s: unknown, errMsg?: string) => T) {
 }
 
 export function asUlid(s: unknown, errMsg = ''): Ulid {
-  if (typeof s === 'string') return s as string
+  if (typeof s === 'string') return s
   throw new InputError(`${errMsg} ${s} is not a string`)
 }
 
@@ -42,7 +42,7 @@ export function asUuid(s: unknown, errMsg = ''): Uuid {
 
 // Primitive typechecks
 export function asString(s: unknown, errMsg = ''): string {
-  if (typeof s === 'string') return s as string
+  if (typeof s === 'string') return s
   throw new InputError(`${errMsg} ${s} is not a string`)
 }
 
@@ -52,18 +52,18 @@ export function asCamelCaseString(s: unknown, errMsg = ''): string {
 }
 
 export function asNumber(s: unknown, errMsg?: string): number {
-  if (typeof s === 'number') return s as number
+  if (typeof s === 'number') return s
   else {
     const coerced = isNaN(parseInt(s as string))
       ? parseFloat(s as string)
       : parseInt(s as string)
-    if (!isNaN(coerced)) return coerced as number
+    if (!isNaN(coerced)) return coerced
   }
   throw new InputError(`${errMsg} : ${s} is not a number`)
 }
 
 export function asBoolean(s: unknown, errMsg?: string): boolean {
-  if (typeof s === 'boolean') return s as boolean
+  if (typeof s === 'boolean') return s
   if (s === 'true') return true
   if (s === 'false') return false
   throw new InputError(`${errMsg} : ${s} is not a boolean`)
@@ -80,7 +80,7 @@ export function asArray<T>(as: (s: unknown, errMsg?: string) => T) {
           return true
         })
       )
-        return maybeT as T[]
+        return maybeT
     }
     throw new InputError(`${errMsg} : ${s} is not an array of the given type`)
   }
@@ -102,12 +102,12 @@ export function asDate(s: unknown, errMsg?: string): Date {
 }
 
 export function asFunction(s: unknown, errMsg?: string): Function {
-  if (typeof s === 'function') return s as Function
+  if (typeof s === 'function') return s
   throw new InputError(`${errMsg} : ${s} is not a function`)
 }
 
 export function asAny(s: unknown): any {
-  return s as any
+  return s
 }
 
 /**

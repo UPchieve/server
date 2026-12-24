@@ -1,5 +1,4 @@
 import { SocketUser } from '../types/socket-types'
-import { Ulid } from '../models/pgUtils'
 import logger from '../logger'
 
 // Taken from https://socket.io/docs/v4/server-socket-instance/#disconnect
@@ -100,7 +99,7 @@ export const logSocketEvent = (
   socket: SocketUser,
   args?: string | SocketLogArg
 ) => {
-  const userId = socket.request.user?.id as Ulid
+  const userId = socket.request.user?.id
   let reason: string | undefined
   let error: Error | undefined
   let additionalMetadata: { [key: string]: any } | undefined

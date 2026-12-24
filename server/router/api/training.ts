@@ -5,7 +5,6 @@ import { Router, type Response } from 'express'
 import { asString } from '../../utils/type-utils'
 import { resError } from '../res-error'
 import { extractUser } from '../extract-user'
-import { Certifications } from '../../models/Volunteer'
 import {
   userHasTakenQuiz,
   createQuizAction,
@@ -60,7 +59,7 @@ export function routeTraining(router: Router): void {
           await TrainingCtrl.getQuizScore({
             user: user,
             ip,
-            category: category as keyof Certifications,
+            category,
             idAnswerMap,
           })
 

@@ -524,7 +524,7 @@ export async function getAnalyticsReportSummary(
     volunteerHours: { ...defaultData },
     uniqueStudentsHelped: { ...defaultData },
     uniquePartnerStudentsHelped: { ...defaultData },
-  } as AnalyticsReportSummary
+  }
 
   for (const row of report) {
     summary.signUps.total++
@@ -741,7 +741,7 @@ export function processAnalyticsReportDataSheet(
     const col = {
       key,
       width: 15,
-    } as exceljs.Column
+    }
 
     columnsWithHeaderKeys.push(col)
     formattedColumnHeaders.push(value)
@@ -825,7 +825,7 @@ export function processAnalyticsReportSummarySheet(
       header: columnHeader,
       key: columnKey,
       width: 25,
-    } as exceljs.Column
+    }
     summaryCols.push(col)
   }
   worksheet.columns = summaryCols
@@ -834,10 +834,7 @@ export function processAnalyticsReportSummarySheet(
     keyof typeof analyticsReportSummaryHeaderMapping,
     AnalyticsReportSummaryData,
   ][]) {
-    let description =
-      analyticsReportSummaryHeaderMapping[
-        key as keyof typeof analyticsReportSummaryHeaderMapping
-      ]
+    let description = analyticsReportSummaryHeaderMapping[key]
     let total: number | string
     let totalWithinDateRange: number | string
     if (key === 'onboardingRate' || key === 'pickupRate') {

@@ -26,9 +26,9 @@ export async function getIpWhoIs(rawIpString: string) {
     : `https://ipwhois.pro/${ipString}?key=${config.ipWhoIsApiKey}`
 
   try {
-    const { data } = (await axios.get(ipWhoIs, {
+    const { data } = await axios.get(ipWhoIs, {
       timeout: 1500,
-    })) as any
+    })
     return data
   } catch (err) {
     logger.error('Failed to look up IP address', { err })

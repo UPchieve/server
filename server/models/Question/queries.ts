@@ -150,13 +150,13 @@ export async function getQuizCertUnlocksByQuizName(
             'unlockedCertDisplayName',
             'unlockedCertDisplayOrder',
             'unlockedCertName',
-          ]) as QuizSubjectUnlockCertInfo
+          ])
         }
         return {
           quizName: camelCased.quizName,
           isSubjectCertification: camelCased.isSubjectCertification,
           unlockedCertName: camelCased.unlockedCertName,
-        } as QuizCertUnlockInfo
+        }
       })
     }
     return []

@@ -5,7 +5,10 @@ export function numberToGradeLevel(grade: number): GRADES {
 }
 
 export function isHighSchoolGrade(grade: GRADES): boolean {
-  return (
-    [GRADES.NINTH, GRADES.TENTH, GRADES.ELEVENTH, GRADES.TWELVETH] as GRADES[]
-  ).includes(grade)
+  return [
+    GRADES.NINTH,
+    GRADES.TENTH,
+    GRADES.ELEVENTH,
+    GRADES.TWELVETH,
+  ].includes(grade)
 }

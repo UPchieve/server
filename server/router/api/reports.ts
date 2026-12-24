@@ -21,7 +21,7 @@ export function routeReports(router: expressWs.Router): void {
     authPassport.isAdmin,
     async function (req, res: Response<SessionReportResponse>) {
       try {
-        const sessions = await ReportService.sessionReport(req.query as unknown)
+        const sessions = await ReportService.sessionReport(req.query)
         res.json({ sessions: sessions.map(toSessionReportPublic) })
       } catch (error) {
         resError(res, error)
@@ -35,7 +35,7 @@ export function routeReports(router: expressWs.Router): void {
     async function (req, res: Response<UsageReportResponse>) {
       try {
         req.clearTimeout()
-        const students = await ReportService.usageReport(req.query as unknown)
+        const students = await ReportService.usageReport(req.query)
         res.json({ students: students.map(toUsageReportPublic) })
       } catch (error) {
         resError(res, error)
@@ -48,7 +48,7 @@ export function routeReports(router: expressWs.Router): void {
     authPassport.isAdmin,
     async function (req, res: Response<TelecomReportResponse>) {
       try {
-        const data = await ReportService.getTelecomReport(req.query as unknown)
+        const data = await ReportService.getTelecomReport(req.query)
         res.json({ data: data.map(toTelecomReport) })
       } catch (error) {
         resError(res, error)
@@ -62,9 +62,7 @@ export function routeReports(router: expressWs.Router): void {
     async function (req, res: Response<void>) {
       try {
         req.clearTimeout()
-        const reportFilePath = await ReportService.getAnalyticsReport(
-          req.query as unknown
-        )
+        const reportFilePath = await ReportService.getAnalyticsReport(req.query)
         res.status(201).download(reportFilePath)
         await ReportService.deleteReport(reportFilePath)
       } catch (error) {

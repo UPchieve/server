@@ -41,7 +41,7 @@ export function routes(app: Express) {
     res: Response<CheckEligibilityPublic>
   ) {
     try {
-      const result = await checkEligibility(req.ip, req.body as unknown)
+      const result = await checkEligibility(req.ip, req.body)
       return res.json(toCheckEligibilityPublic(result))
     } catch (err) {
       resError(res, err)
@@ -90,7 +90,7 @@ export function routes(app: Express) {
         await SchoolService.adminUpdateSchool({
           schoolId,
           ...req.body,
-        } as unknown)
+        })
         res.sendStatus(200)
       } catch (err) {
         resError(res, err)

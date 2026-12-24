@@ -60,7 +60,7 @@ export async function getRoleContext(
     }
     const primaryRoles = roles.filter(
       (r) => r !== 'admin' && r !== 'ambassador'
-    ) as PrimaryUserRole[]
+    )
     if (!primaryRoles.length) {
       throw new Error('User is missing a primary role')
     }

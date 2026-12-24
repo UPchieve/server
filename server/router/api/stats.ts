@@ -19,7 +19,7 @@ export function routes(router: Router) {
         const heatMap = await SessionService.getWaitTimeHeatMap(user)
         res.json({ heatMap })
       } catch (error) {
-        resError(res, error as Error)
+        resError(res, error)
       }
     }
   )

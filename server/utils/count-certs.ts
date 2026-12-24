@@ -3,7 +3,7 @@ import { Certifications } from '../models/Volunteer'
 const countCerts = (certifications: Certifications) => {
   let numCerts = 0
   for (const subject in certifications) {
-    if (certifications[subject as keyof Certifications].passed) {
+    if (certifications[subject].passed) {
       numCerts += 1
     }
   }

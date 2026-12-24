@@ -64,7 +64,7 @@ export default class ClassLinkStrategy extends OAuth2Strategy {
       return done(null, profile)
     } catch (error) {
       logger.error('Error getting ClassLink user profile', { err: error })
-      done(error as Error, false, {
+      done(error, false, {
         errorMessage: 'Failed to get user profile from ClassLink.',
       })
     }

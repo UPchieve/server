@@ -201,9 +201,7 @@ async function sendPendingRecipients(
   pendingByEmail: PendingRecipientsByEmail
 ): Promise<void> {
   for (const email of NTHS_CAMPAIGN_EMAILS) {
-    const pending = pendingByEmail[
-      email
-    ] as PendingRecipient<NTHSCampaignEmail>[]
+    const pending = pendingByEmail[email]
     const templateId = config.sendgrid.nthsCandidateEngagment[email]
 
     for (let start = 0; start < pending.length; start += EMAIL_BATCH_SIZE) {
@@ -263,7 +261,7 @@ export default async function (job: Job<JobData>) {
         sentByUser.get(userId) ?? {}
       )) {
         const key = email as NTHSCampaignEmail
-        if (date && (!sentAt[key] || date > sentAt[key]!)) sentAt[key] = date
+        if (date && (!sentAt[key] || date > sentAt[key])) sentAt[key] = date
       }
     }
     const membersCount = president.chapterId

@@ -8,7 +8,7 @@ export const safeAsync = async function <T>(
 ): Promise<AsyncResult<T>> {
   try {
     const result = await p
-    return { result } as AsyncResult<T>
+    return { result }
   } catch (error) {
     return { error } as AsyncResult<T>
   }

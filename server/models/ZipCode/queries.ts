@@ -52,16 +52,15 @@ export async function upsertZipcodes(
       if (<unknown>record.state_income === 'null') {
         record.state_income = null
       }
-      const typedRecord = record as csvPostalCodeRecord
       await pgQueries.upsertZipCode.run(
         {
-          code: typedRecord.zipcode,
-          usStateCode: typedRecord.state,
-          income: typedRecord.income,
-          cbsaIncome: typedRecord.cbsa_income,
-          stateIncome: typedRecord.state_income,
-          latitude: typedRecord.latitude,
-          longitude: typedRecord.longitude,
+          code: record.zipcode,
+          usStateCode: record.state,
+          income: record.income,
+          cbsaIncome: record.cbsa_income,
+          stateIncome: record.state_income,
+          latitude: record.latitude,
+          longitude: record.longitude,
         },
         client
       )

@@ -3,7 +3,7 @@ import { getClient, TransactionClient } from '../../db'
 import * as pgQueries from './pg.queries'
 import { RepoReadError } from '../Errors'
 import { makeSomeRequired } from '../pgUtils'
-import { ModerationType, GetModerationSettingResult } from './types'
+import { ModerationType } from './types'
 
 export const getContextualSettings = getSettings('contextual')
 export const getRealTimeSettings = getSettings('realtime_image')
@@ -32,7 +32,7 @@ function getSettings(moderationType: ModerationType) {
         }
       })
 
-      return _.keyBy(results, 'name') as GetModerationSettingResult
+      return _.keyBy(results, 'name')
     } catch (err) {
       throw new RepoReadError(err)
     }

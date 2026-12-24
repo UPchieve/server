@@ -604,7 +604,7 @@ export async function countDuplicateStudentVolunteerFavorites(): Promise<number>
       getClient()
     )
     if (result.length && result[0].duplicates !== null) {
-      return result[0].duplicates!
+      return result[0].duplicates
     }
     throw new RepoReadError(
       'Could not count duplicates in student_favorite_volunteer'
@@ -623,7 +623,7 @@ export async function deleteDuplicateStudentVolunteerFavorites(
       tc
     )
     if (result.length && result[0].deleted !== null) {
-      return result[0].deleted!
+      return result[0].deleted
     }
 
     throw new RepoUpdateError(

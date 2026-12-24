@@ -1,6 +1,6 @@
 import { DEFAULT_SCORECARD, Scorecard } from './scorecard'
 import { compareRanked, score, ScoredCandidate } from './score'
-import { CandidateFacts, Metrics, ScoringCandidate } from './metrics'
+import { Metrics, ScoringCandidate } from './metrics'
 import { Fact, FactContext } from './facts'
 import type { QueueUser } from '../SessionOfferService/queue'
 import logger from '../../logger'
@@ -47,7 +47,7 @@ async function gatherFacts(
       volunteerId: coach.volunteerId,
       facts: Object.fromEntries(
         lookups.map(([key, lookup]) => [key, lookup(coach)])
-      ) as CandidateFacts,
+      ),
     })),
   }
 }

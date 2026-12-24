@@ -25,7 +25,7 @@ async function submissionHandler(
         logger.error('Failed to save contact form submission', { err })
         if (err instanceof RepoCreateError) {
           res.status(400).json({
-            error: (err as Error).message,
+            error: err.message,
           })
         } else {
           res.status(500).json({

@@ -94,7 +94,7 @@ export default class CleverStrategy extends OAuth2Strategy {
       return done(null, profile)
     } catch (error) {
       logger.error('Error getting Clever user profile', { err: error })
-      done(error as Error, false, {
+      done(error, false, {
         errorMessage: 'Failed to get user profile from Clever.',
       })
     }

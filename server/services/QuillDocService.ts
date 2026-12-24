@@ -241,7 +241,7 @@ export function extractImagesFromDoc(quillDoc: string): string[] {
 
   for (const op of delta.ops) {
     if (op.insert && typeof op.insert === 'object' && 'image' in op.insert) {
-      const src = (op.insert as { image: string }).image
+      const src = op.insert.image
       if (typeof src === 'string' && src.length > 0) out.push(src)
     }
   }

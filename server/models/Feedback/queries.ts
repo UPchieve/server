@@ -33,18 +33,18 @@ function buildFeedback(rows: FeedbackByResult[]): Feedback {
     subTopic: newRows[0].subTopic,
   }
   for (const row of newRows) {
-    feedback.responseData = fixNumberInt(row.responseData as any)
+    feedback.responseData = fixNumberInt(row.responseData)
     if (row.userRole === 'student') {
       feedback.studentId = row.userId
       feedback.studentCounselingFeedback = fixNumberInt(
-        row.studentCounselingFeedback as any
+        row.studentCounselingFeedback
       )
       feedback.studentTutoringFeedback = fixNumberInt(
-        row.studentTutoringFeedback as any
+        row.studentTutoringFeedback
       )
     } else if (row.userRole === 'volunteer') {
       feedback.volunteerId = row.userId
-      feedback.volunteerFeedback = fixNumberInt(row.volunteerFeedback as any)
+      feedback.volunteerFeedback = fixNumberInt(row.volunteerFeedback)
     } else throw new Error('Found feedback with unknown user role')
   }
   return feedback

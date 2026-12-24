@@ -27,7 +27,7 @@ export async function getScore(
   if (ip) {
     params.append('remoteip', ip)
   }
-  const res = (await axios.post(
+  const res = await axios.post(
     `https://www.google.com/recaptcha/api/siteverify`,
     params,
     {
@@ -35,7 +35,7 @@ export async function getScore(
         'Content-Type': 'application/x-www-form-urlencoded',
       },
     }
-  )) as any
+  )
   return { data: res.data }
 }
 

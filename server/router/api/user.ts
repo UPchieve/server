@@ -135,7 +135,7 @@ export function routeUser(router: Router): void {
       const { userId } = req.params
 
       try {
-        await UserService.adminUpdateUser({ userId, ...req.body } as unknown)
+        await UserService.adminUpdateUser({ userId, ...req.body })
         res.sendStatus(200)
       } catch (err) {
         resError(res, err)
@@ -154,7 +154,7 @@ export function routeUser(router: Router): void {
           userEmail: user.email,
           ip,
           ...req.body,
-        } as unknown)
+        })
         res.sendStatus(200)
       } catch (err) {
         if (err instanceof NotAllowedError) {
@@ -343,9 +343,7 @@ export function routeUser(router: Router): void {
           ...req.query,
           page: req.query.page ? req.query.page : 1,
         }
-        const { users, isLastPage } = await UserService.getUsers(
-          payload as unknown
-        )
+        const { users, isLastPage } = await UserService.getUsers(payload)
         res.json({ users: users.map(toUserForAdminPublic), isLastPage })
       } catch (err) {
         resError(res, err)

@@ -31,10 +31,7 @@ import getSessionRoom from '../../utils/get-session-room'
 import { extractSocketUser } from '../extract-user'
 import { logSocketEvent } from '../../utils/log-socket-connection-info'
 import { SocketUser } from '../../types/socket-types'
-import {
-  moderateIndividualTranscription,
-  SanitizedTranscriptModerationResult,
-} from '../../services/ModerationService'
+import { moderateIndividualTranscription } from '../../services/ModerationService'
 import { createSessionAction } from '../../models/UserAction/queries'
 import { updateVolunteerSubjectPresence } from '../../services/VolunteerService'
 import { asJoinSessionData } from '../../utils/session-utils'
@@ -482,8 +479,7 @@ export function routeSockets(io: Server): void {
               saidAt: saidAt!,
             })
             if (!result.isClean) {
-              const sanitized = (result as SanitizedTranscriptModerationResult)
-                .sanitizedTranscript
+              const sanitized = result.sanitizedTranscript
               saveMessageData.message = sanitized
               sanitizedMessage = sanitized
             }

@@ -1022,7 +1022,7 @@ export async function moderateMessage(
         trace
       )
     const aiDecision: ModerationTypes.ModerationAIResult | undefined =
-      aiResponse?.results as ModerationTypes.ModerationAIResult
+      aiResponse?.results
 
     // Defer to AI decision if it conflicts with regex decision
     const isMessageAppropriate =
@@ -1057,7 +1057,7 @@ export async function moderateMessage(
     userId: senderId,
     message,
     role: userType,
-  } as SessionTranscriptItem)
+  })
   const transcriptModerationResults = await moderateTranscript(
     transcript,
     trace
@@ -1226,11 +1226,7 @@ export function getStreamStoppingReasonsFromInfractions(
   infractions: ModerationInfraction[]
 ): ModerationTypes.LiveMediaModerationCategories[] {
   const reasons = getReasonsFromInfractions(infractions)
-  return reasons.filter((reason) =>
-    isStreamStoppingReason(
-      reason as ModerationTypes.LiveMediaModerationCategories
-    )
-  )
+  return reasons.filter((reason) => isStreamStoppingReason(reason))
 }
 
 export type CleanTranscriptModerationResult = {
@@ -1328,7 +1324,7 @@ export async function moderateIndividualTranscription({
 
   const { isClean, failures, sanitizedMessage } =
     await Regex.regexModerate(transcript)
-  if (isClean) return { isClean: true } as CleanTranscriptModerationResult
+  if (isClean) return { isClean: true }
 
   // If the message is unclean, track it as an infraction against the user.
   const moderationSettings = await getModerationRealTimeSettings()
@@ -1352,7 +1348,7 @@ export async function moderateIndividualTranscription({
     isClean: false,
     failures: failures.failures,
     sanitizedTranscript: sanitizedMessage,
-  } as SanitizedTranscriptModerationResult
+  }
 }
 
 export async function moderateImage(

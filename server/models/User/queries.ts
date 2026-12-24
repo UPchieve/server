@@ -221,7 +221,7 @@ export async function getUsersBanStatuses(
     const camelCased = camelCaseKeys(row)
     return {
       id: camelCased.id,
-      banType: camelCased.banType as USER_BAN_TYPES | null,
+      banType: camelCased.banType,
     }
   })
 }

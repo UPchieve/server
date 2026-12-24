@@ -127,7 +127,7 @@ export async function createQuizAction( // @TODO This needs to have a service fn
         actionType: USER_ACTION_TYPES.QUIZ,
         ipAddressId: ip,
         quizCategory: subjectType ? subjectType.toUpperCase() : '',
-        quizSubcategory: (params.quizSubcategory as string).toUpperCase(),
+        quizSubcategory: params.quizSubcategory.toUpperCase(),
         userId: params.userId,
       },
       client

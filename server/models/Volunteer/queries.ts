@@ -1840,7 +1840,7 @@ export async function getVolunteersForAnalyticsReport(
         totalPartnerTimeTutoredWithinRange: Number(
           temp.totalPartnerTimeTutoredWithinRange
         ),
-      } as VolunteersForAnalyticsReport
+      }
     })
     return volunteers
   } catch (err) {

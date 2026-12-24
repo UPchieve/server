@@ -20,7 +20,6 @@ import {
   classifyFeedback,
   getStudentFeedbackForSession,
 } from '../../services/SurveyService'
-import type { PrimaryUserRole, SessionUserRole } from '../../types/users'
 import { getDocEditorSessionImageUrl } from '../../services/AzureService'
 import { getSessionSummaryByUserType } from '../../services/SessionSummariesService'
 import { USER_ROLES } from '../../constants'
@@ -184,9 +183,7 @@ export function routeSession(router: Router) {
     try {
       if (!Object.prototype.hasOwnProperty.call(req.body, 'sessionId'))
         throw new InputError('Missing sessionId body string')
-      const sessionId = await SessionService.checkSession(
-        req.body.sessionId as unknown
-      )
+      const sessionId = await SessionService.checkSession(req.body.sessionId)
       res.json({
         sessionId,
       })
@@ -249,16 +246,10 @@ export function routeSession(router: Router) {
     try {
       const user = extractUser(req)
       const role = user.roleContext.activeRole
-      if (
-        role !== ('volunteer' as PrimaryUserRole) &&
-        role !== ('student' as PrimaryUserRole)
-      ) {
+      if (role !== 'volunteer' && role !== 'student') {
         throw new Error('Cannot get latest session for teacher-type user')
       }
-      const latestSession = await SessionService.getLatestSession(
-        user.id,
-        role as SessionUserRole
-      )
+      const latestSession = await SessionService.getLatestSession(user.id, role)
 
       if (!latestSession) {
         res.json(null)
@@ -309,7 +300,7 @@ export function routeSession(router: Router) {
     async function (req, res: Response<SessionReviewResponse>) {
       try {
         const { sessions, isLastPage } = await SessionService.sessionsToReview(
-          req.query.page as unknown,
+          req.query.page,
           { studentFirstName: req.query.studentFirstName as string }
         )
         res.json({
@@ -331,7 +322,7 @@ export function routeSession(router: Router) {
         await SessionService.reviewSession({
           ...req.body,
           sessionId,
-        } as unknown)
+        })
         res.sendStatus(200)
       } catch (error) {
         resError(res, error)
@@ -344,7 +335,7 @@ export function routeSession(router: Router) {
       const { sessionId } = req.params
       const user = extractUser(req)
       const { uploadUrl, imageUrl } = await SessionService.getImageAndUploadUrl(
-        sessionId as unknown,
+        sessionId,
         user.id
       )
       res.json({ uploadUrl, imageUrl })
@@ -362,7 +353,7 @@ export function routeSession(router: Router) {
         await SessionService.reportSession(user, {
           sessionId,
           ...req.body,
-        } as unknown)
+        })
         res.json({ msg: 'Success' })
       } catch (error) {
         if (error instanceof ReportSessionError)
@@ -386,7 +377,7 @@ export function routeSession(router: Router) {
           timeout,
           ip,
           userAgent,
-        } as unknown)
+        })
         res.sendStatus(200)
       } catch (error) {
         resError(res, error)
@@ -400,7 +391,7 @@ export function routeSession(router: Router) {
     async function (req, res: Response<FilteredSessionsResponse>) {
       try {
         const { sessions, isLastPage } =
-          await SessionService.adminFilteredSessions(req.query as unknown)
+          await SessionService.adminFilteredSessions(req.query)
         res.json({
           sessions: sessions.map(toAdminFilterSessionPublic),
           isLastPage,
@@ -417,9 +408,7 @@ export function routeSession(router: Router) {
     async function (req, res: Response<AdminSessionViewResponse>) {
       try {
         const { sessionId } = req.params
-        const session = await SessionService.adminSessionView(
-          sessionId as unknown
-        )
+        const session = await SessionService.adminSessionView(sessionId)
         res.json({ session: toAdminSessionPublic(session) })
       } catch (error) {
         resError(res, error)
@@ -448,7 +437,7 @@ export function routeSession(router: Router) {
       try {
         const { sessionId } = req.params
         // TODO: could be undefined
-        const session = await SessionService.publicSession(sessionId as unknown)
+        const session = await SessionService.publicSession(sessionId)
         res.json({
           session: session ? toPublicSessionPublic(session) : undefined,
         })
@@ -464,9 +453,8 @@ export function routeSession(router: Router) {
     async function (req, res: Response<SessionNotificationsResponse>) {
       try {
         const { sessionId } = req.params
-        const notifications = await SessionService.getSessionNotifications(
-          sessionId as unknown
-        )
+        const notifications =
+          await SessionService.getSessionNotifications(sessionId)
         res.json({
           notifications: notifications.map(toSessionNotificationPublic),
         })
@@ -637,7 +625,7 @@ export function routeSession(router: Router) {
     '/sessions/student/:studentId',
     async function (req, res: Response<SessionDetailResponse>) {
       try {
-        const studentId = req.params.studentId as string
+        const studentId = req.params.studentId
         const user = extractUser(req)
         const sessionDetails = await SessionService.getStudentSessionDetails(
           studentId,

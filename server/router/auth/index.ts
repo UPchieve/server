@@ -480,7 +480,7 @@ export function routes(app: Express) {
     res: Response<CheckCredentialResponse>
   ) {
     try {
-      const checked = await AuthService.checkCredential(req.body as unknown)
+      const checked = await AuthService.checkCredential(req.body)
       return res.json({ checked })
     } catch (err) {
       resError(res, err)
@@ -647,7 +647,7 @@ export function routes(app: Express) {
           const volunteer = await AuthService.registerVolunteer({
             ...req.body,
             ip: req.ip,
-          } as unknown)
+          })
           await req.asyncLogin(volunteer)
           await trackLoggedIn(volunteer.id, req.ip)
           res.json({ user: toNewVolunteerPublic(volunteer) })
@@ -667,7 +667,7 @@ export function routes(app: Express) {
           const volunteer = await AuthService.registerPartnerVolunteer({
             ...req.body,
             ip: req.ip,
-          } as unknown)
+          })
           await req.asyncLogin(volunteer)
           await trackLoggedIn(volunteer.id, req.ip)
           res.json({ user: toNewVolunteerPublic(volunteer) })
@@ -685,7 +685,7 @@ export function routes(app: Express) {
       if (!('partnerId' in req.query))
         throw new InputError('Missing volunteerPartnerId query string')
       const partner = await AuthService.lookupPartnerVolunteer(
-        req.query.partnerId as unknown
+        req.query.partnerId
       )
       res.json({ volunteerPartner: toVolunteerPartnerOrgPublic(partner) })
     } catch (err) {
@@ -701,7 +701,7 @@ export function routes(app: Express) {
       if (!('partnerId' in req.query))
         throw new InputError('Missing studentPartnerId query string')
       const partner = await AuthService.lookupPartnerStudent(
-        req.query.partnerId as unknown
+        req.query.partnerId
       )
       res.json({
         studentPartner: {
@@ -723,7 +723,7 @@ export function routes(app: Express) {
       if (!('partnerSignupCode' in req.query))
         throw new InputError('Missing partnerSignupCode query string')
       const studentPartnerKey = await AuthService.lookupPartnerStudentCode(
-        req.query.partnerSignupCode as unknown
+        req.query.partnerSignupCode
       )
       res.json({ studentPartnerKey })
     } catch (err) {
@@ -786,7 +786,7 @@ export function routes(app: Express) {
           const reqEmail = asString(req.body.email)
           const email = reqEmail.toLowerCase()
           try {
-            await AuthService.sendReset(email as unknown)
+            await AuthService.sendReset(email)
           } catch (err) {
             // do not respond with info about no email match
             if (!(err instanceof LookupError)) return resError(res, err) // will handle sending response with status/error

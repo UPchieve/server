@@ -19,7 +19,7 @@ export function routes(app: Express): void {
         volunteerId,
         referenceId,
         referenceEmail,
-        referenceFormData as unknown,
+        referenceFormData,
         ip
       )
       res.sendStatus(200)

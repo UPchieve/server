@@ -69,7 +69,7 @@ export function routeTeachers(apiRouter: Router): void {
     res: Response<StudentsInTeacherClassResponse>
   ) {
     try {
-      const classId = req.params.classId as string
+      const classId = req.params.classId
       const [students, pendingStudents] = await Promise.all([
         TeacherService.getStudentsInTeacherClass(classId),
         PendingRosterService.getPendingStudentsInClass(classId),
@@ -106,7 +106,7 @@ export function routeTeachers(apiRouter: Router): void {
     res: Response<TeacherClassResponse>
   ) {
     try {
-      const classId = req.params.classId as string
+      const classId = req.params.classId
       const teacherClass = await TeacherService.getTeacherClassById(classId)
       res.json({
         teacherClass: teacherClass
@@ -292,7 +292,7 @@ export function routeTeachers(apiRouter: Router): void {
     res: Response<TeacherAssignmentsResponse>
   ) {
     try {
-      const classId = req.params.classId as string
+      const classId = req.params.classId
       const assignments =
         await AssignmentsService.getAssignmentsByClassId(classId)
       res.json({ assignments: assignments.map(toTeacherAssignmentPublic) })

@@ -90,7 +90,7 @@ export default async function textVolunteers(
   const computedSubjectRequirements =
     await SubjectsService.getCachedComputedSubjectUnlocks()
   const subjectRequiresHighLevelSubjectCerts =
-    (subject as SUBJECTS) in computedSubjectRequirements
+    subject in computedSubjectRequirements
   const subjectEligibleVolunteers = filterSubjectEligibleVolunteers(
     allTextableVolunteers,
     subject,

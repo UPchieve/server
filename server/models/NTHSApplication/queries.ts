@@ -165,7 +165,7 @@ export async function createCandidateApplication(
       {
         userId,
         schoolId,
-        unlistedSchool: unlistedSchool as pgQueries.Json | undefined,
+        unlistedSchool,
         formVersion,
         responses: responses as pgQueries.Json,
       },

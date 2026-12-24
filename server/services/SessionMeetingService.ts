@@ -8,7 +8,6 @@ import {
   CreateAttendeeCommand,
   CreateAttendeeCommandInput,
   CreateAttendeeCommandOutput,
-  CreateAttendeeRequestItem,
   CreateMeetingWithAttendeesCommand,
   CreateMeetingWithAttendeesCommandInput,
   CreateMeetingWithAttendeesCommandOutput,
@@ -296,7 +295,7 @@ async function createMeetingWithAttendee({
     Attendees: [
       {
         ExternalUserId: userId,
-      } as CreateAttendeeRequestItem,
+      },
     ],
   }
 

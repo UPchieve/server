@@ -549,7 +549,7 @@ export async function updateStudentPartnerOrgInstance( // Exported for testing
     if (isNewPartnership || isChangingPartnership) {
       await StudentRepo.activateStudentPartnershipInstance(
         userId,
-        newPartnerOrg!.partnerId,
+        newPartnerOrg.partnerId,
         newPartnerOrg?.siteId,
         transactionClient
       )
@@ -566,13 +566,13 @@ export async function updateStudentPartnerOrgInstance( // Exported for testing
     if (isNewSchoolPartnership || isChangingSchoolPartnership) {
       await StudentRepo.activateStudentPartnershipInstance(
         userId,
-        newSchoolOrg!.partnerId,
+        newSchoolOrg.partnerId,
         undefined,
         transactionClient
       )
       await StudentRepo.updateStudentSchool(
         userId,
-        newSchoolOrg!.schoolId!,
+        newSchoolOrg.schoolId!,
         transactionClient
       )
     }
@@ -586,7 +586,7 @@ export async function updateStudentPartnerOrgInstance( // Exported for testing
     } else if (isChangingSchoolPartnership) {
       await UsersSchoolsRepo.upsertUsersSchool(
         userId,
-        newSchoolOrg!.schoolId!,
+        newSchoolOrg.schoolId!,
         'student_at_school',
         transactionClient
       )
