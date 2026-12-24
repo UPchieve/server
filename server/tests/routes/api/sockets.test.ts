@@ -11,7 +11,6 @@ import {
   DirectMessageModerationError,
   SessionJoinError,
 } from '../../../models/Errors'
-import { SocketUser } from '../../../types/socket-types'
 import {
   buildUserContactInfo,
   buildDirectMessageConversation,
@@ -74,7 +73,7 @@ function connectSocket(io = mockIo().io) {
     onAny: vi.fn(),
     onAnyOutgoing: vi.fn(),
   }
-  onConnection(socket as unknown as SocketUser)
+  onConnection(socket)
   return socket
 }
 

@@ -301,7 +301,7 @@ describe('stepping up around renewal', () => {
     const { chapter, people } = await chapterWithoutManager()
     overrideConfig(config, {
       nthsRenewal: { spreadsheetId: '' },
-    } as Partial<typeof config>)
+    })
     setToday(MAY)
 
     expect(await promptsOf(people)).toEqual(NOBODY_ASKED)

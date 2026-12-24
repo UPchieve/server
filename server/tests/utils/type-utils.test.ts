@@ -67,7 +67,7 @@ describe('asFactory', () => {
 describe('asNumber', () => {
   // This is not a Date, what was this test trying to do?
   test('Should pass if given a type Date', () => {
-    const id = 5 as unknown
+    const id = 5
     expect(() => asNumber(id)).not.toThrow()
   })
 
@@ -87,11 +87,11 @@ describe('asNumber', () => {
   })
 
   test('Should throw error if not given a number', () => {
-    expect(() => asNumber({} as unknown)).toThrow()
-    expect(() => asNumber('hello' as unknown)).toThrow()
-    expect(() => asNumber(null as unknown)).toThrow()
-    expect(() => asNumber(undefined as unknown)).toThrow()
-    expect(() => asNumber([] as unknown)).toThrow()
+    expect(() => asNumber({})).toThrow()
+    expect(() => asNumber('hello')).toThrow()
+    expect(() => asNumber(null)).toThrow()
+    expect(() => asNumber(undefined)).toThrow()
+    expect(() => asNumber([])).toThrow()
     expect(() => asNumber('e')).toThrow()
     expect(() => asNumber('pi')).toThrow()
   })
@@ -136,33 +136,31 @@ describe('asCamelCaseString', () => {
 
 describe('asArray', () => {
   test('Should pass if given correct array type', () => {
-    expect(() => asArray(asNumber)([1, 2, 3] as unknown)).not.toThrow()
-    expect(() => asArray(asString)(['1', '2', '3'] as unknown)).not.toThrow()
-    expect(() =>
-      asArray(asBoolean)([true, false, true] as unknown)
-    ).not.toThrow()
+    expect(() => asArray(asNumber)([1, 2, 3])).not.toThrow()
+    expect(() => asArray(asString)(['1', '2', '3'])).not.toThrow()
+    expect(() => asArray(asBoolean)([true, false, true])).not.toThrow()
   })
 
   test('Should throw error if given wrong type', () => {
-    expect(() => asArray(asBoolean)([1, 2, 3] as unknown)).toThrow()
-    expect(() => asArray(asString)([1, 2, 3] as unknown)).toThrow()
-    expect(() => asArray(asNumber)(['hey', 'hello', 'hi'] as unknown)).toThrow()
+    expect(() => asArray(asBoolean)([1, 2, 3])).toThrow()
+    expect(() => asArray(asString)([1, 2, 3])).toThrow()
+    expect(() => asArray(asNumber)(['hey', 'hello', 'hi'])).toThrow()
   })
 })
 
 describe('asDate', () => {
   test('Should pass if given a type Date', () => {
-    const id = new Date() as unknown
+    const id = new Date()
     expect(() => asDate(id)).not.toThrow()
   })
 
   test('Should throw error if not given an ObjectId', () => {
-    expect(() => asDate({} as unknown)).toThrow()
-    expect(() => asDate(1 as unknown)).toThrow()
-    expect(() => asDate('hello' as unknown)).toThrow()
-    expect(() => asDate(null as unknown)).toThrow()
-    expect(() => asDate(undefined as unknown)).toThrow()
-    expect(() => asDate([] as unknown)).toThrow()
+    expect(() => asDate({})).toThrow()
+    expect(() => asDate(1)).toThrow()
+    expect(() => asDate('hello')).toThrow()
+    expect(() => asDate(null)).toThrow()
+    expect(() => asDate(undefined)).toThrow()
+    expect(() => asDate([])).toThrow()
   })
 })
 
@@ -181,12 +179,12 @@ describe('asFunction', () => {
   })
 
   test('Should throw error if not given an ObjectId', () => {
-    expect(() => asFunction({} as unknown)).toThrow()
-    expect(() => asFunction(1 as unknown)).toThrow()
-    expect(() => asFunction('hello' as unknown)).toThrow()
-    expect(() => asFunction(null as unknown)).toThrow()
-    expect(() => asFunction(undefined as unknown)).toThrow()
-    expect(() => asFunction([] as unknown)).toThrow()
+    expect(() => asFunction({})).toThrow()
+    expect(() => asFunction(1)).toThrow()
+    expect(() => asFunction('hello')).toThrow()
+    expect(() => asFunction(null)).toThrow()
+    expect(() => asFunction(undefined)).toThrow()
+    expect(() => asFunction([])).toThrow()
   })
 })
 
@@ -198,24 +196,16 @@ describe('asEnum', () => {
   })
 
   test('Should throw error if not given an ONBOARDING_STATUS', () => {
+    expect(() => asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)({})).toThrow()
+    expect(() => asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)(1)).toThrow()
     expect(() =>
-      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)({} as unknown)
+      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)('hello')
     ).toThrow()
+    expect(() => asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)(null)).toThrow()
     expect(() =>
-      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)(1 as unknown)
+      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)(undefined)
     ).toThrow()
-    expect(() =>
-      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)('hello' as unknown)
-    ).toThrow()
-    expect(() =>
-      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)(null as unknown)
-    ).toThrow()
-    expect(() =>
-      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)(undefined as unknown)
-    ).toThrow()
-    expect(() =>
-      asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)([] as unknown)
-    ).toThrow()
+    expect(() => asEnum<ONBOARDING_STATUS>(ONBOARDING_STATUS)([])).toThrow()
   })
 })
 
@@ -230,23 +220,17 @@ describe('asUnion', () => {
   })
 
   test('Should throw error if not one of the union types', () => {
+    expect(() => asUnion<number | string>([asNumber, asString])({})).toThrow()
+    expect(() => asUnion<boolean | string>([asBoolean, asString])(1)).toThrow()
     expect(() =>
-      asUnion<number | string>([asNumber, asString])({} as unknown)
+      asUnion<number | boolean>([asNumber, asBoolean])('hello')
     ).toThrow()
     expect(() =>
-      asUnion<boolean | string>([asBoolean, asString])(1 as unknown)
+      asUnion<number | string[]>([asNumber, asArray(asString)])(null)
     ).toThrow()
     expect(() =>
-      asUnion<number | boolean>([asNumber, asBoolean])('hello' as unknown)
+      asUnion<string | boolean>([asString, asBoolean])(undefined)
     ).toThrow()
-    expect(() =>
-      asUnion<number | string[]>([asNumber, asArray(asString)])(null as unknown)
-    ).toThrow()
-    expect(() =>
-      asUnion<string | boolean>([asString, asBoolean])(undefined as unknown)
-    ).toThrow()
-    expect(() =>
-      asUnion<number | string>([asNumber, asString])([] as unknown)
-    ).toThrow()
+    expect(() => asUnion<number | string>([asNumber, asString])([])).toThrow()
   })
 })

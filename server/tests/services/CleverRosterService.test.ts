@@ -78,9 +78,7 @@ describe('rosterDistrict', () => {
       updated: [],
       deactivated: [],
       failed: [],
-    } as unknown as Awaited<
-      ReturnType<typeof UserCreationService.rosterPartnerStudents>
-    >)
+    })
   })
 
   test('passes the Clever id for a Clever district', async () => {
@@ -175,7 +173,7 @@ describe('rosterTeacherClasses', () => {
 
     await CleverRosterService.rosterTeacherClasses(
       teacherId,
-      cleverClasses as unknown as CleverAPIService.TCleverSectionData[],
+      cleverClasses,
       cleverStudents as unknown as CleverAPIService.TCleverStudentData[]
     )
 
@@ -304,7 +302,7 @@ describe('rosterTeacherClasses', () => {
 
     await CleverRosterService.rosterTeacherClasses(
       teacherId,
-      cleverClasses as unknown as CleverAPIService.TCleverSectionData[],
+      cleverClasses,
       cleverStudents as unknown as CleverAPIService.TCleverStudentData[]
     )
 
@@ -483,7 +481,7 @@ describe('rosterTeacherClasses', () => {
 
     await CleverRosterService.rosterTeacherClasses(
       teacherId,
-      cleverClasses as unknown as CleverAPIService.TCleverSectionData[],
+      cleverClasses,
       cleverStudents as unknown as CleverAPIService.TCleverStudentData[]
     )
 
@@ -563,7 +561,7 @@ describe('rosterTeacherClasses', () => {
 
       await CleverRosterService.rosterTeacherClasses(
         teacherId,
-        cleverClasses as unknown as CleverAPIService.TCleverSectionData[],
+        cleverClasses,
         cleverStudents
       )
 

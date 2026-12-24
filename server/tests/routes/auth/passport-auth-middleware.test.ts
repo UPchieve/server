@@ -360,7 +360,7 @@ describe('Clever teacher roster while the sign-in is held', () => {
       {
         ...CLEVER_TEACHER_PROFILE,
         teacher: undefined,
-      } as TCleverPassportProfile,
+      },
       done,
       {
         providerName: SsoProviderNames.CLEVER,
@@ -541,7 +541,7 @@ describe('SSO signup takes the account identity from the provider', () => {
     const done = await signUpWithClever({
       ...CLEVER_STUDENT_PROFILE,
       emails: [],
-    } as unknown as TCleverPassportProfile)
+    })
 
     expect(mockedUserRepo.getUserVerificationByEmail).not.toHaveBeenCalled()
     expect(done).toHaveBeenCalledWith(null, false, {
@@ -588,13 +588,13 @@ const STUDENT_ID = 'student-user-id'
 const CLEVER_STUDENT_PROFILE_WITH_GRADE = {
   ...CLEVER_STUDENT_PROFILE,
   gradeLevel: CLEVER_GRADE,
-} as TCleverPassportProfile
+}
 
 // ClassLink profiles never have a grade level.
 const CLASSLINK_STUDENT_PROFILE = {
   ...CLEVER_STUDENT_PROFILE,
   issuer: 'https://launchpad.classlink.com',
-} as TCleverPassportProfile
+}
 
 type SsoProviderName = SsoProviderNames.CLEVER | SsoProviderNames.CLASSLINK
 
@@ -696,7 +696,7 @@ describe('SSO student grade level', () => {
         {
           ...CLEVER_STUDENT_PROFILE_WITH_GRADE,
           emails: [],
-        } as TCleverPassportProfile,
+        },
         { gradeLevel: FORM_GRADE }
       )
 

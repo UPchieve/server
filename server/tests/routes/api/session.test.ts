@@ -708,7 +708,7 @@ describe('routeSession', () => {
   describe('GET /api/session/:sessionId', () => {
     test('returns a public session', async () => {
       const session = buildPublicSession()
-      mockedSessionService.publicSession.mockResolvedValueOnce(session as never)
+      mockedSessionService.publicSession.mockResolvedValueOnce(session)
 
       const response = await sendGet(`/api/session/${session._id}`)
       expect(response.status).toBe(200)
@@ -737,7 +737,7 @@ describe('routeSession', () => {
         buildSessionNotification(),
       ]
       mockedSessionService.getSessionNotifications.mockResolvedValueOnce(
-        notifications as never
+        notifications
       )
 
       const response = await sendGet(`/api/session/${sessionId}/notifications`)

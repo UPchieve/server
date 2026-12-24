@@ -12,7 +12,6 @@ import {
   buildAvailability,
   getIpAddress,
 } from '../mocks/generate'
-import { TransactionClient } from '../../db'
 vi.mock(import('../../services/VolunteerService'))
 
 vi.mock(import('../../models/Volunteer'))
@@ -120,7 +119,6 @@ describe('Save availability and time zone', () => {
     mockedVolunteerRepo.getVolunteerForScheduleUpdate.mockResolvedValue(
       volunteer
     )
-    const tc = {} as TransactionClient
 
     const availability = buildAvailability({
       Saturday: mockSaturdayAvailability,

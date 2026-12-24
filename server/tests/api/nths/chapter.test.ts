@@ -167,7 +167,7 @@ describe('only a current admin of the chapter can', () => {
     const elsewhere = await foundChapter()
     const url = encodeURI(`/api/nths-groups/${chapter.id}${path}`)
     const statusFor = async (client: typeof signedOut) =>
-      (await client[method](url, payload as never)).status
+      (await client[method](url, payload)).status
 
     expect({
       signedOut: await statusFor(signedOut),

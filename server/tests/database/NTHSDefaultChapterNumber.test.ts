@@ -87,7 +87,7 @@ describe('foundGroup default names', () => {
             )
             competitorIds.push(rows[0].id)
           }
-          return await tc.query(...(args as [string]))
+          return await tc.query(...args)
         },
       }))
 

@@ -23,7 +23,7 @@ export const buildSubcategoriesForQuiz = (
   length = 1,
   overrides?: SubcategoriesForQuiz[]
 ): SubcategoriesForQuiz[] => {
-  const subcategories = [] as SubcategoriesForQuiz[]
+  const subcategories = []
 
   for (let i = 0; i < length; i++) {
     subcategories.push({ name: testSubcategory })

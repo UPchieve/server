@@ -125,8 +125,8 @@ let lastSession: { sso?: any } | undefined
 const app = mockApp()
 app.use(mockPassportMiddleware(mockGetUser, asyncLogin, asyncLogout, vi.fn()))
 app.use((req, _res, next) => {
-  if (mockSso) (req.session as unknown as { sso?: unknown }).sso = mockSso
-  lastSession = req.session as unknown as { sso?: any }
+  if (mockSso) req.session.sso = mockSso
+  lastSession = req.session
   next()
 })
 AuthRouter.routes(app)
@@ -789,7 +789,7 @@ describe('AuthRouter.routes', () => {
       test('holds the SSO identity instead of linking when the typed email matches an existing student', async () => {
         mockedStudentService.getStudentByEmail.mockResolvedValueOnce({
           id: studentId,
-        } as Awaited<ReturnType<typeof StudentService.getStudentByEmail>>)
+        })
 
         const response = await sendPost('/register/student', {
           email: 'existing@example.org',

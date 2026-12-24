@@ -31,7 +31,7 @@ function worksheet(
         get: (key: string) => values[key],
       })),
     ...overrides,
-  } as ChecklistWorksheet
+  }
 }
 
 const validRow = {

@@ -219,7 +219,7 @@ describe('SessionService', () => {
         )
         const [cacheKey, emailData] = mockedCache.save.mock.calls[0]
         expect(cacheKey).toBe(`${session.id}-reported`)
-        expect(JSON.parse(emailData as string).userId).toBe(reportedUserId)
+        expect(JSON.parse(emailData).userId).toBe(reportedUserId)
       }
     )
 

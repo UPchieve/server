@@ -122,8 +122,8 @@ describe('getLegacyUser', () => {
     isPartner: false,
     cityId: BROOKLYN_CITY_ID,
   }
-  const partnerSchoolSpoId = getDbUlid() as string
-  const partnerSchoolWithNoInstancesSpoId = getDbUlid() as string
+  const partnerSchoolSpoId = getDbUlid()
+  const partnerSchoolWithNoInstancesSpoId = getDbUlid()
 
   beforeAll(async () => {
     // Insert schools

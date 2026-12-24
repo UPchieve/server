@@ -102,7 +102,7 @@ describe('getChapterRoster', () => {
 
 describe('closeChapters', () => {
   beforeEach(() => {
-    vi.mocked(QueueService.add).mockResolvedValue(undefined as never)
+    vi.mocked(QueueService.add).mockResolvedValue(undefined)
   })
 
   afterEach(() => {

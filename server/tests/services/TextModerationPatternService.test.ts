@@ -47,7 +47,7 @@ describe('getTextModerationPatterns', () => {
       id: 1,
       regex: /apple|banana/gi,
       rules: null,
-    } as TextModerationPattern)
+    })
     expect(mockedCache.saveWithExpiration).not.toHaveBeenCalled()
     expect(mockedRepo.getTextModerationPatterns).not.toHaveBeenCalled()
   })

@@ -94,7 +94,7 @@ describe('routeSubjects', () => {
   describe('GET /api/topics', () => {
     test('returns topics', async () => {
       const topics = [buildGetTopicsResult(), buildGetTopicsResult()]
-      mockedSubjectsService.getTopics.mockResolvedValueOnce(topics as never)
+      mockedSubjectsService.getTopics.mockResolvedValueOnce(topics)
 
       const response = await sendGet('/api/topics')
       expect(response.status).toBe(200)

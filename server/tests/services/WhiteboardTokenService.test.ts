@@ -112,6 +112,6 @@ describe('WhiteboardTokenService', () => {
     })
     expect(payload.sessionId).toBe(session.id)
     expect(payload.sub).toBe(userId)
-    expect(payload.exp).toBe(payload.iat! + 3600)
+    expect(payload.exp).toBe(payload.iat + 3600)
   })
 })

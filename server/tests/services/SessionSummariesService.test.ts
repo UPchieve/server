@@ -43,7 +43,7 @@ beforeEach(() => {
     subject: 'algebraOne',
     toolType: 'whiteboard',
   } as any)
-  mockedSessionRepo.getMessagesForFrontend.mockResolvedValue([] as any)
+  mockedSessionRepo.getMessagesForFrontend.mockResolvedValue([])
   mockedSubjects.getSubjectAndTopic.mockResolvedValue({
     subjectName: 'algebraOne',
     topicName: 'math',
@@ -52,7 +52,7 @@ beforeEach(() => {
     USER_PROMPT
   )
   // No classes, so only the student summary is generated.
-  mockedStudentService.getActiveClassesForStudent.mockResolvedValue([] as any)
+  mockedStudentService.getActiveClassesForStudent.mockResolvedValue([])
   mockedFeatureFlag.mockResolvedValue(true)
 
   mockedPromptService.getPromptWithFallback.mockImplementation(
@@ -65,7 +65,7 @@ beforeEach(() => {
     traceId: 'trace-id',
   }))
   mockedObservability.runWithModelObservation.mockImplementation((cb) => cb())
-  mockedClaude.invokeModel.mockResolvedValue('a summary' as any)
+  mockedClaude.invokeModel.mockResolvedValue('a summary')
 })
 
 describe('generateSessionSummaryForSession', () => {

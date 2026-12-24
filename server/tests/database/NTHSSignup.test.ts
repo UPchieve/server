@@ -18,7 +18,7 @@ vi.mock(import('../../services/IpAddressService'), async () => ({
 const client = getClient()
 
 beforeAll(() => {
-  vi.mocked(getIpWhoIs).mockResolvedValue({ country_code: 'US' } as any)
+  vi.mocked(getIpWhoIs).mockResolvedValue({ country_code: 'US' })
 })
 
 const SIGNUP_PATHS = [

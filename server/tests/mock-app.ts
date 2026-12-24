@@ -14,8 +14,8 @@ export function defaultErrorHandler(
 
 export function mockApp(): express.Express {
   const app = express()
-  app.use(json() as express.RequestHandler)
-  app.use(urlencoded({ extended: true }) as express.RequestHandler)
+  app.use(json())
+  app.use(urlencoded({ extended: true }))
   app.use(defaultErrorHandler)
 
   return app

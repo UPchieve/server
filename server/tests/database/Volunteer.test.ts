@@ -543,7 +543,7 @@ const loadVolunteer = async (opts = {}): Promise<CreatedVolunteer> => {
   }
   const v = generateVolunteer()
   if (options.partner) {
-    v.volunteerPartnerOrg = options.partner as string
+    v.volunteerPartnerOrg = options.partner
   }
   const res = await createVolunteer(v, client)
   await client.query('UPDATE users SET sms_consent = $1 where id = $2', [

@@ -9,11 +9,11 @@ const mockTimeLimit = vi.mocked(timeLimit)
 describe('PromptService', () => {
   const mockLangfuseClient = {
     getPrompt: vi.fn(),
-  } as any
+  }
 
   const mockTextPrompt = {
     prompt: 'test-text-prompt',
-  } as any
+  }
 
   beforeEach(() => {
     vi.resetAllMocks()
@@ -27,7 +27,7 @@ describe('PromptService', () => {
         prompt: 'test-prompt-content',
         name: 'test-prompt',
         version: 1,
-      } as any
+      }
       mockTimeLimit.mockResolvedValue(mockPromptObject)
 
       const result = await PromptService.getPromptWithFallback(promptName)

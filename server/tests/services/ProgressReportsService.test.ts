@@ -87,7 +87,7 @@ describe('saveProgressReport', () => {
 
   test(`Should return null if no concepts have been generated`, async () => {
     const mockedProgressReport = buildProgressReport({
-      concepts: [] as ProgressReportsService.ProgressReportConcept[],
+      concepts: [],
     })
     const sessionIds = [session.id]
 

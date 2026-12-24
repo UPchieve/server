@@ -300,11 +300,13 @@ describe('getNthsHomeContent', () => {
       throw new Error('No values in the header row')
     },
   })
-  const withoutColumn = (tab: ReturnType<typeof worksheet>, column: string) =>
-    ({
-      ...tab,
-      headerValues: tab.headerValues.filter((header) => header !== column),
-    }) as ReturnType<typeof worksheet>
+  const withoutColumn = (
+    tab: ReturnType<typeof worksheet>,
+    column: string
+  ) => ({
+    ...tab,
+    headerValues: tab.headerValues.filter((header) => header !== column),
+  })
 
   it.each([
     [

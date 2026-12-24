@@ -51,7 +51,7 @@ describe('DirectMessageService', () => {
       cb(transactionClient)
     )
     mockedUserRepo.getUsersBanStatuses.mockResolvedValue([])
-    mockedQueueService.add.mockResolvedValue(undefined as any)
+    mockedQueueService.add.mockResolvedValue(undefined)
   })
 
   describe('getOrCreateConversation', () => {

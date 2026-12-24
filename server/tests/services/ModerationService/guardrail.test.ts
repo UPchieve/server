@@ -172,7 +172,7 @@ describe('getGuardrailFailures', () => {
             ],
           },
         },
-      ] as never)
+      ])
     ).toEqual({
       profanity: ['mierda'],
       other: ['zoom.us'],

@@ -5,12 +5,8 @@ import {
   sendNTHSCampaignEmail,
   sendNTHSCandidateApplicationApproved,
   sendNTHSChapterImpactPathOfficialStatusNotification,
-  NTHSCampaignEmailRecipient,
 } from '../../services/MailService'
-import {
-  NTHS_CAMPAIGN_EMAILS,
-  NTHSCampaignEmail,
-} from '../../constants/nths-campaign'
+import { NTHS_CAMPAIGN_EMAILS } from '../../constants/nths-campaign'
 
 vi.mock<{
   default: Pick<typeof sgMail, 'setApiKey' | 'send'>
@@ -50,7 +46,7 @@ describe('sendNTHSCampaignEmail', () => {
       const recipient = {
         to: 'president@example.com',
         dynamicData: { firstName: 'Taylor' },
-      } as NTHSCampaignEmailRecipient<NTHSCampaignEmail>
+      }
 
       await sendNTHSCampaignEmail(email, [recipient])
 

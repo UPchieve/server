@@ -468,14 +468,14 @@ describe('the jobs queued when a student joins', () => {
       const student = await createStudent({ grade: GRADES.TENTH })
       vi.mocked(QueueService.add).mockImplementation(async (job) => {
         if (job === failingJob) throw new Error('Queue is down')
-        return undefined as never
+        return undefined
       })
       await joinAsStudent(student, chapter.inviteCode).expect(500, {
         err: 'Something went wrong. Please try again.',
       })
       expect(await rolesOf(student)).toEqual(rolesAfterFailure)
 
-      vi.mocked(QueueService.add).mockResolvedValue(undefined as never)
+      vi.mocked(QueueService.add).mockResolvedValue(undefined)
       await joinAsStudent(student, chapter.inviteCode).expect(200)
 
       expect(await membershipOf(chapter, student)).toEqual(CURRENT_MEMBER)

@@ -19,7 +19,6 @@ import * as ModerationSettingsRepo from '../../../models/ModerationSettings/quer
 import * as SessionRepo from '../../../models/Session'
 import SocketService from '../../../services/SocketService'
 import { UserSessionFlags } from '../../../constants'
-import { ModerationInfraction } from '../../../models/ModerationInfractions'
 import * as UserRepo from '../../../models/User'
 import * as Regex from '../../../services/ModerationService/regex'
 import * as AiObservabilityService from '../../../services/AiObservabilityService'
@@ -814,7 +813,7 @@ describe('ModerationService', () => {
             active: true,
             createdAt: new Date(),
             updatedAt: new Date(),
-          } as ModerationInfraction
+          }
         )
 
         mockModerationInfractionsRepo.getModerationInfractionsByUser.mockResolvedValue(
@@ -1078,21 +1077,21 @@ describe('ModerationService', () => {
         if (command instanceof DetectTextCommand) {
           return Promise.resolve({
             TextDetections: [{ Type: 'LINE', DetectedText: 'toxic text' }],
-          }) as any
+          })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
 
       vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
           return Promise.resolve({
             ResultList: [{ Toxicity: 0.85, Labels: [] }],
-          }) as any
+          })
         }
         if (command instanceof DetectPiiEntitiesCommand) {
-          return Promise.resolve({ Entities: [] }) as any
+          return Promise.resolve({ Entities: [] })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
 
       moderationSettings[LiveMediaModerationCategories.RUDE_GESTURES] = {
@@ -1134,7 +1133,7 @@ describe('ModerationService', () => {
       mockedClaudeService.invokeModel.mockResolvedValue({
         confidence: 0.85,
         explanation: 'Contains a home address',
-      } as any)
+      })
 
       vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectTextCommand) {
@@ -1142,14 +1141,14 @@ describe('ModerationService', () => {
             TextDetections: [
               { Type: 'LINE', DetectedText: '123 Main St, Springfield' },
             ],
-          }) as any
+          })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
 
       vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
-          return Promise.resolve({ ResultList: [] }) as any
+          return Promise.resolve({ ResultList: [] })
         }
         if (command instanceof DetectPiiEntitiesCommand) {
           return Promise.resolve({
@@ -1161,9 +1160,9 @@ describe('ModerationService', () => {
                 Score: 0.99,
               },
             ],
-          }) as any
+          })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
 
       moderationSettings[LiveMediaModerationCategories.ADDRESS] = {
@@ -1228,20 +1227,20 @@ describe('ModerationService', () => {
             },
           },
         ],
-      } as any)
+      })
 
       vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectTextCommand) {
           return Promise.resolve({
             TextDetections: [{ Type: 'LINE', DetectedText: linkText }],
-          }) as any
+          })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
 
       vi.spyOn(AWSComprehendClient, 'send').mockImplementation((command) => {
         if (command instanceof DetectToxicContentCommand) {
-          return Promise.resolve({ ResultList: [] }) as any
+          return Promise.resolve({ ResultList: [] })
         }
         if (command instanceof DetectPiiEntitiesCommand) {
           return Promise.resolve({
@@ -1253,9 +1252,9 @@ describe('ModerationService', () => {
                 Score: 0.99,
               },
             ],
-          }) as any
+          })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
 
       const infractions =
@@ -1301,10 +1300,10 @@ describe('ModerationService', () => {
     function imageContains(text: string) {
       vi.spyOn(AWSRekognitionClient, 'send').mockImplementation((command) =>
         command instanceof DetectTextCommand
-          ? (Promise.resolve({
+          ? Promise.resolve({
               TextDetections: [{ Type: 'LINE', DetectedText: text }],
-            }) as any)
-          : (Promise.resolve({}) as any)
+            })
+          : Promise.resolve({})
       )
     }
 
@@ -1314,7 +1313,7 @@ describe('ModerationService', () => {
         if (command instanceof DetectToxicContentCommand) {
           return Promise.resolve({
             ResultList: [{ Toxicity: toxicity, Labels: [] }],
-          }) as any
+          })
         }
         if (command instanceof DetectPiiEntitiesCommand) {
           return Promise.resolve({
@@ -1326,9 +1325,9 @@ describe('ModerationService', () => {
                 Score: 0.99,
               },
             ],
-          }) as any
+          })
         }
-        return Promise.resolve({}) as any
+        return Promise.resolve({})
       })
     }
 
@@ -1340,7 +1339,7 @@ describe('ModerationService', () => {
     function linkCheckReturnsDriftedShape() {
       mockedClaudeService.invokeModel.mockResolvedValue({
         links: JSON.stringify({ links: [] }),
-      } as any)
+      })
     }
 
     it('still returns toxicity when the link check throws on a drifted response shape', async () => {

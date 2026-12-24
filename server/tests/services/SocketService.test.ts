@@ -110,9 +110,9 @@ describe('SocketService session list broadcasts', () => {
     )
 
     vi.resetModules()
-    const { default: SocketService } = (await import(
+    const { default: SocketService } = await import(
       '../../services/SocketService'
-    )) as typeof import('../../services/SocketService')
+    )
     service = SocketService.getInstance(io as unknown as Server)
   })
 
@@ -213,12 +213,10 @@ describe('SocketService.joinSession', () => {
   beforeEach(async () => {
     vi.resetAllMocks()
     vi.resetModules()
-    const { default: SocketService } = (await import(
+    const { default: SocketService } = await import(
       '../../services/SocketService'
-    )) as typeof import('../../services/SocketService')
-    const { SessionJoinError } = (await import(
-      '../../models/Errors'
-    )) as typeof import('../../models/Errors')
+    )
+    const { SessionJoinError } = await import('../../models/Errors')
     service = SocketService.getInstance({} as Server)
     refusal = new SessionJoinError({ message: 'Session has ended' })
   })
@@ -270,9 +268,9 @@ describe('SocketService coach statuses', () => {
     mockedIsVolunteersShareOnlineStatusEnabled.mockResolvedValue(true)
 
     vi.resetModules()
-    const { default: SocketService } = (await import(
+    const { default: SocketService } = await import(
       '../../services/SocketService'
-    )) as typeof import('../../services/SocketService')
+    )
     service = SocketService.getInstance(io as unknown as Server)
   })
 

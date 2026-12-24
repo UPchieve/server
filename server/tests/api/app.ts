@@ -32,7 +32,7 @@ function buildApp() {
   const io = new Server(http.createServer(app))
   SocketService.getInstance(io)
   routeApiPublic(app)
-  routeApi(app as unknown as Parameters<typeof routeApi>[0], io)
+  routeApi(app, io)
   return app
 }
 
@@ -66,6 +66,6 @@ export function signedInAsStaff(userId: Ulid) {
 
 /** Run before each test. Real transactions, so a refused request really rolls back. */
 export function setUpApi() {
-  vi.mocked(QueueService.add).mockResolvedValue(undefined as never)
+  vi.mocked(QueueService.add).mockResolvedValue(undefined)
   vi.mocked(PgClient).runInTransaction.mockImplementation(realTransaction())
 }

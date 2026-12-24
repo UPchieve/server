@@ -71,7 +71,6 @@ import {
   TextableVolunteer,
   UserQuiz,
   VolunteerContactInfo,
-  VolunteersForAnalyticsReport,
   VolunteerToReview,
   VolunteerSessionHoldEligibilityData,
 } from '../../models/Volunteer'
@@ -296,7 +295,7 @@ export function buildUser(overrides: Partial<AppUser> = {}): AppUser {
     isTestUser: userRow.testUser,
     isAdmin: false,
     isVolunteer: false,
-    roles: ['student'] as UserRole[],
+    roles: ['student'],
     roleContext: new RoleContext(
       overrides?.roles ?? ['student'],
       overrides?.isVolunteer ? 'volunteer' : 'student',
@@ -426,7 +425,7 @@ export function buildVolunteer(
     ...buildUser({ isVolunteer: true }),
     volunteerPartnerOrg: '',
     phone: getPhoneNumber(),
-    roles: ['volunteer'] as UserRole[],
+    roles: ['volunteer'],
     smsConsent: true,
     ...overrides,
   }
@@ -937,7 +936,7 @@ export function buildStudentPartnerOrgInsert(
 ): Partial<StudentPartnerOrg> {
   const partner = buildStudentPartnerOrg()
   return {
-    id: partner.id as Uuid,
+    id: partner.id,
     key: partner.key,
     name: partner.name,
     highSchoolSignup: partner.highSchoolSignup,
@@ -1326,7 +1325,7 @@ export const buildTestVolunteerForAnalyticsReport = (overrides = {}) => {
     totalUniqueStudentsHelped: 10,
     totalUniqueStudentsHelpedWithinRange: 5,
     ...overrides,
-  } as VolunteersForAnalyticsReport
+  }
 }
 
 export function buildProgressReportOverviewUnreadStat(
@@ -2889,7 +2888,7 @@ export function buildVolunteerSessionHoldEligibilityData(
   return {
     userId: getDbUlid(),
     unlockedSubjects: ['prealgebra', 'algebraOne'] as SUBJECTS[],
-    mutedSubjects: [] as SUBJECTS[],
+    mutedSubjects: [],
     isDeactivated: false,
     isReadyToCoach: true,
     banType: null,

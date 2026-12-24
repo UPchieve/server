@@ -370,7 +370,7 @@ describe('upsertAssignment', () => {
     const data = {
       classId: 'class-id',
       isRequired: false,
-    } as AssignmentsService.UpsertAssignmentPayload
+    }
 
     beforeEach(() => {
       mockedImageUtils.isImageFile.mockReturnValue(true)

@@ -157,7 +157,7 @@ describe('invokeModel', () => {
     it('reports the block types it got instead', async () => {
       bedrock.send.mockResolvedValueOnce({
         content: [{ type: 'thinking' }, { type: 'text' }],
-      } as any)
+      })
 
       await invokeText().catch(() => {})
 

@@ -74,8 +74,7 @@ routeUser(router)
 const app = mockApp()
 app.use(mockPassportMiddleware(mockGetUser))
 app.use((req, _res, next) => {
-  ;(req as ExpressRequest & { asyncLogout: () => Promise<void> }).asyncLogout =
-    asyncLogout
+  req.asyncLogout = asyncLogout
   next()
 })
 app.use('/api', router)

@@ -99,7 +99,7 @@ function toWorksheets(tabs: Record<string, Row[]>) {
 function serveSheets() {
   overrideConfig(config, {
     nthsRenewal: { spreadsheetId: RENEWAL_SHEET_ID },
-  } as Partial<typeof config>)
+  })
   vi.mocked(loadGoogleSpreadsheet).mockImplementation(async (spreadsheetId) => {
     const tabs = spreadsheetId === RENEWAL_SHEET_ID ? HOME_TABS : CHECKLIST_TABS
     return {

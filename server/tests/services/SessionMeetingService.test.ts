@@ -220,7 +220,7 @@ describe('SessionMeetingService.getOrCreateSessionMeeting', () => {
       userId
     )
 
-    const newMeetingId = result.meeting.MeetingId!
+    const newMeetingId = result.meeting.MeetingId
     const replacement =
       await mockedRepo.insertSessionMeeting.mock.results[0].value
     expect(mockedAwsChimeService.startTranscription).toHaveBeenCalledWith(

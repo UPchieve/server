@@ -2,7 +2,6 @@ import { describe, test, it, expect, beforeEach, vi } from 'vitest'
 import * as Regex from '../../../services/ModerationService/regex'
 import { repeat } from 'lodash'
 import * as TextModerationPatternService from '../../../services/TextModerationPatternService'
-import { TextModerationPattern } from '../../../models/TextModerationPatterns'
 
 vi.mock(import('../../../services/TextModerationPatternService'))
 
@@ -17,7 +16,7 @@ beforeEach(() => {
         id: 1,
         regex: /apple|banana/gi,
         rules: null,
-      } as TextModerationPattern,
+      },
     ]
   )
 })
@@ -102,7 +101,7 @@ describe('regexModerate', () => {
           rules: {
             allowForTopicIds: [topicId],
           },
-        } as TextModerationPattern,
+        },
       ]
     )
 

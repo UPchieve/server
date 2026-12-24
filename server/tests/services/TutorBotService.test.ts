@@ -65,10 +65,8 @@ beforeEach(() => {
     ],
   } as any)
   mockedSessionService.getSessionById.mockResolvedValue(undefined as any)
-  mockedQuillDocService.getCurrentSessionDocEditor.mockResolvedValue(
-    undefined as any
-  )
-  mockedQuillDocService.getDocEditorImages.mockResolvedValue([] as any)
+  mockedQuillDocService.getCurrentSessionDocEditor.mockResolvedValue(undefined)
+  mockedQuillDocService.getDocEditorImages.mockResolvedValue([])
 
   mockedPromptService.getPromptWithFallback.mockResolvedValue({
     isFallback: false,
@@ -84,7 +82,7 @@ const addStudentMessage = () =>
     message: 'what is 2 + 2?',
     senderUserType: 'student',
     subjectName: 'algebraOne',
-  } as any)
+  })
 
 describe('addMessageToConversation', () => {
   test('answers the student with the response the model gave', async () => {
