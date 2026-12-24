@@ -14,6 +14,7 @@ import {
   leaveChapter,
   newAdvisor,
   membershipOf,
+  queuedFor,
   submitAdvisor,
 } from './chapters'
 import { setUpNthsApi } from './sheets'
@@ -43,6 +44,17 @@ describe('starting a chapter', () => {
       id,
       createdAt: expect.any(String),
     })
+    expect(queuedFor(applicant, 'SyncSendGridContact')).toHaveLength(1)
+  })
+
+  test('tells the web app who is an admin and who is a member', async () => {
+    const chapter = await foundChapter()
+    const member = await addMember(chapter)
+    const roleSeenBy = async (userId: string) =>
+      (await chaptersOf(userId))[0].memberInfo.roleName
+
+    expect(await roleSeenBy(chapter.president)).toBe('admin')
+    expect(await roleSeenBy(member)).toBe('member')
   })
 
   test('holds the applied-for school for that chapter alone', async () => {
@@ -408,8 +420,9 @@ describe('sending the school advisor', () => {
     const schoolId = await createSchool()
     const chapter = await foundChapter({ schoolId, unlistedSchool: undefined })
 
-    await submitAdvisor(chapter).expect(200)
+    const { body } = await submitAdvisor(chapter).expect(200)
 
+    expect(body.NTHSAdvisor.schoolId).toBe(schoolId)
     expect((await chaptersOf(chapter.president))[0]).toMatchObject({
       hasSchoolOnRecord: true,
     })

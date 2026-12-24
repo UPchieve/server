@@ -273,7 +273,7 @@ describe('marking chapters affiliated with their school', () => {
     )
   })
 
-  test("emails the chapter's admins and advisor, not its other members", async () => {
+  test("emails the chapter's admins and advisor by chapter name, not its other members", async () => {
     const chapter = await foundChapter()
     const admin = await addAdmin(chapter)
     await addMember(chapter)
@@ -284,7 +284,9 @@ describe('marking chapters affiliated with their school', () => {
     await markAffiliated(chapter)
 
     expect(affiliationEmail).toHaveBeenCalledTimes(1)
-    const [recipients] = affiliationEmail.mock.calls[0]
+    const [recipients, chapterName] = affiliationEmail.mock.calls[0]
+    const [{ groupInfo }] = await chaptersOf(chapter.president)
+    expect(chapterName).toBe(groupInfo.name)
     expect(recipients.map(({ email }) => email).sort()).toEqual(
       [
         await emailOf(chapter.president),
@@ -304,11 +306,11 @@ describe('marking chapters affiliated with their school', () => {
 
     await markAffiliated(chapter, other)
 
-    const [{ schoolAffiliationStatus }] = await chaptersOf(member)
+    const [{ schoolAffiliationStatus, groupInfo }] = await chaptersOf(member)
     expect(schoolAffiliationStatus).toBe('AFFILIATED')
-    expect(affiliationEmail.mock.calls[0][0].map(({ email }) => email)).toEqual(
-      [advisorEmail]
-    )
+    const [recipients, chapterName] = affiliationEmail.mock.calls[0]
+    expect(recipients.map(({ email }) => email)).toEqual([advisorEmail])
+    expect(chapterName).toBe(groupInfo.name)
     expect(await schoolStatusOf(other)).toBe('AFFILIATED')
   })
 

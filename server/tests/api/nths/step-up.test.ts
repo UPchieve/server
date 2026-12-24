@@ -8,7 +8,13 @@ import QueueService from '../../../services/QueueService'
 import { overrideConfig } from '../../mocks/config'
 import { signedInAs, signedOut } from '../app'
 import { CoachOptions, createCoach, deleteAccount } from '../people'
-import { addAdmin, addMember, Chapter, leaveChapter } from './chapters'
+import {
+  addAdmin,
+  addMember,
+  Chapter,
+  leaveChapter,
+  queuedFor,
+} from './chapters'
 import {
   accept,
   AFTER_CLOSE_DATE,
@@ -128,6 +134,7 @@ describe('stepping up', () => {
     const { chapter, people } = await chapterWithoutManager()
     const { memberships: before } = await stateOf(chapter, people)
     setToday(MARCH)
+    vi.mocked(QueueService.add).mockClear()
 
     const { body } = await stepUp(chapter, people.member).expect(200)
 
@@ -139,6 +146,7 @@ describe('stepping up', () => {
       memberships: { ...before, member: PRESIDENT },
       prompts: NOBODY_ASKED,
     })
+    expect(queuedFor(people.member, 'SyncSendGridContact')).toHaveLength(1)
   })
 
   test('asks the new president to attend orientation and keeps other chapter actions', async () => {
@@ -250,7 +258,35 @@ describe('stepping up around renewal', () => {
     })
   })
 
-  test('is not offered and changes nothing after the close date', async () => {
+  test('while renewal is switched off, still confirms the return', async () => {
+    const { chapter, people } = await chapterWithoutManager()
+    vi.mocked(isNthsChapterRenewalEnabled).mockResolvedValue(false)
+    setToday(AUGUST)
+    await stepUp(chapter, people.member).expect(200)
+
+    vi.mocked(isNthsChapterRenewalEnabled).mockResolvedValue(true)
+
+    expect(await promptsOf(people)).toEqual(NOBODY_ASKED)
+  })
+
+  test('is offered after the close date in a confirmed chapter that lost its admin', async () => {
+    const chapter = await foundRenewingChapter()
+    const member = await addMember(chapter)
+    setToday(AUGUST)
+    await accept(chapter, chapter.president).expect(200)
+    await finishHighSchool(chapter.president)
+    setToday(AFTER_CLOSE_DATE)
+    expect((await renewalOf(member)).prompt).toBe('step-up')
+
+    await stepUp(chapter, member).expect(200)
+
+    expect(await stateOf(chapter, { member })).toEqual({
+      memberships: { member: PRESIDENT },
+      prompts: { member: 'none' },
+    })
+  })
+
+  test('in an unconfirmed chapter, is not offered and changes nothing after the close date', async () => {
     const { chapter, people } = await chapterWithoutManager()
     setToday(AFTER_CLOSE_DATE)
     const before = await stateOf(chapter, people)

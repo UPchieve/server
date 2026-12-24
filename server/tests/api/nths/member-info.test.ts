@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Job } from 'bull'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
 import { USER_BAN_TYPES } from '../../../constants'
@@ -21,9 +21,14 @@ import {
   staff,
   tutored,
 } from './chapters'
+import { AUGUST, setToday } from './renewals'
 import { setUpNthsApi } from './sheets'
 
 beforeEach(setUpNthsApi)
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const ENDPOINTS = ['impact', 'roster', 'home-content', 'resources']
 
@@ -128,6 +133,24 @@ test.each(Object.values(USER_BAN_TYPES))(
     for (const endpoint of ENDPOINTS) {
       await view(chapter, member, endpoint).expect(200)
     }
+  }
+)
+
+test.each(['impact', 'roster'])(
+  '%s names the school year it counts',
+  async (endpoint) => {
+    const chapter = await foundChapter()
+    setToday(AUGUST)
+
+    const { body } = await view(chapter, chapter.president, endpoint).expect(
+      200
+    )
+
+    expect(body[endpoint].schoolYear).toEqual({
+      label: '2027–28',
+      startsAt: '2027-07-01T00:00:00.000Z',
+      endsAt: '2028-07-01T00:00:00.000Z',
+    })
   }
 )
 
@@ -403,7 +426,6 @@ describe('the dates the member list counts from', () => {
       periodHours: { thisWeek: 0.5, lastTwoWeeks: 1.5, thisMonth: 3 },
       rangeSessions: 2,
       rangeHours: 2.5,
-      studentsHelpedThisYear: 3,
       lastActiveAt: expect.any(String),
     })
   })

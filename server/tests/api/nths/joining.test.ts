@@ -17,6 +17,7 @@ import {
   joinByInvite,
   leaveChapter,
   membershipOf,
+  queuedFor,
   removeMember,
 } from './chapters'
 
@@ -95,6 +96,20 @@ describe('a coach joining by invite', () => {
     expect(status).toBe(200)
     expect(body.groups).toHaveLength(1)
     expect(body.groups[0].groupInfo.id).toBe(chapter.id)
+    expect(await membershipOf(chapter, coach)).toEqual(CURRENT_MEMBER)
+  })
+
+  test('can type their email in capitals', async () => {
+    const chapter = await foundChapter()
+    const coach = await createCoach()
+
+    await signedInAs(coach)
+      .post(JOIN, {
+        inviteCode: chapter.inviteCode,
+        email: (await emailOf(coach)).toUpperCase(),
+      })
+      .expect(200)
+
     expect(await membershipOf(chapter, coach)).toEqual(CURRENT_MEMBER)
   })
 
@@ -244,7 +259,7 @@ describe('anyone else using the coach invite', () => {
 })
 
 describe('a student joining by invite', () => {
-  test('gains a coach account and joins', async () => {
+  test('gains a coach account, joins and stays in student mode', async () => {
     const chapter = await foundChapter()
     const student = await createStudent({ grade: GRADES.TENTH })
 
@@ -256,6 +271,7 @@ describe('a student joining by invite', () => {
     expect(await membershipOf(chapter, student)).toEqual(CURRENT_MEMBER)
     expect(await rolesOf(student)).toEqual(['student', 'volunteer'])
     const { body: me } = await signedInAs(student).get('/api/user').expect(200)
+    expect(me.user.roleContext.activeRole).toBe('student')
     expect(me.user.occupation).toEqual([
       VolunteerOccupations.HIGH_SCHOOL_STUDENT,
     ])
@@ -424,19 +440,10 @@ describe("a student's secondary email", () => {
   })
 })
 
-describe('the jobs queued when a student joins', () => {
-  const REMINDER = 'EmailOnboardingReminderOne'
-  const CONTACT_SYNC = 'SyncSendGridContact'
+const REMINDER = 'EmailOnboardingReminderOne'
 
-  function queuedFor(userId: Ulid, wanted: string) {
-    return vi
-      .mocked(QueueService.add)
-      .mock.calls.filter(
-        ([job, , data]) =>
-          job === wanted && Object.values(data as object).includes(userId)
-      )
-      .map(([, options]) => options)
-  }
+describe('the jobs queued when a student joins', () => {
+  const CONTACT_SYNC = 'SyncSendGridContact'
 
   test('remind them about coach training once, not again in a second chapter', async () => {
     const [first, second] = [await foundChapter(), await foundChapter()]
@@ -494,15 +501,19 @@ describe('a student joining the at-large chapter', () => {
 
     expect(await membershipOf(atLarge, student)).toEqual(CURRENT_MEMBER)
     expect(await rolesOf(student)).toEqual(['student', 'volunteer'])
+    expect(queuedFor(student, REMINDER)).toHaveLength(1)
   })
 
   test('must be signed in', async () => {
     await signedOut.post(JOIN_AT_LARGE).expect(401)
   })
 
-  test('is refused below high school', async () => {
+  test.each([
+    ['below high school', { grade: GRADES.EIGHTH }],
+    ['banned', { grade: GRADES.TENTH, banType: USER_BAN_TYPES.COMPLETE }],
+  ])('is refused when %s', async (_name, options) => {
     const atLarge = await foundAtLarge()
-    const student = await createStudent({ grade: GRADES.EIGHTH })
+    const student = await createStudent(options)
 
     await signedInAs(student).post(JOIN_AT_LARGE).expect(403)
 

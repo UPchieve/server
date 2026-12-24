@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
+import { vi } from 'vitest'
 import { GRADES } from '../../../constants/user'
 import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
 import { decideCandidateApplication } from '../../../models/NTHSApplication'
 import { NTHSCandidateApplicationStatus } from '../../../models/NTHSGroups'
+import QueueService from '../../../services/QueueService'
 import { signedInAs, signedInAsStaff } from '../app'
 import {
   CoachOptions,
@@ -153,6 +155,16 @@ export async function membershipOf(chapter: Chapter, userId: Ulid) {
 export async function chaptersOf(userId: Ulid) {
   const { body } = await signedInAs(userId).get('/api/nths-groups').expect(200)
   return body.groups
+}
+
+export function queuedFor(userId: Ulid, wanted: string) {
+  return vi
+    .mocked(QueueService.add)
+    .mock.calls.filter(
+      ([job, , data]) =>
+        job === wanted && Object.values(data as object).includes(userId)
+    )
+    .map(([, options]) => options)
 }
 
 export async function approvedHoursAgo(userId: Ulid, hours: number) {

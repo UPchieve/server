@@ -36,6 +36,7 @@ describe('the president checklist', () => {
       'name-your-chapter',
       'complete',
     ],
+    ['skipping the name before it has one', 'name-your-chapter', 'skipped'],
     ['three members with only one', 'three-members-tutoring', 'complete'],
     ['an unknown status', 'text-five-friends-or-peers', 'checked'],
     ['no status', 'text-five-friends-or-peers', undefined],

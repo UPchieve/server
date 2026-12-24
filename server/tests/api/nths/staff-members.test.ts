@@ -7,6 +7,7 @@ import {
   addAdmin,
   addMember,
   Chapter,
+  chaptersOf,
   closeChapter,
   foundChapter,
   leaveChapter,
@@ -71,6 +72,8 @@ describe('the member page', () => {
       .get(`/api/user/${admin}`)
       .expect(200)
 
+    const [{ memberInfo }] = await chaptersOf(admin)
+
     const page = await memberPage(chapter, admin)
 
     expect(page.member).toMatchObject({
@@ -80,6 +83,7 @@ describe('the member page', () => {
       email: user.email,
       title: 'Vice President',
       roleName: 'admin',
+      joinedAt: memberInfo.joinedAt,
       deactivatedAt: null,
       deleted: false,
       isLastAdmin: false,

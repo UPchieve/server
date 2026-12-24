@@ -201,6 +201,7 @@ describe('confirming a chapter for another year', () => {
     const admin = await addAdmin(chapter, { onboarded: false })
     setToday(SEPTEMBER)
 
+    expect((await renewalOf(admin)).prompt).toBe('member-countdown')
     await accept(chapter, admin).expect(200)
   })
 
@@ -231,13 +232,13 @@ describe('confirming a chapter for another year', () => {
     expect(await stateOf(chapter, people)).toEqual(before)
   })
 
-  test.each([
+  test.each<[string, object | null | undefined]>([
     ['nothing agreed to', undefined],
     ['null commitments', null],
-    [
-      'one commitment refused',
-      { ...EVERY_COMMITMENT, commitWeeklyHours: false },
-    ],
+    ...Object.keys(EVERY_COMMITMENT).map((commitment): [string, object] => [
+      `${commitment} refused`,
+      { ...EVERY_COMMITMENT, [commitment]: false },
+    ]),
   ])('is refused with %s', async (_name, commitments) => {
     const chapter = await foundRenewingChapter()
     setToday(AUGUST)
@@ -302,11 +303,19 @@ describe('the checklist when a president takes over', () => {
   test('stays as it was when the president confirms their own return', async () => {
     const chapter = await foundRenewingChapter()
     await markTask(chapter, 'plan-first-meeting', 'complete').expect(200)
+    await signedInAs(chapter.president)
+      .post(`/api/nths-groups/${chapter.id}/actions`, {
+        action: 'ATTENDED ORIENTATION',
+      })
+      .expect(200)
     const before = await checklistOf(chapter)
     setToday(AUGUST)
 
-    await accept(chapter, chapter.president).expect(200)
+    const { body } = await accept(chapter, chapter.president).expect(200)
 
+    expect(body.groupActions).toMatchObject([
+      { actionName: 'ATTENDED ORIENTATION' },
+    ])
     expect(await checklistOf(chapter)).toEqual(before)
   })
 })
