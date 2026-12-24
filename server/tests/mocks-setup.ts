@@ -248,7 +248,7 @@ vi.mock<{ default: Partial<typeof import('newrelic')> }>(
 
 // Not in beforeAll: a client created on import, like OpenAIService's, keeps whatever `fetch` it finds.
 network.listen()
-answerHttp2(network.listHandlers)
+answerHttp2(/./, network.listHandlers)
 // So `import { get } from 'node:https'` gets MSW's version too.
 syncBuiltinESMExports()
 afterEach(() => network.resetHandlers())

@@ -7,12 +7,16 @@ const { connect } = http2
 type ConnectArgs = Parameters<typeof connect>
 
 /**
- * Has MSW `handlers` answer every HTTP/2 request, over a connection in memory.
+ * Has MSW `handlers` answer HTTP/2 requests to `hosts`, over a connection in memory.
  * A second call replaces the first.
  *
- * @TODO: delete once MSW answers HTTP/2 over TLS (mswjs/interceptors#856).
+ * @TODO: delete once MSW answers HTTP/2 over TLS (mswjs/interceptors#856) and
+ * stops hanging the HTTP/2 it lets through (mswjs/interceptors#853).
  */
-export function answerHttp2(handlers: () => readonly AnyHandler[]) {
+export function answerHttp2(
+  hosts: RegExp,
+  handlers: () => readonly AnyHandler[]
+) {
   const answer = async (incoming: http2.Http2ServerRequest) => {
     const { method, authority, url } = incoming
     const body = await buffer(incoming)
@@ -43,8 +47,12 @@ export function answerHttp2(handlers: () => readonly AnyHandler[]) {
     authority: ConnectArgs[0],
     options?: ConnectArgs[1] | ConnectArgs[2],
     listener?: ConnectArgs[2]
-  ) =>
-    typeof options === 'function'
-      ? connect(authority, { createConnection }, options)
-      : connect(authority, { ...options, createConnection }, listener)
+  ) => {
+    const inMemory = hosts.test(new URL(authority).hostname) && {
+      createConnection,
+    }
+    return typeof options === 'function'
+      ? connect(authority, { ...inMemory }, options)
+      : connect(authority, { ...options, ...inMemory }, listener)
+  }
 }
