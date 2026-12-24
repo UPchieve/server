@@ -1,6 +1,6 @@
 /**
  * Fakes of the external services our code calls, answering in this process
- * with replies recorded from the real ones.
+ * with what live tests recorded (integration/record.ts).
  */
 import { isDeepStrictEqual } from 'node:util'
 import { http, passthrough } from 'msw'
@@ -11,7 +11,7 @@ import { azureLogin, bedrock, foundry } from './claude'
 export type Body = Record<string, unknown>
 
 /** One exchange with the real service. */
-type Recording = { request: Body; response: unknown }
+export type Recording = { request: Body; response: unknown }
 
 export type FakeExternalService<
   Recordings extends Record<string, Recording> = Record<string, Recording>,
@@ -25,7 +25,7 @@ export type FakeExternalService<
   matchOn: (body: Body) => Body
   /** How the service turns a request down. */
   refuse: (message: string) => Response
-  /** The error our client then raises. */
+  /** The error our client then raises. A live test checks the real service causes it too. */
   refusal: Record<string, unknown>
 }
 
@@ -41,7 +41,7 @@ export const replaying = (fake: FakeExternalService) =>
       if (!differing.length) return Response.json(recording.response)
       differences.push(`${differing.join(', ')} differ from ${name}`)
     }
-    const message = `${fake.name} has no recording for this request (${differences.join('; ')}).`
+    const message = `${fake.name} has no recording for this request (${differences.join('; ')}). Update the request its live test sends, then run pnpm test:integration:live.`
     // Printed too, since UPbot turns a refusal into an apology that hides why.
     console.error(message)
     return fake.refuse(message)

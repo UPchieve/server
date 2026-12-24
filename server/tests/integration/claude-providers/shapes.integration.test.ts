@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import config from '../../config'
-import { provider as bedrock } from '../../services/AwsBedrockService'
-import { provider as foundry } from '../../services/AnthropicFoundryService'
+import config from '../../../config'
+import { provider as bedrock } from '../../../services/AwsBedrockService'
+import { provider as foundry } from '../../../services/AnthropicFoundryService'
 import {
   buildPayload,
   ClaudeToolChoice,
   ClaudeToolsAttribute,
   ClaudeProvider,
   invokeModel,
-} from '../../services/ClaudeService'
-import { TypedImage } from '../../utils/image-utils'
+} from '../../../services/ClaudeService'
+import { TypedImage } from '../../../utils/image-utils'
 
 // Only via `pnpm test:integration:live`: costs money and needs live credentials.
 // The unit tests pin the payload we build. These prove a provider accepts it

@@ -279,7 +279,9 @@ the tests against already-running services, use `pnpm test:integration`. The
 E2E service setup removes its test database volume when it starts and stops.
 
 The separate `pnpm test:integration:live` suite calls live providers, requires
-1Password and Doppler credentials, and can incur charges.
+1Password and Doppler credentials, and can incur charges. When it passes, it
+saves Bedrock's and Foundry's replies in `server/tests/fakes/recordings`, which
+the other tests answer from.
 
 You can run the worker queue locally as well as enqueue specific jobs:
 
