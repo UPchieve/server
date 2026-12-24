@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { Job } from 'bull'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { getClient } from '../../../db'
 import { Ulid } from '../../../models/pgUtils'
 import { USER_BAN_TYPES } from '../../../constants'
 import { VolunteerOccupations } from '../../../models/Volunteer'
+import * as MailService from '../../../services/MailService'
 import updateChapterStatus, {
   UpdateNTHSChapterStatusJobData,
 } from '../../../worker/jobs/updateNTHSChapterStatusForImpactPath'
@@ -17,6 +18,7 @@ import {
   foundChapter,
   leaveChapter,
   removeMember,
+  staff,
   tutored,
 } from './chapters'
 import { setUpNthsApi } from './sheets'
@@ -231,6 +233,20 @@ describe('the member list', () => {
 })
 
 describe('becoming an official chapter', () => {
+  const officialEmail = vi.mocked(
+    MailService.sendNTHSChapterImpactPathOfficialStatusNotification
+  )
+
+  beforeEach(() => {
+    officialEmail.mockReset()
+  })
+
+  function runStatusJob(chapter: Chapter) {
+    return updateChapterStatus({
+      data: { nthsGroupId: chapter.id },
+    } as Job<UpdateNTHSChapterStatusJobData>)
+  }
+
   async function impactOf(chapter: Chapter) {
     const { body } = await view(chapter, chapter.president, 'impact').expect(
       200
@@ -276,9 +292,7 @@ describe('becoming an official chapter', () => {
 
   test('lasts after a member goes, once the status job has recorded it', async () => {
     const { chapter, third } = await officialChapter()
-    await updateChapterStatus({
-      data: { nthsGroupId: chapter.id },
-    } as Job<UpdateNTHSChapterStatusJobData>)
+    await runStatusJob(chapter)
 
     await removeMember(chapter, third).expect(204)
 
@@ -288,8 +302,16 @@ describe('becoming an official chapter', () => {
     })
   })
 
-  test.fails.each([
+  async function removeAsStaff(chapter: Chapter, userId: Ulid) {
+    return (await staff()).put(
+      `/api/admin/nths/chapters/${chapter.id}/members/${userId}`,
+      { isActive: false }
+    )
+  }
+
+  test.each([
     ['is removed', removeMember],
+    ['is removed by staff', removeAsStaff],
     ['leaves', leaveChapter],
   ])(
     'lasts when a member %s before the status job runs',
@@ -304,6 +326,54 @@ describe('becoming an official chapter', () => {
         membersTutoring: schoolYearToDate.membersTutoring,
         official,
       }).toEqual({ status: 204, membersTutoring: 2, official: true })
+    }
+  )
+
+  test.each([
+    ['is removed', removeMember],
+    ['leaves', leaveChapter],
+  ])(
+    'still emails the admins once when a member %s first',
+    async (_what, endMembership) => {
+      const { chapter, third } = await officialChapter()
+
+      await endMembership(chapter, third).expect(204)
+      await runStatusJob(chapter)
+
+      expect(officialEmail).toHaveBeenCalledTimes(1)
+      const [recipients, , membersTutoring] = officialEmail.mock.calls[0]
+      expect(recipients.map(({ email }) => email)).toEqual([
+        await emailOf(chapter.president),
+      ])
+      expect(membersTutoring).toBe(3)
+    }
+  )
+
+  test('emails the admins once when two checks run at the same moment', async () => {
+    const { chapter } = await officialChapter()
+
+    await Promise.all([runStatusJob(chapter), runStatusJob(chapter)])
+
+    expect(officialEmail).toHaveBeenCalledTimes(1)
+  })
+
+  test.each([
+    ['is removed', 'fails', removeMember],
+    ['leaves', 'fails', leaveChapter],
+    ['leaves', 'never finishes', leaveChapter],
+  ])(
+    'does not stop a member who %s when the email %s',
+    async (_what, problem, endMembership) => {
+      const { chapter, third } = await officialChapter()
+      officialEmail.mockImplementation(() =>
+        problem === 'fails'
+          ? Promise.reject(new Error('SendGrid is down'))
+          : new Promise(() => {})
+      )
+
+      await endMembership(chapter, third).expect(204)
+
+      await view(chapter, third, 'impact').expect(403)
     }
   )
 })

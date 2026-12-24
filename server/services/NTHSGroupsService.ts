@@ -3,7 +3,10 @@ import * as NTHSGroupsRepo from '../models/NTHSGroups'
 import * as NTHSApplicationRepo from '../models/NTHSApplication'
 import * as NTHSEligibilityRepo from '../models/NTHSEligibility'
 import * as UserRepo from '../models/User'
-import { sendNTHSChapterSchoolAffiliationApprovedNotification } from './MailService'
+import {
+  sendNTHSChapterImpactPathOfficialStatusNotification,
+  sendNTHSChapterSchoolAffiliationApprovedNotification,
+} from './MailService'
 import {
   NTHS_ACTIONS_TO_SCHOOL_AFFILIATION_STATUS_MAPPING,
   NTHSAction,
@@ -676,7 +679,7 @@ async function applyGroupMemberUpdate(
   }
   const userId = targetMember.userId
   const title = titleToWrite(targetMember, update)
-  await runInTransaction(async (tc) => {
+  const chapterStatus = await runInTransaction(async (tc) => {
     if (update.role) {
       await updateGroupMemberRole(userId, nthsGroupId, update.role, tc)
     }
@@ -688,10 +691,13 @@ async function applyGroupMemberUpdate(
     }
     if (update.isActive === false) {
       // For now, only DEactivating is possible, not reactivating.
-      await NTHSGroupsRepo.deactivateGroupMember(userId, nthsGroupId, tc)
+      return await endMembership(userId, nthsGroupId, tc)
     }
   })
   await syncNthsUserToSendGrid(userId)
+  if (chapterStatus?.becameOfficial) {
+    await notifyOfOfficialStatusInTime(nthsGroupId, chapterStatus)
+  }
 }
 
 export async function getMemberForStaff(userId: Ulid, nthsGroupId: Ulid) {
@@ -779,8 +785,36 @@ export async function leaveGroup(userId: Ulid, nthsGroupId: Ulid) {
       throw new CannotRemoveSoleNTHSAdminError()
     }
   }
-  await NTHSGroupsRepo.deactivateGroupMember(userId, nthsGroupId)
+  const chapterStatus = await runInTransaction((tc) =>
+    endMembership(userId, nthsGroupId, tc)
+  )
   await syncNthsUserToSendGrid(userId)
+  if (chapterStatus.becameOfficial) {
+    await notifyOfOfficialStatusInTime(nthsGroupId, chapterStatus)
+  }
+}
+
+// Official is earned for good at three members tutoring, so save it before
+// this member stops counting toward them.
+async function endMembership(
+  userId: Ulid,
+  nthsGroupId: Ulid,
+  tc: TransactionClient
+): Promise<ChapterStatusUpdate> {
+  const chapterStatus = await updateChapterStatus(nthsGroupId, tc)
+  await NTHSGroupsRepo.deactivateGroupMember(userId, nthsGroupId, tc)
+  return chapterStatus
+}
+
+async function notifyOfOfficialStatusInTime(
+  groupId: Ulid,
+  { membersTutoring }: ChapterStatusUpdate
+) {
+  await timeLimit({
+    promise: notifyOfOfficialStatus(groupId, membersTutoring),
+    fallbackReturnValue: undefined,
+    timeLimitReachedErrorMessage: `Slow to email NTHS chapter admins of official status for group ${groupId}`,
+  })
 }
 
 function titleToWrite(
@@ -1011,17 +1045,71 @@ export async function submitSchoolAffiliation({
   })
 }
 
-export async function getLatestNthsChapterStatus(
-  groupId: Ulid
-): Promise<NTHSChapterStatus | undefined> {
-  return NTHSGroupsRepo.getChapterStatus(groupId)
+type ChapterStatusUpdate = { becameOfficial: boolean; membersTutoring: number }
+
+export async function updateChapterStatus(
+  groupId: Ulid,
+  tc?: TransactionClient
+): Promise<ChapterStatusUpdate> {
+  return await runInTransaction(async (tc) => {
+    await NTHSGroupsRepo.lockGroupForMemberChange(groupId, tc)
+    const schoolYear = schoolYearFor(new Date())
+    const { hasOfficialStatus, schoolYearToDate } =
+      await NTHSGroupsRepo.getNthsChapterImpact(
+        groupId,
+        schoolYear.startsAt,
+        schoolYear.endsAt,
+        tc
+      )
+    const { membersTutoring } = schoolYearToDate
+    if (hasOfficialStatus) return { becameOfficial: false, membersTutoring }
+
+    const status =
+      membersTutoring >= CHAPTER_GOALS.membersTutoring ? 'OFFICIAL' : 'PENDING'
+    const previous = await NTHSGroupsRepo.getChapterStatus(groupId, tc)
+    if (previous?.statusName !== status) {
+      await insertNthsChapterStatus(groupId, status, tc)
+      logger.info('NTHS chapter status updated', {
+        groupId,
+        status,
+        membersTutoring,
+      })
+    }
+    return { becameOfficial: status === 'OFFICIAL', membersTutoring }
+  }, tc)
+}
+
+export async function notifyOfOfficialStatus(
+  groupId: Ulid,
+  membersTutoring: number
+) {
+  const admins = await getNTHSGroupAdminsContactInfo(groupId, getClient())
+  if (!admins.length) {
+    logger.warn(
+      'NTHS chapter has no current admins to notify of official status',
+      {
+        groupId,
+      }
+    )
+    return
+  }
+  await sendNTHSChapterImpactPathOfficialStatusNotification(
+    admins,
+    admins[0].chapterName,
+    membersTutoring
+  )
+  logger.info('Sent official status email to NTHS chapter admins', {
+    groupId,
+    countUsersNotified: admins.length,
+  })
 }
 
 export async function insertNthsChapterStatus(
   groupId: Ulid,
-  status: NTHSChapterStatusName
+  status: NTHSChapterStatusName,
+  tc?: TransactionClient
 ): Promise<NTHSChapterStatus> {
-  return NTHSGroupsRepo.insertChapterStatus(groupId, status)
+  return NTHSGroupsRepo.insertChapterStatus(groupId, status, tc)
 }
 
 export async function getAllNTHSGroupsChapterStatus(): Promise<

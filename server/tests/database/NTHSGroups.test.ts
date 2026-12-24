@@ -1,4 +1,13 @@
-import { describe, test, expect, beforeAll, afterEach, vi } from 'vitest'
+import { Job } from 'bull'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest'
 import * as PgClient from '../../db'
 import { getClient } from '../../db'
 import { Ulid } from '../../models/pgUtils'
@@ -14,7 +23,11 @@ import * as VolunteerRepo from '../../models/Volunteer'
 import * as UserRepo from '../../models/User'
 import * as NTHSGroupsRepo from '../../models/NTHSGroups'
 import * as NTHSGroupsService from '../../services/NTHSGroupsService'
+import * as MailService from '../../services/MailService'
 import { InputError, NTHSChapterClosedError } from '../../models/Errors'
+import checkChapterStatus, {
+  UpdateNTHSChapterStatusJobData,
+} from '../../worker/jobs/updateNTHSChapterStatusForImpactPath'
 
 const client = getClient()
 
@@ -929,6 +942,114 @@ describe('getTutoringMemberCounts', () => {
     await expect(
       NTHSGroupsService.getTutoringMemberCounts([groupId])
     ).resolves.toEqual([])
+  })
+})
+
+describe('the hourly chapter status job', () => {
+  const officialEmail = vi.mocked(
+    MailService.sendNTHSChapterImpactPathOfficialStatusNotification
+  )
+
+  beforeEach(() => {
+    officialEmail.mockClear()
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const runJob = (nthsGroupId: Ulid) =>
+    checkChapterStatus({
+      data: { nthsGroupId },
+    } as Job<UpdateNTHSChapterStatusJobData>)
+
+  async function addTutoringMembers(groupId: Ulid, count: number) {
+    for (let i = 0; i < count; i++) {
+      await addSession(await addMember(groupId), {
+        volunteerJoinedAt: '2026-10-01T00:00:00.000Z',
+      })
+    }
+  }
+
+  async function savedStatuses(groupId: Ulid) {
+    const { rows } = await client.query(
+      `SELECT statuses.name FROM nths_chapters_statuses saved
+         JOIN nths_chapter_statuses statuses ON statuses.id = saved.nths_chapter_status_id
+        WHERE saved.nths_group_id = $1 ORDER BY saved.created_at`,
+      [groupId]
+    )
+    return rows.map(({ name }) => name)
+  }
+
+  test('saves pending once while fewer than three members have tutored', async () => {
+    const groupId = await createChapter(client)
+    await addTutoringMembers(groupId, 2)
+
+    await runJob(groupId)
+    await runJob(groupId)
+
+    expect(await savedStatuses(groupId)).toEqual(['PENDING'])
+    expect(officialEmail).not.toHaveBeenCalled()
+  })
+
+  test('saves official and emails the admins once when a third member tutors', async () => {
+    const groupId = await createChapter(client)
+    const admin = await addMember(groupId, { admin: true })
+    await addTutoringMembers(groupId, 2)
+    await runJob(groupId)
+    await addTutoringMembers(groupId, 1)
+
+    await runJob(groupId)
+    await runJob(groupId)
+
+    expect(await savedStatuses(groupId)).toEqual(['PENDING', 'OFFICIAL'])
+    expect(officialEmail).toHaveBeenCalledTimes(1)
+    const [recipients, chapterName, membersTutoring] =
+      officialEmail.mock.calls[0]
+    expect(recipients).toEqual([expect.objectContaining({ userId: admin })])
+    expect(chapterName).toBe(
+      (await NTHSGroupsService.getNTHSGroupByID(groupId))?.name
+    )
+    expect(membersTutoring).toBe(3)
+  })
+
+  test('never takes official away once a member who tutored has gone', async () => {
+    const groupId = await createChapter(client)
+    await addTutoringMembers(groupId, 2)
+    const leaver = await addMember(groupId)
+    await addSession(leaver, { volunteerJoinedAt: '2026-10-01T00:00:00.000Z' })
+    await runJob(groupId)
+    await NTHSGroupsRepo.deactivateGroupMember(leaver, groupId)
+
+    await runJob(groupId)
+
+    expect(await savedStatuses(groupId)).toEqual(['OFFICIAL'])
+  })
+
+  test('leaves out tutoring from last school year', async () => {
+    const groupId = await createChapter(client)
+    await addTutoringMembers(groupId, 2)
+    const lastYear = await addMember(groupId, {
+      joinedAt: '2026-01-01T00:00:00.000Z',
+    })
+    await addSession(lastYear, {
+      volunteerJoinedAt: '2026-06-30T23:00:00.000Z',
+    })
+
+    await runJob(groupId)
+
+    expect(await savedStatuses(groupId)).toEqual(['PENDING'])
+  })
+
+  test('saves official for a chapter with no admin to email', async () => {
+    const groupId = await createChapter(client)
+    await addTutoringMembers(groupId, 3)
+
+    await runJob(groupId)
+
+    expect(await savedStatuses(groupId)).toEqual(['OFFICIAL'])
+    expect(officialEmail).not.toHaveBeenCalled()
   })
 })
 
