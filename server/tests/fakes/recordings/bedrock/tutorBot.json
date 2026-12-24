@@ -1,0 +1,104 @@
+{
+  "request": {
+    "max_tokens": 2000,
+    "tools": [
+      {
+        "name": "print_response",
+        "description": "Prints answer in json format",
+        "strict": true,
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "strategy": {
+              "type": "string",
+              "description": "The strategy used to assist the student",
+              "enum": [
+                "Explain a concept",
+                "Ask a question",
+                "Provide a hint",
+                "Provide a strategy",
+                "Provide a worked example",
+                "Provide a minor correction",
+                "Provide a similar problem",
+                "Simplify the question",
+                "Affirm the correct answer",
+                "Encourage the student",
+                "Other (please specify in your reasoning)"
+              ]
+            },
+            "intention": {
+              "type": "string",
+              "description": "The intention behind using the strategy",
+              "enum": [
+                "Motivate the student",
+                "Get the student to elaborate their answer",
+                "Correct the student's mistake",
+                "Hint at the student's mistake",
+                "Clarify a student's misunderstanding",
+                "Help the student understand the lesson topic or solution strategy",
+                "Diagnose the student's mistake",
+                "Support the student in their thinking or problem-solving",
+                "Explain the student's mistake (eg. what is wrong in their answer or why is it incorrect)",
+                "Signal to the student that they have solved or not solved the problem",
+                "Other (please specify in your reasoning)"
+              ]
+            },
+            "response": {
+              "type": "string",
+              "description": "The response to the student's last message"
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why this strategy and intention were chosen"
+            }
+          },
+          "required": [
+            "strategy",
+            "intention",
+            "response"
+          ],
+          "additionalProperties": false
+        }
+      }
+    ],
+    "tool_choice": {
+      "type": "tool",
+      "name": "print_response"
+    },
+    "anthropic_version": "bedrock-2023-05-31"
+  },
+  "response": {
+    "model": "claude-sonnet-4-5-20250929",
+    "id": "msg_bdrk_2zexne6ddsx5waztmih5jg4uxxrftzknqajv7uvhchd7uje6czaq",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "tool_use",
+        "id": "toolu_bdrk_01Ge2Jv4DtBsrvqs5NoLWug2",
+        "name": "print_response",
+        "input": {
+          "strategy": "Ask a question",
+          "intention": "Support the student in their thinking or problem-solving",
+          "response": "Of course! I can see the equation 2x = 8 on the board. What do you need to do to solve for x? Can you tell me what you think the first step would be?",
+          "reason": "The student is asking for help with the problem 2x = 8. Rather than directly solving it for them, I should ask them what they think the first step would be to engage them in the problem-solving process and assess their understanding. This approach supports their learning by encouraging them to think through the solution themselves."
+        }
+      }
+    ],
+    "container": null,
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 1500,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 200,
+      "service_tier": "standard"
+    }
+  }
+}

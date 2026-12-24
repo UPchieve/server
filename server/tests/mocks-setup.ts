@@ -1,5 +1,8 @@
 // vi.mock factories are hoisted above every top-level statement, so values they read have to be computed inside them.
-import { vi } from 'vitest'
+import { syncBuiltinESMExports } from 'node:module'
+import { afterEach, vi } from 'vitest'
+import { network } from './fakes'
+import { answerHttp2 } from './fakes/http2'
 import type { MockedConfigModule } from './mocks/config'
 
 type MockedIoredisModule = { default: typeof import('ioredis-mock').default }
@@ -242,3 +245,10 @@ vi.mock<{ default: Partial<typeof import('newrelic')> }>(
     return { default: newrelic }
   }
 )
+
+// Not in beforeAll: a client created on import, like OpenAIService's, keeps whatever `fetch` it finds.
+network.listen()
+answerHttp2(network.listHandlers)
+// So `import { get } from 'node:https'` gets MSW's version too.
+syncBuiltinESMExports()
+afterEach(() => network.resetHandlers())

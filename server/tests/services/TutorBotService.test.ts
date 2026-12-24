@@ -1,14 +1,14 @@
 import { describe, test, expect, beforeEach, vi, type Mock } from 'vitest'
 import * as TutorBotService from '../../services/TutorBotService'
-import * as ClaudeService from '../../services/ClaudeService'
 import * as PromptService from '../../services/PromptService'
 import * as TutorBotRepo from '../../models/TutorBot'
 import * as QuillDocService from '../../services/QuillDocService'
 import * as SessionService from '../../services/SessionService'
 import SocketService from '../../services/SocketService'
+import { network, refusing } from '../fakes'
+import { bedrock, foundry } from '../fakes/claude'
 
 vi.mock(import('../../logger'))
-vi.mock(import('../../services/ClaudeService'))
 vi.mock(import('../../services/PromptService'))
 vi.mock(import('../../models/TutorBot'))
 vi.mock(import('../../services/QuillDocService'))
@@ -34,7 +34,6 @@ vi.mock(import('../../db'), () => ({
   runInTransaction: vi.fn(async (cb: any) => cb({})),
 }))
 
-const mockedClaude = vi.mocked(ClaudeService)
 const mockedPromptService = vi.mocked(PromptService)
 const mockedTutorBotRepo = vi.mocked(TutorBotRepo)
 const mockedQuillDocService = vi.mocked(QuillDocService)
@@ -76,12 +75,6 @@ beforeEach(() => {
     prompt: 'tutor prompt for {{subject}}',
     version: '1',
   } as any)
-
-  mockedClaude.invokeModel.mockResolvedValue({
-    strategy: 'Provide a hint',
-    intention: "Hint at the student's mistake",
-    response: 'What do you get when you add two and two?',
-  } as any)
 })
 
 const addStudentMessage = () =>
@@ -98,7 +91,17 @@ describe('addMessageToConversation', () => {
     const { botResponse } = await addStudentMessage()
 
     expect(botResponse.message).toBe(
-      'What do you get when you add two and two?'
+      bedrock.recordings.tutorBot.response.content[0].input.response
+    )
+  })
+
+  test("answers through Foundry when Bedrock can't", async () => {
+    network.use(refusing(bedrock))
+
+    const { botResponse } = await addStudentMessage()
+
+    expect(botResponse.message).toBe(
+      foundry.recordings.tutorBot.response.content[0].input.response
     )
   })
 
@@ -108,8 +111,8 @@ describe('addMessageToConversation', () => {
     expect(userMessage.message).toBe('what is 2 + 2?')
   })
 
-  test('answers with the canned apology when the model call fails', async () => {
-    mockedClaude.invokeModel.mockRejectedValueOnce(new Error('bedrock down'))
+  test("tells the student their messages aren't clear when neither Bedrock nor Foundry answers", async () => {
+    network.use(refusing(bedrock), refusing(foundry))
 
     const { botResponse } = await addStudentMessage()
 
