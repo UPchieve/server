@@ -64,6 +64,16 @@ export default defineConfig(
   },
   {
     files: ['server/**/*.ts'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'never' },
+      ],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+    },
+  },
+  {
+    files: ['server/**/*.ts'],
     ignores: [
       'server/tests/**',
       'server/router/**',
