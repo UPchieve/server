@@ -1206,38 +1206,60 @@ export async function getChapterCloseReport(groupIds: Uuid[]) {
   return await NTHSGroupsRepo.getChapterCloseReport(groupIds)
 }
 
-export async function makeChaptersSchoolOfficial(groupIds: Ulid[]) {
-  for (const id of groupIds) {
-    await makeChapterSchoolOfficial(id)
+export type ApproveChapterStatus =
+  | 'approved'
+  | 'alreadyApproved'
+  | 'missingAdvisor'
+  | 'closed'
+  | 'notFound'
+  | 'failed'
+
+export async function approveSchoolAffiliations(
+  groupIds: Uuid[]
+): Promise<{ chapterId: Uuid; status: ApproveChapterStatus }[]> {
+  const results: { chapterId: Uuid; status: ApproveChapterStatus }[] = []
+  for (const chapterId of groupIds) {
+    let status: ApproveChapterStatus
+    try {
+      status = await approveSchoolAffiliation(chapterId)
+    } catch (err) {
+      logger.error('Failed to approve NTHS chapter school affiliation', {
+        groupId: chapterId,
+        err,
+      })
+      status = 'failed'
+    }
+    results.push({ chapterId, status })
   }
+  return results
 }
 
-async function makeChapterSchoolOfficial(groupId: Ulid) {
-  await runInTransaction(async (tc) => {
+async function approveSchoolAffiliation(
+  groupId: Uuid
+): Promise<Exclude<ApproveChapterStatus, 'failed'>> {
+  return await runInTransaction(async (tc) => {
     const closedAt = await NTHSGroupsRepo.getGroupClosedAtForShare(groupId, tc)
-    if (closedAt) {
-      logger.warn(
-        'NTHS chapter is closed; not marking it official or emailing anyone',
-        { groupId }
-      )
-      return
+    if (closedAt) return 'closed'
+    const { isAffiliated } = await NTHSGroupsRepo.lockSchoolAffiliation(
+      groupId,
+      tc
+    )
+    if (isAffiliated) return 'alreadyApproved'
+    const chapterAdvisors = await NTHSGroupsRepo.getAdvisorContactInfo(
+      groupId,
+      tc
+    )
+    if (!chapterAdvisors?.length) {
+      const group = await NTHSGroupsRepo.getGroupById(groupId, tc)
+      return group ? 'missingAdvisor' : 'notFound'
     }
+
     await NTHSGroupsRepo.updateSchoolAffiliationStatus(
       'AFFILIATED',
       groupId,
       tc
     )
     const chapterAdmins = await getNTHSGroupAdminsContactInfo(groupId, tc)
-    const chapterAdvisors = await NTHSGroupsRepo.getAdvisorContactInfo(
-      groupId,
-      tc
-    )
-
-    if (!chapterAdvisors?.length) {
-      throw new Error(
-        `Could not mark NTHS chapter ${groupId} as official: Missing chapter advisors`
-      )
-    }
     if (!chapterAdmins.length) {
       logger.warn(
         'NTHS chapter has no current admins; sending the school affiliation notice to advisors only',
@@ -1249,6 +1271,7 @@ async function makeChapterSchoolOfficial(groupId: Ulid) {
       recipients,
       recipients[0].chapterName
     )
+    return 'approved'
   })
 }
 

@@ -312,57 +312,93 @@ describe('marking chapters affiliated with their school', () => {
     expect(await schoolStatusOf(other)).toBe('AFFILIATED')
   })
 
-  test('skips a closed chapter, emails nobody about it and marks the rest', async () => {
-    const closed = await foundChapter()
-    await addAdvisor(closed)
+  test('marks the rest when some cannot be, and says what happened to each', async () => {
+    const [first, noAdvisor, closed, already, last] = [
+      await foundChapter(),
+      await foundChapter(),
+      await foundChapter(),
+      await foundChapter(),
+      await foundChapter(),
+    ]
+    for (const chapter of [first, closed, already, last]) {
+      await addAdvisor(chapter)
+    }
     await closeChapter(closed)
-    const open = await foundChapter()
-    const advisorEmail = await addAdvisor(open)
+    await markAffiliated(already)
+    affiliationEmail.mockClear()
+    const unknownId = getUuid()
 
-    await markAffiliated(closed, open)
+    const { status, body } = await markAffiliated(
+      first,
+      noAdvisor,
+      closed,
+      { ...first, id: unknownId },
+      already,
+      last
+    )
 
-    expect(await schoolStatusOf(open)).toBe('AFFILIATED')
-    expect(affiliationEmail).toHaveBeenCalledTimes(1)
+    expect(status).toBe(201)
+    expect(body).toEqual({
+      results: [
+        { chapterId: first.id, status: 'approved' },
+        { chapterId: noAdvisor.id, status: 'missingAdvisor' },
+        { chapterId: closed.id, status: 'closed' },
+        { chapterId: unknownId, status: 'notFound' },
+        { chapterId: already.id, status: 'alreadyApproved' },
+        { chapterId: last.id, status: 'approved' },
+      ],
+    })
+    expect(await schoolStatusOf(first)).toBe('AFFILIATED')
+    expect(await schoolStatusOf(noAdvisor)).not.toBe('AFFILIATED')
+    expect(await schoolStatusOf(last)).toBe('AFFILIATED')
     expect(
-      affiliationEmail.mock.calls[0][0].map(({ email }) => email)
-    ).toContain(advisorEmail)
+      affiliationEmail.mock.calls.map(([recipients]) => recipients[0].email)
+    ).toEqual([await emailOf(first.president), await emailOf(last.president)])
   })
 
-  test.fails(
-    'marks the rest when one chapter has no advisor, and says which one',
-    async () => {
-      const before = await foundChapter()
-      const noAdvisor = await foundChapter()
-      const after = await foundChapter()
-      for (const chapter of [before, after]) await addAdvisor(chapter)
+  test('leaves a chapter unmarked when its email fails, and marks the rest', async () => {
+    const failing = await foundChapter()
+    const other = await foundChapter()
+    for (const chapter of [failing, other]) await addAdvisor(chapter)
+    affiliationEmail.mockRejectedValueOnce(new Error('SendGrid is down'))
 
-      const { status, body } = await markAffiliated(before, noAdvisor, after)
+    const { body } = await markAffiliated(failing, other)
 
-      expect({
-        before: await schoolStatusOf(before),
-        noAdvisorMarked: (await schoolStatusOf(noAdvisor)) === 'AFFILIATED',
-        after: await schoolStatusOf(after),
-        serverError: status >= 500,
-        saysWhich: JSON.stringify(body).includes(noAdvisor.id),
-      }).toEqual({
-        before: 'AFFILIATED',
-        noAdvisorMarked: false,
-        after: 'AFFILIATED',
-        serverError: false,
-        saysWhich: true,
-      })
-    }
-  )
+    expect(body.results).toEqual([
+      { chapterId: failing.id, status: 'failed' },
+      { chapterId: other.id, status: 'approved' },
+    ])
+    expect(await schoolStatusOf(failing)).toBe('PENDING_UPCHIEVE_VERIFICATION')
+    expect(await schoolStatusOf(other)).toBe('AFFILIATED')
+  })
 
-  test.fails('emails nobody when a chapter is already affiliated', async () => {
+  test('emails once when two staff mark the same chapter at the same moment', async () => {
     const chapter = await foundChapter()
     await addAdvisor(chapter)
-    await markAffiliated(chapter)
 
-    await markAffiliated(chapter)
+    const responses = await Promise.all([
+      markAffiliated(chapter),
+      markAffiliated(chapter),
+    ])
 
-    expect(await schoolStatusOf(chapter)).toBe('AFFILIATED')
+    expect(responses.map(({ body }) => body.results[0].status).sort()).toEqual([
+      'alreadyApproved',
+      'approved',
+    ])
     expect(affiliationEmail).toHaveBeenCalledTimes(1)
+  })
+
+  test('marks nothing when one id is malformed', async () => {
+    const chapter = await foundChapter()
+    await addAdvisor(chapter)
+
+    const { status } = await markAffiliated(chapter, {
+      ...chapter,
+      id: 'not-an-id',
+    })
+
+    expect(status).toBe(422)
+    expect(await schoolStatusOf(chapter)).toBe('PENDING_UPCHIEVE_VERIFICATION')
   })
 
   test.each([

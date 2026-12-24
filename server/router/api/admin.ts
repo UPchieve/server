@@ -134,12 +134,10 @@ export function routeAdmin(apiRouter: Router): void {
 
   router.post('/nths/school-affiliation', async function (req, res) {
     try {
-      const groupIds = asArray(asString)(req.body.chapterIds)
-      if (!groupIds.length) {
-        throw new InputError('No chapter IDs provided')
-      }
-      await NTHSGroupsService.makeChaptersSchoolOfficial(groupIds)
-      res.status(201).send()
+      const chapterIds = parseChapterIds(req.body.chapterIds)
+      const results =
+        await NTHSGroupsService.approveSchoolAffiliations(chapterIds)
+      res.status(201).json({ results })
     } catch (err) {
       resError(res, err)
     }
