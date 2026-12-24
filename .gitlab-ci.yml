@@ -334,10 +334,11 @@ test_database:
     - export PGPASSWORD=$POSTGRES_PASSWORD
     - psql -h "postgres" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT 'OK' AS status;"
     - |
-      for file in database/db_init/{schema,test_seeds,seed_migrations}.sql; do
+      for file in database/db_init/{schema,auth,local_auth,test_seeds,seed_migrations}.sql; do
         PGPASSWORD=$POSTGRES_PASSWORD psql -v ON_ERROR_STOP=1 -h postgres -U $POSTGRES_USER -d $POSTGRES_DB -f $file
       done
   script:
+    - PGHOST=postgres pnpm run pgtyped:check
     - pnpm run test:database
   rules:
     - if: '$TEST_DISABLED'

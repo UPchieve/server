@@ -142,8 +142,5 @@ services:
         ports:
             - "${DB_PORT:-5502}:5432"
         environment: *pg-env
-        volumes:
-            - ./database/db_init/schema.sql:/docker-entrypoint-initdb.d/a.sql
-            - ./database/db_init/test_seeds.sql:/docker-entrypoint-initdb.d/d.sql
-            - ./database/db_init/seed_migrations.sql:/docker-entrypoint-initdb.d/e.sql
+        volumes: *pg-initdb-volumes
         healthcheck: *pg-healthcheck
