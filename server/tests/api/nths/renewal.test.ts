@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { USER_BAN_TYPES } from '../../../constants'
 import { isNthsChapterRenewalEnabled } from '../../../services/FeatureFlagService'
+import {
+  acceptPresidency,
+  NTHSRenewalNotEligibleError,
+} from '../../../services/NTHSRenewalService'
 import { signedInAs, signedOut } from '../app'
 import { createCoach, deleteAccount } from '../people'
 import {
@@ -378,3 +382,31 @@ describe('who cannot confirm a chapter', () => {
     expect(await stateOf(chapter, people)).toEqual(before)
   })
 })
+
+// The route turns away anyone who has already left, so this calls the service to
+// stand in for a member who leaves after that check.
+test.each([
+  ['answering renewal', 'renewal', SEPTEMBER],
+  ['stepping up', 'step-up', MAY],
+] as const)(
+  'a member who leaves mid-request is refused: %s',
+  async (_what, reason, today) => {
+    const chapter = await foundRenewingChapter()
+    const stays = await addMember(chapter)
+    await leaveChapter(chapter, chapter.president).expect(204)
+    setToday(today)
+    const { prompt } = await renewalOf(stays)
+
+    await expect(
+      acceptPresidency(
+        chapter.president,
+        chapter.id,
+        { reason, commitments: EVERY_COMMITMENT },
+        new Date(today)
+      )
+    ).rejects.toThrow(NTHSRenewalNotEligibleError)
+
+    expect(prompt).not.toBe('none')
+    expect((await renewalOf(stays)).prompt).toBe(prompt)
+  }
+)

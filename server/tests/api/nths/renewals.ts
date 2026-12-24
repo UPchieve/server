@@ -24,7 +24,9 @@ export const AFTER_CLOSE_DATE = '2027-10-01T13:00:00Z'
 export const NEXT_AUGUST = '2028-08-14T15:00:00Z'
 
 export const EVERY_COMMITMENT = Object.fromEntries(
-  Object.entries(ANSWERS).filter(([, answer]) => answer === true)
+  Object.entries(ANSWERS)
+    .filter(([, answer]) => answer === true)
+    .map(([key]) => [key, true])
 )
 
 type People = Record<string, Ulid>
