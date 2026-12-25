@@ -23,11 +23,11 @@ describe('timeLimit', () => {
   })
 
   it('beats the time limit but returns an error', async () => {
-    const partialErrorMessage = 'rejected error message'
+    const rejection = new Error('rejected error message')
     const waitInMs = 10
     expect(
       await timeLimit({
-        promise: Promise.reject(partialErrorMessage),
+        promise: Promise.reject(rejection),
         waitInMs,
         fallbackReturnValue: 'it lost',
         timeLimitReachedErrorMessage:
@@ -39,7 +39,7 @@ describe('timeLimit', () => {
     expect(mockedLogger.error).toHaveBeenCalledTimes(1)
     expect(mockedLogger.error).toHaveBeenCalledWith(
       'Passed in promise rejected',
-      { err: partialErrorMessage, waitInMs }
+      { err: rejection, waitInMs }
     )
   })
 

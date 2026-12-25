@@ -103,4 +103,35 @@ describe('emailVolunteerInactive', () => {
     expect(updateVolunteerSentInactive30DayEmail).toHaveBeenCalledTimes(1)
     expect(updateVolunteerSentInactive30DayEmail).toHaveBeenCalledWith(next.id)
   })
+
+  test('names the failed volunteers of every group in one error', async () => {
+    const [thirty, sixty, ninety] = [
+      buildContact(),
+      buildContact(),
+      buildContact(),
+    ]
+    mockedGetInactiveVolunteers.mockResolvedValueOnce({
+      inactiveThirtyDays: [thirty],
+      inactiveSixtyDays: [sixty],
+      inactiveNinetyDays: [ninety],
+    })
+    mockedMailService.sendVolunteerInactiveThirtyDays.mockRejectedValueOnce(
+      new Error('first')
+    )
+    mockedMailService.sendVolunteerInactiveSixtyDays.mockRejectedValueOnce(
+      new Error('second')
+    )
+    mockedMailService.sendVolunteerInactiveNinetyDays.mockRejectedValueOnce(
+      new Error('third')
+    )
+
+    await expect(emailVolunteerInactive(job)).rejects.toThrow(
+      new Error(
+        'Failed to send inactivity emails: ' +
+          `EmailVolunteerInactiveThirtyDays to volunteer ${thirty.id}: Error: first,` +
+          `EmailVolunteerInactiveSixtyDays to volunteer ${sixty.id}: Error: second,` +
+          `EmailVolunteerInactiveNinetyDays to volunteer ${ninety.id}: Error: third`
+      )
+    )
+  })
 })

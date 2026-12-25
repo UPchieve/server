@@ -45,7 +45,9 @@ async function getProfile(
   const strategy = new CleverStrategy({ callbackURL: 'callback' }, vi.fn())
   return new Promise((resolve, reject) => {
     strategy.userProfile('access-token', (err: unknown, profile: unknown) =>
-      err ? reject(err) : resolve(profile as TCleverPassportProfile)
+      err
+        ? reject(new Error('Clever profile failed', { cause: err }))
+        : resolve(profile as TCleverPassportProfile)
     )
   })
 }

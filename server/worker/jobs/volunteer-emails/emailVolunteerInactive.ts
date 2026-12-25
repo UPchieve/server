@@ -27,7 +27,7 @@ async function sendEmailToInactiveVolunteers(
   currentJob: string,
   mailHandler: (email: string, firstName: string) => Promise<void>,
   group: InactiveGroup
-) {
+): Promise<string[]> {
   const errors: string[] = []
   for (const volunteer of volunteers) {
     const { email, firstName, id } = volunteer
@@ -47,9 +47,7 @@ async function sendEmailToInactiveVolunteers(
       errors.push(`${currentJob} to volunteer ${id}: ${error}`)
     }
   }
-  if (errors.length) {
-    throw errors
-  }
+  return errors
 }
 
 function getStartOfDayFromDaysAgo(asOf: Date, daysAgo: number): Date {
@@ -98,37 +96,26 @@ export async function sendInactivityEmails(
   if (volunteers) {
     const { inactiveThirtyDays, inactiveSixtyDays, inactiveNinetyDays } =
       volunteers
-    const errors = []
-    try {
-      await sendEmailToInactiveVolunteers(
+    const errors = [
+      ...(await sendEmailToInactiveVolunteers(
         inactiveThirtyDays,
         'EmailVolunteerInactiveThirtyDays',
         MailService.sendVolunteerInactiveThirtyDays,
         InactiveGroup.inactiveThirtyDays
-      )
-    } catch (error) {
-      if (Array.isArray(error)) errors.push(...error)
-    }
-    try {
-      await sendEmailToInactiveVolunteers(
+      )),
+      ...(await sendEmailToInactiveVolunteers(
         inactiveSixtyDays,
         'EmailVolunteerInactiveSixtyDays',
         MailService.sendVolunteerInactiveSixtyDays,
         InactiveGroup.inactiveSixtyDays
-      )
-    } catch (error) {
-      if (Array.isArray(error)) errors.push(...error)
-    }
-    try {
-      await sendEmailToInactiveVolunteers(
+      )),
+      ...(await sendEmailToInactiveVolunteers(
         inactiveNinetyDays,
         'EmailVolunteerInactiveNinetyDays',
         MailService.sendVolunteerInactiveNinetyDays,
         InactiveGroup.inactiveNinetyDays
-      )
-    } catch (error) {
-      if (Array.isArray(error)) errors.push(...error)
-    }
+      )),
+    ]
     if (errors.length) {
       throw new Error(`Failed to send inactivity emails: ${errors}`)
     }
