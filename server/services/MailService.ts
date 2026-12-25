@@ -137,10 +137,12 @@ async function sendEmail(
   await sgMail.send(msg)
 }
 
+type MailDataRequired = Exclude<Parameters<typeof sgMail.send>[0], unknown[]>
+
 type BulkEmail = {
   to: string
   dynamicData: any
-  overrides?: Partial<sgMail.MailDataRequired>
+  overrides?: Partial<MailDataRequired>
 }
 
 async function sendBulkEmail(
@@ -179,7 +181,7 @@ async function sendBulkEmail(
   }
   if (!allowedEmails.length) return
 
-  const emailData: sgMail.MailDataRequired[] = allowedEmails.map(
+  const emailData: MailDataRequired[] = allowedEmails.map(
     ({ to, dynamicData, overrides }) => ({
       to,
       from: {
