@@ -136,7 +136,7 @@ to start the dev server and a watch for changes to the server code. Once you als
 
 ### Database updates
 
-If you change anything in the `.sql` files in `server/models`, run [`pnpm run pgtyped`](https://pgtyped.vercel.app/) to pick up the changes and regenerate the associated `.ts` files. This generates typescript versions of the queries that can be referenced in code, as well as entity types.
+If you change anything in the `.sql` files in `server/models`, run [`pnpm run pgtyped`](https://pgtyped.vercel.app/) to pick up the changes and regenerate the associated `.ts` files. This generates typescript versions of the queries that can be referenced in code, as well as entity types. It reads your local db, so if another branch's migrations are in there, run `pnpm run pgtyped:check` instead, which uses this branch's `schema.sql`.
 
 #### Important files
 
@@ -156,7 +156,7 @@ All database administration files live in `/database`. The `db_init` directory h
 5. `db:reset-schema`: runs 1-3 above
 6. `db:reset-seeds`: runs 1-4 above; equivalent to restarting the docker container
 7. `db:build-seeds`: runs 1-3, builds static seeds from `seeds/static`, and applies all seed migrations
-8. `db:dump`: dumps contents of local db to `schema.sql`, `test_seeds.sql`, and `seed_migrations.sql`
+8. `db:dump`: rebuilds `schema.sql`, `test_seeds.sql`, and `seed_migrations.sql` from main's copies plus this branch's migrations and seed updates. It doesn't read your local db, so add new test data to `test_seeds.sql` by hand, after your last dump. Until that's on main, another dump drops it
 9. `db:schema-new`: creates a new blank schema migration (same as `dbmate new`)
 10. `db:seeds-new`: creates a new blank seed migration (same as `dbmate new`)
 11. `db:schema-up`: applies any pending schema migrations without writing out the new schema
@@ -191,7 +191,7 @@ Notes:
 
 - If the database/schema end up in an irrecoverable state, you can drop everything with `pnpm run db:reset-seeds` to get the database to a fresh state (alternatively destroy and rebuild the container)
 - After verifying the migrations are good dump the schema and data for the next developer with `pnpm run db:dump`
-- Everything in `db_init` is programmatically generated and can be ignored in diff examinations
+- Everything in `db_init` is programmatically generated and can be ignored in diff examinations, except test data added to `test_seeds.sql` by hand
 - `dbmate` keeps track of migrations that have been run in the `schema_migrations` table. This ensures that migrations are only ever run once.
 - When writing migrations do not use `IF EXISTS` and `IF NOT EXISTS` checks, we want incorrect migrations explicitly fail. For example: running a migration that tries to create another `users` table should fail. With `IF EXISTS` it instead will run but silently do nothing.
 

@@ -2,10 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Z2zInuUyMqA0ySaQN4O1JDfhfJmBmZYVoE0WAm1fCkkz9PfCU5EuiBmEJ8nfLd8
 
--- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.19 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -10481,5 +10478,4 @@ SELECT pg_catalog.setval('upchieve.weekdays_id_seq', 1, false);
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Z2zInuUyMqA0ySaQN4O1JDfhfJmBmZYVoE0WAm1fCkkz9PfCU5EuiBmEJ8nfLd8
 

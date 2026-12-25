@@ -2,10 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict EiedcBnhbFrl792FbFxksY2L4uPkSVEyjaoPIAAKwEzOrPiMUz4sKCHJCALQEIH
 
--- Dumped from database version 15.17 (Debian 15.17-1.pgdg13+1)
--- Dumped by pg_dump version 15.19 (Homebrew)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -125,5 +122,4 @@ COPY public.seed_migrations (version) FROM stdin;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict EiedcBnhbFrl792FbFxksY2L4uPkSVEyjaoPIAAKwEzOrPiMUz4sKCHJCALQEIH
 
