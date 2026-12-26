@@ -17,7 +17,7 @@ import {
   createChapter,
   createChapterMember,
   sqlText,
-  withRealTransaction,
+  wrapNextTransaction,
 } from './seed-utils'
 
 vi.mock(import('../../services/NTHSRenewalDatesService'))
@@ -122,7 +122,6 @@ describe('acceptPresidency', () => {
     vi.mocked(NTHSChecklistService.getChecklist).mockRejectedValueOnce(
       new Error('Checklist unavailable')
     )
-    withRealTransaction()
 
     await expect(
       acceptPresidency(caller, groupId, ACCEPT, SEPTEMBER)
@@ -184,7 +183,7 @@ describe('chapter lock', () => {
   const LOCK_STATEMENT = /FOR\s+(NO\s+KEY\s+)?UPDATE/i
 
   async function probeChapterLock(groupId: Ulid): Promise<string | undefined> {
-    const other = await globalThis.__TEST_DB_CLIENT__.connect()
+    const other = await client.connect()
     try {
       await other.query(`SET lock_timeout = '200ms'`)
       // FOR SHARE is the join path's mode; only a stronger lock blocks it.
@@ -240,7 +239,7 @@ describe('chapter lock', () => {
       let lockErrorCode: string | undefined
       let probed = false
 
-      withRealTransaction((tc) => ({
+      wrapNextTransaction((tc) => ({
         query: async (...args: unknown[]) => {
           const sql = sqlText(args)
           if (

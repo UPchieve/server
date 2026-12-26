@@ -220,30 +220,12 @@ export async function addTestStudentToTestTeacherClass(
   )
 }
 
-// db-mocks-setup's runInTransaction issues no BEGIN, so rollbacks and row locks
-// are only observable inside a real transaction.
-export function realTransaction(
-  wrapClient?: (tc: any) => any
-): typeof PgClient.runInTransaction {
-  return async (cb, existingTc) => {
-    if (existingTc) return await cb(existingTc)
-    const tc = await globalThis.__TEST_DB_CLIENT__.connect()
-    try {
-      await tc.query('BEGIN')
-      const result = await cb(wrapClient ? wrapClient(tc) : tc)
-      await tc.query('COMMIT')
-      return result
-    } catch (err) {
-      await tc.query('ROLLBACK')
-      throw err
-    } finally {
-      tc.release()
-    }
-  }
-}
-
-export function withRealTransaction(wrapClient?: (tc: any) => any) {
+/** For testing races: lets a test act between two queries of the next transaction, like closing the chapter from another connection. */
+export function wrapNextTransaction(wrapClient: (tc: any) => any) {
   vi.mocked(PgClient).runInTransaction.mockImplementationOnce(
-    realTransaction(wrapClient)
+    async (cb, existingTc) => {
+      const db = await vi.importActual<typeof PgClient>('../../db')
+      return db.runInTransaction((tc) => cb(wrapClient(tc)), existingTc)
+    }
   )
 }

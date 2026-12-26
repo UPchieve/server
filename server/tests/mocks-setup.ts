@@ -39,8 +39,9 @@ vi.mock<MockedConfigModule>(import('../config'), () => {
   )
   const config = {
     NODE_ENV: 'dev',
-    postgresHost: 'localhost', // will not be used in testing
-    postgresPort: 5432, // will not be used in testing
+    postgresHost: process.env.CI ? 'postgres' : 'localhost',
+    // Given no port, pg uses 5432, which is a dev database.
+    postgresPort: Number(process.env.DB_PORT) || 5502,
     postgresUser: 'subway',
     postgresPassword: 'Password123',
     postgresDatabase: 'upchieve',

@@ -11,3 +11,7 @@ export async function teardown(): Promise<void> {
     }
   }
 }
+
+// Vitest skips teardown when a run is interrupted.
+process.on('SIGINT', teardown)
+process.on('SIGTERM', teardown)

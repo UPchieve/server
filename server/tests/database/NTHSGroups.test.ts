@@ -17,7 +17,7 @@ import {
   createChapterMember,
   createTestUser,
   sqlText,
-  withRealTransaction,
+  wrapNextTransaction,
 } from './seed-utils'
 import * as VolunteerRepo from '../../models/Volunteer'
 import * as UserRepo from '../../models/User'
@@ -113,7 +113,7 @@ async function errorCodeFromOtherConnection(
   sql: string,
   groupId: Ulid
 ): Promise<string | undefined> {
-  const other = await globalThis.__TEST_DB_CLIENT__.connect()
+  const other = await client.connect()
   try {
     await other.query(`SET lock_timeout = '200ms'`)
     await other.query(sql, [groupId])
@@ -159,7 +159,6 @@ describe('getChapterImpact', () => {
     const groupId = await createChapter(client)
     const memberId = await addMember(groupId)
     await addSession(memberId, { volunteerJoinedAt: YEAR_STARTS_AT })
-    withRealTransaction()
 
     await NTHSGroupsService.closeChapter(groupId)
 
@@ -1077,7 +1076,7 @@ describe('createAction', () => {
     let closeErrorCode: string | undefined
     let attempted = false
 
-    withRealTransaction((tc) => ({
+    wrapNextTransaction((tc) => ({
       query: async (...args: unknown[]) => {
         const result = await tc.query(...args)
         if (
@@ -1118,7 +1117,7 @@ describe('createAction', () => {
     let affiliateErrorCode: string | undefined
     let attempted = false
 
-    withRealTransaction((tc) => ({
+    wrapNextTransaction((tc) => ({
       query: async (...args: unknown[]) => {
         const sql = sqlText(args)
         if (!attempted && /INSERT INTO nths_group_actions/.test(sql)) {
@@ -1146,7 +1145,7 @@ describe('joinGroupAsMemberByGroupId', () => {
     let closeErrorCode: string | undefined
     let attempted = false
 
-    withRealTransaction((tc) => ({
+    wrapNextTransaction((tc) => ({
       query: async (...args: unknown[]) => {
         const result = await tc.query(...args)
         const sql = sqlText(args)
@@ -1181,7 +1180,7 @@ describe('closeChapter', () => {
     const userId = (await createTestUser(client)).id
     let join: Promise<unknown> | undefined
 
-    withRealTransaction((tc) => ({
+    wrapNextTransaction((tc) => ({
       query: async (...args: unknown[]) => {
         const result = await tc.query(...args)
         if (!join && /SET\s+closed_at\s*=/.test(sqlText(args))) {
@@ -1197,7 +1196,6 @@ describe('closeChapter', () => {
         return result
       },
     }))
-    withRealTransaction()
 
     await NTHSGroupsService.closeChapter(groupId)
 

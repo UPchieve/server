@@ -6,7 +6,7 @@ import {
   createTestUser,
   createTestVolunteer,
   sqlText,
-  withRealTransaction,
+  wrapNextTransaction,
 } from './seed-utils'
 import { createSchool } from '../api/people'
 import { ANSWERS, HAND_ENTERED_SCHOOL } from '../api/nths/chapters'
@@ -71,7 +71,7 @@ describe('submitCandidateApplication', () => {
     // closes. Triggering off the insert statement itself rather than a
     // statement count keeps that true if the reads are reordered.
     let raced = false
-    withRealTransaction((tc) => ({
+    wrapNextTransaction((tc) => ({
       query: async (...args: unknown[]) => {
         const sql = sqlText(args)
         if (!raced && sql.includes('INSERT INTO nths_candidate_applications')) {

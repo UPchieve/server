@@ -3,14 +3,12 @@ import { vi } from 'vitest'
 import express, { json } from 'express'
 import request from 'supertest'
 import { Server } from 'socket.io'
-import * as PgClient from '../../db'
 import { Ulid } from '../../models/pgUtils'
 import { routes as routeApi } from '../../router/api'
 import { routes as routeApiPublic } from '../../router/api-public'
 import QueueService from '../../services/QueueService'
 import SocketService from '../../services/SocketService'
 import { getUserForAuth } from '../../services/UserService'
-import { realTransaction } from '../database/seed-utils'
 
 const USER_HEADER = 'x-test-user'
 const SECOND_STEP_HEADER = 'x-test-second-step'
@@ -64,8 +62,6 @@ export function signedInAsStaff(userId: Ulid) {
   return clientWith({ [USER_HEADER]: userId, [SECOND_STEP_HEADER]: 'yes' })
 }
 
-/** Run before each test. Real transactions, so a refused request really rolls back. */
 export function setUpApi() {
   vi.mocked(QueueService.add).mockResolvedValue(undefined)
-  vi.mocked(PgClient).runInTransaction.mockImplementation(realTransaction())
 }

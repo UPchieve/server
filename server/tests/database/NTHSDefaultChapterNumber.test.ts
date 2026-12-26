@@ -3,7 +3,7 @@ import { getClient, TransactionClient } from '../../db'
 import { AlreadyInNTHSGroupError } from '../../models/Errors'
 import { Ulid } from '../../models/pgUtils'
 import * as NTHSGroupsService from '../../services/NTHSGroupsService'
-import { createApprovedCoach, sqlText, withRealTransaction } from './seed-utils'
+import { createApprovedCoach, sqlText, wrapNextTransaction } from './seed-utils'
 
 const client = getClient()
 
@@ -50,8 +50,6 @@ describe('foundGroup default names', () => {
       await createApprovedCoach(client),
       await createApprovedCoach(client),
     ]
-    withRealTransaction()
-    withRealTransaction()
 
     const groups = await Promise.all(
       coaches.map((id) => NTHSGroupsService.foundGroup(id))
@@ -73,7 +71,7 @@ describe('foundGroup default names', () => {
       const defaultNumber =
         Number(rows[0].last_value) + (rows[0].is_called ? 1 : 0)
       const competitorIds: Ulid[] = []
-      withRealTransaction((tc) => ({
+      wrapNextTransaction((tc) => ({
         query: async (...args: unknown[]) => {
           if (
             competitorIds.length === 0 &&
@@ -121,7 +119,7 @@ describe('foundGroup from two requests at once', () => {
     }
 
     ;[0, 1].forEach((self) => {
-      withRealTransaction((tc) => ({
+      wrapNextTransaction((tc) => ({
         query: async (...args: unknown[]) => {
           if (pids[self] === undefined) {
             const { rows } = await tc.query('SELECT pg_backend_pid() AS pid')

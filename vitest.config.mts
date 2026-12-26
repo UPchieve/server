@@ -35,9 +35,7 @@ export default defineConfig({
         test: {
           name: 'database',
           include: ['server/tests/{api,database}/**/*.test.ts'],
-          // DB_PORT in .env picks the database these tests write to.
           setupFiles: [
-            'dotenv/config',
             'server/tests/mocks-setup.ts',
             'server/tests/database/db-mocks-setup.ts',
           ],

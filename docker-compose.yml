@@ -140,7 +140,7 @@ services:
         image: *pg-image
         hostname: postgres
         ports:
-            - "${DB_PORT:-5502}:5432"
+            - "5432"
         environment: *pg-env
         volumes: *pg-initdb-volumes
         healthcheck: *pg-healthcheck
