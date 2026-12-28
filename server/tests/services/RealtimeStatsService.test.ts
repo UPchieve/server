@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import * as RealtimeStatsService from '../../services/RealtimeStatsService'
 import * as SessionRepo from '../../models/Session'
 import * as Cache from '../../cache'
-import { getDbUlid } from '../../../database/seeds/utils'
+import { getDbUlid } from '../../models/pgUtils'
 
 vi.mock(import('../../models/Session'))
 vi.mock(import('../../cache'))

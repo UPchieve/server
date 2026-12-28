@@ -261,9 +261,6 @@ importers:
       '@pgtyped/cli':
         specifier: ^2.3.0
         version: 2.4.3(typescript@5.9.3)
-      '@pgtyped/query':
-        specifier: ^2.3.0
-        version: 2.4.2
       '@types/bcrypt':
         specifier: ^5.0.2
         version: 5.0.2

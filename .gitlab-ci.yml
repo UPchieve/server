@@ -396,17 +396,6 @@ lint_sql:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event' # MR is created or updated.
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH # Committed to main.
 
-lint_database:
-  stage: test
-  extends: .node_setup
-  script:
-    - pnpm run lint:database:dry
-  rules:
-    - if: '$TEST_DISABLED'
-      when: never
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event' # MR is created or updated.
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH # Committed to main.
-
 verify_migration_data_deletion:
   stage: pre-merge
   image: alpine:latest

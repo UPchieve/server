@@ -9,7 +9,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reportOnFailure: true,
-      exclude: ['server/models/**', 'server/constants/**', 'database/seeds/**'],
+      exclude: ['server/models/**', 'server/constants/**'],
     },
     projects: [
       {

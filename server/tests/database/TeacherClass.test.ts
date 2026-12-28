@@ -1,6 +1,6 @@
 import { describe, test, expect, afterEach } from 'vitest'
 import { faker } from '@faker-js/faker'
-import { getDbUlid } from '../../../database/seeds/utils'
+import { getDbUlid } from '../../models/pgUtils'
 import { getClient } from '../../db'
 import * as TeacherClassRepo from '../../models/TeacherClass'
 import {

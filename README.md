@@ -155,13 +155,12 @@ All database administration files live in `/database`. The `db_init` directory h
 4. `db:seeds`: applies `db_init/test_seeds.sql` to the local db
 5. `db:reset-schema`: runs 1-3 above
 6. `db:reset-seeds`: runs 1-4 above; equivalent to restarting the docker container
-7. `db:build-seeds`: runs 1-3, builds static seeds from `seeds/static`, and applies all seed migrations
-8. `db:dump`: rebuilds `schema.sql`, `test_seeds.sql`, and `seed_migrations.sql` from main's copies plus this branch's migrations and seed updates. It doesn't read your local db, so add new test data to `test_seeds.sql` by hand, after your last dump. Until that's on main, another dump drops it
-9. `db:schema-new`: creates a new blank schema migration (same as `dbmate new`)
-10. `db:seeds-new`: creates a new blank seed migration (same as `dbmate new`)
-11. `db:schema-up`: applies any pending schema migrations without writing out the new schema
-12. `db:schema-down`: rollsback the most recent applied schema migration without writing out the new schema
-13. `db:seeds-up` applies any pending seed migrations
+7. `db:dump`: rebuilds `schema.sql`, `test_seeds.sql`, and `seed_migrations.sql` from main's copies plus this branch's migrations and seed updates. It doesn't read your local db, so add new test data to `test_seeds.sql` by hand, after your last dump. Until that's on main, another dump drops it
+8. `db:schema-new`: creates a new blank schema migration (same as `dbmate new`)
+9. `db:seeds-new`: creates a new blank seed migration (same as `dbmate new`)
+10. `db:schema-up`: applies any pending schema migrations without writing out the new schema
+11. `db:schema-down`: rollsback the most recent applied schema migration without writing out the new schema
+12. `db:seeds-up` applies any pending seed migrations
 
 Every one of these talks to `localhost:5432` unless `PGHOST` or `PGPORT` says otherwise. Set them to point the whole set — dbmate, psql, pg_dump and pgtyped alike — at a different database:
 
