@@ -962,7 +962,7 @@ describe('deidentifyUserJob', () => {
     const schoolOrgInstanceAfter = orgInstancesAfter.rows.find(
       (r) => r.student_partner_org_id === schoolSpoId
     )
-    expect(new Date(schoolOrgInstanceAfter.created_at).getDay()).toBe(
+    expect(new Date(schoolOrgInstanceAfter.created_at).getUTCDay()).toBe(
       MONDAY_DAY
     )
     expect(schoolOrgInstanceAfter.deactivated_on).toBeNull()
@@ -974,8 +974,10 @@ describe('deidentifyUserJob', () => {
     const orgInstanceAfter = orgInstancesAfter.rows.find(
       (r) => r.student_partner_org_id === spoId
     )
-    expect(new Date(orgInstanceAfter.created_at).getDay()).toBe(MONDAY_DAY)
-    expect(new Date(orgInstanceAfter.deactivated_on).getDay()).toBe(MONDAY_DAY)
+    expect(new Date(orgInstanceAfter.created_at).getUTCDay()).toBe(MONDAY_DAY)
+    expect(new Date(orgInstanceAfter.deactivated_on).getUTCDay()).toBe(
+      MONDAY_DAY
+    )
     // 2024-06-15 is a Saturday, so start of ISO week is 2024-06-10
     expect(new Date(orgInstanceAfter.created_at).toISOString()).toBe(
       '2024-06-10T00:00:00.000Z'
@@ -1033,10 +1035,10 @@ describe('deidentifyUserJob', () => {
     )
     expect(orgInstanceAfter.rowCount).toBe(1)
     const MONDAY_DAY = 1
-    expect(new Date(orgInstanceAfter.rows[0].created_at).getDay()).toBe(
+    expect(new Date(orgInstanceAfter.rows[0].created_at).getUTCDay()).toBe(
       MONDAY_DAY
     )
-    expect(new Date(orgInstanceAfter.rows[0].deactivated_on).getDay()).toBe(
+    expect(new Date(orgInstanceAfter.rows[0].deactivated_on).getUTCDay()).toBe(
       MONDAY_DAY
     )
     // 2023-08-10 is a Thursday, so start of ISO week is 2023-08-07

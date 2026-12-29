@@ -234,8 +234,11 @@ async function deidentifyRows(
         [
           instance.student_partner_org_id,
           instance.student_partner_org_site_id,
-          moment(instance.deactivated_on).startOf('isoWeek').toISOString(),
-          moment(instance.created_at).startOf('isoWeek').toISOString(),
+          moment(instance.deactivated_on)
+            .utc()
+            .startOf('isoWeek')
+            .toISOString(),
+          moment(instance.created_at).utc().startOf('isoWeek').toISOString(),
         ]
       )
     }
@@ -268,8 +271,11 @@ async function deidentifyRows(
        VALUES ($1, $2, $3, $3)`,
         [
           instance.volunteer_partner_org_id,
-          moment(instance.deactivated_on).startOf('isoWeek').toISOString(),
-          moment(instance.created_at).startOf('isoWeek').toISOString(),
+          moment(instance.deactivated_on)
+            .utc()
+            .startOf('isoWeek')
+            .toISOString(),
+          moment(instance.created_at).utc().startOf('isoWeek').toISOString(),
         ]
       )
     }
