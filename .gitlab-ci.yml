@@ -328,6 +328,8 @@ test_database:
     POSTGRES_DB: upchieve
     CI: 'true'
     DB_PORT: 5432
+    # db:dump needs main's history, which a shallow clone cuts off.
+    GIT_DEPTH: 0
   before_script:
     - !reference [.node_setup, before_script]
     - apt-get update && apt-get install -y postgresql-client
@@ -339,6 +341,12 @@ test_database:
       done
   script:
     - PGHOST=postgres pnpm run pgtyped:check
+    - PGHOST=postgres pnpm run db:dump
+    - |
+      if ! git diff --exit-code -- database/db_init/schema.sql database/db_init/seed_migrations.sql; then
+        echo "These don't match your migrations and seed updates, please run pnpm run db:dump and commit them."
+        exit 1
+      fi
     - pnpm run test:database
   rules:
     - if: '$TEST_DISABLED'

@@ -16,6 +16,10 @@ shift
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
+# Tells each task below that a git hook is running it. pgtyped_check.sh uses this to skip its check
+# when a commit doesn't change any SQL.
+export GIT_HOOK="$hook_name"
+
 if ! tasks=$(node -p "(require('./package.json')['$hook_name'] || []).join('\n')" 2>/dev/null); then
   echo "git-hooks: could not read \"$hook_name\" from package.json" >&2
   exit 1

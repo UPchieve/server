@@ -170,6 +170,8 @@ PGPORT=5932 pnpm run db:schema-up
 
 This matters when you run more than one stack at a time, since each gets its own postgres on its own port. Without it, a migration run from a second checkout silently lands in the first one's database.
 
+`db:dump` and `pgtyped:check` build a database of their own, so if nothing is running there they start a throwaway Postgres.
+
 #### Migrations
 
 When writing a schema migration include both rollout and rollback instructions - for example:
