@@ -936,7 +936,7 @@ CREATE TABLE upchieve.censored_session_messages (
     session_id uuid NOT NULL,
     censored_by upchieve.moderation_system NOT NULL,
     sent_at timestamp with time zone NOT NULL,
-    shown boolean NOT NULL
+    shown boolean DEFAULT false NOT NULL
 );
 
 
@@ -14657,6 +14657,13 @@ CREATE UNIQUE INDEX feedbacks_session_id_user_id ON upchieve.feedbacks USING btr
 
 
 --
+-- Name: idx_avh_recorded_at; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX idx_avh_recorded_at ON upchieve.availability_histories USING btree (recorded_at);
+
+
+--
 -- Name: legacy_availability_histories_user_id_recorded_at; Type: INDEX; Schema: upchieve; Owner: -
 --
 
@@ -15025,6 +15032,13 @@ CREATE INDEX sessions_to_review_idx ON upchieve.sessions USING btree (to_review)
 --
 
 CREATE INDEX sessions_volunteer_id ON upchieve.sessions USING btree (volunteer_id);
+
+
+--
+-- Name: sessions_volunteer_subject_tutored_covering_idx; Type: INDEX; Schema: upchieve; Owner: -
+--
+
+CREATE INDEX sessions_volunteer_subject_tutored_covering_idx ON upchieve.sessions USING btree (volunteer_id) INCLUDE (subject_id, time_tutored);
 
 
 --
@@ -17413,4 +17427,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261221120000'),
     ('20261222120000'),
     ('20261222120100'),
-    ('20261222130000');
+    ('20261222130000'),
+    ('20261228234712');
