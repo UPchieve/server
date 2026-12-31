@@ -23,7 +23,6 @@ const redact = [
   'res.headers["set-cookie"]',
 ]
 
-// TODO: Update pino.
 export const pinoLogger =
   !isDevEnvironment() && !isE2eEnvironment()
     ? pino({

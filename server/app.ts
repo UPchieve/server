@@ -27,7 +27,6 @@ const app = express()
 
 // TODO: Figure out how much we should sample so we don't run into
 // NR data ingestion limits.
-// TODO: Update pino-http.
 app.use(
   pinoHttp({
     logger: pinoLogger,
