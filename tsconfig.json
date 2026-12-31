@@ -1,3 +1,8 @@
 {
-  "extends": "./tsconfig.server.json"
+  "extends": "./tsconfig.server.json",
+  "files": ["server/tests/fakes/e2e-preload.ts"],
+  "compilerOptions": {
+    "preserveWatchOutput": true,
+    "sourceMap": true
+  }
 }

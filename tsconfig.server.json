@@ -13,25 +13,6 @@
     "lib": ["ES2024"],
     "rootDir": "./server"
   },
-  "exclude": [
-    "database/",
-    "server/dbutils",
-    "node_modules/",
-    "packages/",
-    "build/",
-    "src/",
-    "tests/",
-    "dist/",
-    "public/",
-    "./*.js",
-    "./*.mjs",
-    "./*.mts",
-    "./*.json",
-    "bin/",
-    ".*/",
-    "server/tests/"
-  ],
-  "ts-node": {
-    "files": true
-  }
+  "include": ["server"],
+  "exclude": ["server/tests"]
 }
