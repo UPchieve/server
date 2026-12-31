@@ -6,17 +6,13 @@ import express, { json, NextFunction, Request, Response } from 'express'
 import passport from 'passport'
 import cacheControl from 'express-cache-controller'
 import expressWs from 'express-ws'
-import fs from 'fs'
-import swaggerUi from 'swagger-ui-express'
 import { promisify } from 'util'
-import YAML from 'yaml'
 import config from './config'
 import logger, { pinoLogger } from './logger'
 import pinoHttp from 'pino-http'
 import router from './router'
 import socketServer from './socket-server'
 import { fetchOrCreateRateLimit } from './clients/twilio'
-import { isDevEnvironment } from './utils/environments'
 import { HttpError } from './models/Errors'
 import { authPassport } from './utils/auth-utils'
 import { addPassportAuthMiddleware } from './router/auth/passport-auth-middleware'
@@ -141,16 +137,6 @@ app.use((req, _res, next): void => {
   req.asyncLogout = () => promisify(req.logout.bind(req))()
   next()
 })
-
-// Swagger docs
-if (isDevEnvironment()) {
-  const swaggerDoc = fs.readFileSync(
-    `${__dirname}/swagger/swagger.yaml`,
-    'utf8'
-  )
-  const swaggerYaml = YAML.parse(swaggerDoc)
-  app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerYaml))
-}
 
 export const server = http.createServer(app)
 // Initialize Express WebSockets.

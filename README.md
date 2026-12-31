@@ -37,7 +37,6 @@ This repository is the backend API server and queue worker only. To work on the 
     - [Models](#models)
     - [Router](#router)
     - [Services](#services)
-  - [Endpoints](#endpoints)
   - [Worker](#worker)
     - [Testing locally](#testing-locally)
   - [Socket IO Admin UI](#socket-io-admin-ui)
@@ -250,12 +249,6 @@ Routes use services to perform the business logic of the server, providing
 separation of concerns: the services have no need to be aware of how the
 endpoints work. Instead, a controller provides ways to allow the routes to
 trigger something (a user update, e.g.).
-
-## Endpoints
-
-See all current endpoints in the [Swagger UI](./server/swagger/swagger.yaml) documentation
-
-If you have the local backend dev running you can go [here](https://localhost:3000/docs) for a local version.
 
 ## Worker
 

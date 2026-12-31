@@ -140,7 +140,6 @@
     "quill-delta": "^4.2.2",
     "sharp": "^0.33.3",
     "socket.io": "^4.7.5",
-    "swagger-ui-express": "^4.1.6",
     "thirty-two": "^1.0.2",
     "tremendous": "^3.8.0",
     "ts-custom-error": "^3.2.0",
@@ -150,7 +149,6 @@
     "uuid": "^8.3.2",
     "validator": "^13.15.35",
     "ws": "^8.20.1",
-    "yaml": "^1.10.0",
     "yjs": "^13.6.11"
   },
   "devDependencies": {
@@ -175,7 +173,6 @@
     "@types/passport-oauth2": "^1.4.15",
     "@types/pg": "^8.6.4",
     "@types/supertest": "^7.2.1",
-    "@types/swagger-ui-express": "^4.1.2",
     "@types/uuid": "^8.3.1",
     "@types/validator": "^13.6.3",
     "@types/ws": "^8.18.1",
