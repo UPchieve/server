@@ -19,5 +19,4 @@ blockExoticSubdeps: true
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
 trustPolicyExclude:
-  - 'chokidar@4.0.3' # ts-node-dev and @pgtyped/cli need to fix upstream
   - 'jose@4.15.9' # major bump from firebase-admin 13 to 14 will fix this one
